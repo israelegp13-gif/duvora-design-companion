@@ -15,6 +15,13 @@
       "when": 1796499499266,
       "tag": "0001_notifications_couple_index",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796499626122,
+      "tag": "0002_categories_signed_in_only",
+      "breakpoints": true
     }
   ]
 }

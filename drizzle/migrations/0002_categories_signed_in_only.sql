@@ -1,0 +1,2 @@
+drop policy if exists "categories readable" on public.categories;
+create policy "signed-in users read categories" on public.categories for select to authenticated using ((select auth.uid()) is not null);
