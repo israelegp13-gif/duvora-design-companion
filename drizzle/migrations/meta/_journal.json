@@ -8,6 +8,13 @@
       "when": 1796498083457,
       "tag": "0000_duvora_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796499499266,
+      "tag": "0001_notifications_couple_index",
+      "breakpoints": true
     }
   ]
 }

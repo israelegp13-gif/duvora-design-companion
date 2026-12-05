@@ -1,0 +1,1 @@
+create index if not exists notifications_couple_id_idx on public.notifications (couple_id);

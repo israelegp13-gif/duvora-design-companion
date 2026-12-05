@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Money is integer cents end to end (`amount_cents`); format only at display via `brl()` in src/lib/finance.ts. Why: exact arithmetic.
+- Balance/forecast math lives in pure functions in src/lib/finance.ts, covered by src/test/finance.test.ts. Why: keeps formulas testable.
+- Couple joins/invites/disconnects go through SECURITY DEFINER RPCs (ensure_couple, create_invitation, accept_invitation, disconnect_partner); clients never write couple_members. Why: atomic checks for the 2-member limit.
+- Live sync uses data-free broadcasts on private topics `couple:<id>` and `user:<id>` rung by DB triggers; clients refetch on ring. Why: deletes and RLS-safe updates.
+- Partner notifications are created by DB triggers on transactions, not by client code. Why: can't be skipped or forged.
+- Signed-in pages live under src/routes/_authenticated/; `/` redirects to `/inicio`.
