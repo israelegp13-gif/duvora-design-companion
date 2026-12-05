@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
 import { loadCouple } from "@/lib/data";
+import { Intro, INTRO_KEY } from "@/components/app/Intro";
+import { Logo } from "@/components/app/Logo";
 import { takePendingInvite, WELCOMED_KEY } from "@/lib/pending-invite";
 
 export const Route = createFileRoute("/auth")({
@@ -20,6 +22,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [intro, setIntro] = useState(() => !localStorage.getItem(INTRO_KEY));
 
   useEffect(() => {
     let done = false;
@@ -55,15 +58,18 @@ function AuthPage() {
     }
   };
 
+  if (intro) return <Intro onDone={() => setIntro(false)} />;
+
   return (
     <main className="min-h-screen bg-cream">
       <div className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col">
         <header className="flex flex-col items-center gap-3 rounded-b-[32px] bg-brand px-6 pt-16 pb-20 text-center">
-          <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft">FINANÇAS A DOIS</span>
-          <h1 className="font-serif text-[52px] leading-none text-primary-foreground">Duvora</h1>
+          <Logo size={72} className="text-cream animate-pop" />
+          <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft animate-rise">FINANÇAS A DOIS</span>
+          <h1 className="font-serif text-[52px] leading-none text-cream animate-rise [animation-delay:150ms]">Duvora</h1>
           <p className="max-w-[300px] text-brand-soft">Organizem receitas e despesas juntos e vejam quanto vai sobrar nos próximos dias.</p>
         </header>
-        <section className="mx-5 -mt-10 flex flex-col gap-4 rounded-3xl bg-card px-5 py-6 shadow-(--shadow-float)">
+        <section className="mx-5 -mt-10 flex flex-col gap-4 rounded-3xl bg-card px-5 py-6 shadow-(--shadow-float) animate-rise [animation-delay:300ms]">
           <h2 className="text-center font-serif text-2xl text-foreground">Bem-vindos</h2>
           <button
             type="button"
