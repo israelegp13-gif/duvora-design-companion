@@ -62,6 +62,18 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-mint: var(--brand-mint);
+  --color-cream: var(--cream);
+  --color-track: var(--track);
+  --color-expense-bg: var(--expense-bg);
+  --color-expense-fg: var(--expense-fg);
+  --color-income-bg: var(--income-bg);
+  --color-income-fg: var(--income-fg);
+  --font-serif: Georgia, "Times New Roman", serif;
+  --shadow-float: 0 6px 20px color-mix(in oklab, var(--brand) 12%, transparent);
+  --shadow-fab: 0 4px 12px color-mix(in oklab, var(--brand) 25%, transparent);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -75,7 +87,7 @@
 :root {
   --radius: 0.625rem;
   --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.27 0.02 160);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.129 0.042 264.695);
   --popover: oklch(1 0 0);
@@ -85,7 +97,7 @@
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
+  --muted-foreground: oklch(0.45 0.02 155);
   --accent: oklch(0.968 0.007 247.896);
   --accent-foreground: oklch(0.208 0.042 265.755);
   --destructive: oklch(0.577 0.245 27.325);
@@ -98,6 +110,15 @@
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
+  --brand: oklch(0.37 0.055 165);
+  --brand-soft: oklch(0.88 0.025 155);
+  --brand-mint: oklch(0.79 0.055 140);
+  --cream: oklch(0.959 0.016 85);
+  --track: oklch(0.93 0.022 85);
+  --expense-bg: oklch(0.93 0.03 35);
+  --expense-fg: oklch(0.5 0.14 32);
+  --income-bg: oklch(0.93 0.014 150);
+  --income-fg: oklch(0.45 0.09 155);
   --sidebar: oklch(0.984 0.003 247.858);
   --sidebar-foreground: oklch(0.129 0.042 264.695);
   --sidebar-primary: oklch(0.208 0.042 265.755);
