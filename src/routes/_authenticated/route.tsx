@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/app/BottomNav";
 import { useCouple, useLiveSync } from "@/lib/data";
@@ -17,7 +17,7 @@ function Layout() {
   useLiveSync(data?.coupleId, data?.userId);
   return (
     <div className="min-h-screen bg-cream pb-[76px]">
-      <div key={useRouterState({ select: (r) => r.location.pathname })} className="animate-fade-in"><Outlet /></div>
+      <Outlet />
       <BottomNav />
     </div>
   );
