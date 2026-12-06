@@ -1,0 +1,1 @@
+create index on public.category_limits (category_id);

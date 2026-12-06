@@ -13,6 +13,7 @@ export const keys = {
   categories: ["categories"] as const,
   tx: (c: string) => ["tx", c] as const,
   notif: ["notif"] as const,
+  limits: (c: string) => ["limits", c] as const,
 };
 
 export async function loadCouple() {
@@ -74,6 +75,20 @@ export function useTransactions(coupleId: string | undefined) {
   });
 }
 
+export type CategoryLimit = { category_id: string; limit_cents: number; updated_by: string | null; updated_at: string };
+
+export function useLimits(coupleId: string | undefined) {
+  return useQuery({
+    queryKey: keys.limits(coupleId ?? ""),
+    enabled: !!coupleId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("category_limits").select("category_id,limit_cents,updated_by,updated_at").eq("couple_id", coupleId!);
+      if (error) throw error;
+      return data as CategoryLimit[];
+    },
+  });
+}
+
 export function useNotifications() {
   return useQuery({
     queryKey: keys.notif,
@@ -94,6 +109,7 @@ export function useLiveSync(coupleId: string | undefined, userId: string | undef
     const refresh = () => {
       qc.invalidateQueries({ queryKey: ["tx"] });
       qc.invalidateQueries({ queryKey: keys.notif });
+      qc.invalidateQueries({ queryKey: ["limits"] });
       qc.invalidateQueries({ queryKey: keys.couple });
     };
     let t: ReturnType<typeof setTimeout> | undefined;

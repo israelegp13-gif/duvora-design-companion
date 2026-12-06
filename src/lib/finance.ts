@@ -119,3 +119,91 @@ export function parseMoney(input: string): number | null {
   const cents = Math.round(v * 100);
   return cents > 0 && cents <= 100000000000 ? cents : null;
 }
+
+// ---------- Limites por categoria ----------
+export type LimitStatus = "none" | "ok" | "warn" | "over";
+
+export function monthInfo(today: string) {
+  const d = fromISO(today);
+  const first = toISO(new Date(d.getFullYear(), d.getMonth(), 1));
+  const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const day = d.getDate();
+  return { first, daysInMonth, day, daysLeft: daysInMonth - day + 1, toMonthEnd: daysInMonth - day };
+}
+
+const expenseIn = (txs: Tx[], cat: string, from: string, to: string) =>
+  txs.reduce((s, t) => (t.type === "expense" && t.category_id === cat && t.transaction_date >= from && t.transaction_date <= to ? s + t.amount_cents : s), 0);
+
+/** Realized spending of a category in the current month, up to today. */
+export function spentThisMonth(txs: Tx[], cat: string, today: string) {
+  return expenseIn(txs, cat, monthInfo(today).first, today);
+}
+
+/** Spending of a category in a full past month (1 = last month). */
+export function spentInPastMonth(txs: Tx[], cat: string, today: string, monthsAgo: number) {
+  const d = fromISO(today);
+  const from = toISO(new Date(d.getFullYear(), d.getMonth() - monthsAgo, 1));
+  const to = toISO(new Date(d.getFullYear(), d.getMonth() - monthsAgo + 1, 0));
+  return expenseIn(txs, cat, from, to);
+}
+
+/** Average of the last `months` full months that had spending; 0 without history. */
+export function recentAverage(txs: Tx[], cat: string, today: string, months = 3) {
+  const vals = Array.from({ length: months }, (_, i) => spentInPastMonth(txs, cat, today, i + 1)).filter((v) => v > 0);
+  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+}
+
+/** Status of a month against its limit: Atenção from 80%, Acima past 100%. */
+export function limitStatus(spent: number, limit: number | null | undefined): LimitStatus {
+  if (!limit) return "none";
+  const pct = spent / limit;
+  if (pct > 1) return "over";
+  if (pct >= 0.8) return "warn";
+  return "ok";
+}
+
+/** Month pace: linear projection of realized spending and what still fits per remaining day (today included). */
+export function monthPace(spent: number, limit: number, today: string) {
+  const m = monthInfo(today);
+  const projected = Math.round((spent / m.day) * m.daysInMonth);
+  return { ...m, projected, overBy: Math.max(0, projected - limit), perDay: Math.max(0, Math.floor((limit - spent) / m.daysLeft)) };
+}
+
+const DEFAULT_REF = 100000; // R$ 1.000 for categories without history
+
+/**
+ * Slider scale adapted to history: the middle of the track is the reference
+ * (max of recent average and this month's spending), the end is 2x the reference,
+ * widened when the current limit is beyond it.
+ */
+export function sliderScale(avg: number, spent: number, limit?: number | null) {
+  const mid = Math.max(avg, spent) || DEFAULT_REF;
+  const raw = Math.max(mid * 2, (limit ?? 0) * 1.25, 20000);
+  const step = raw <= 100000 ? 5000 : raw <= 500000 ? 10000 : 50000;
+  const max = Math.ceil(raw / step) * step;
+  return { mid: Math.min(mid, max / 2), max };
+}
+
+/** Finer steps at low values: R$10 up to R$500, R$50 up to R$2.000, then R$100. */
+export function snapCents(v: number) {
+  const step = v < 50000 ? 1000 : v < 200000 ? 5000 : 10000;
+  return Math.max(1000, Math.round(v / step) * step);
+}
+
+const CURVE = 1.5;
+/** Track position (0..1) to cents. Non-linear first half up to `mid`, linear to `max`. */
+export function posToCents(p: number, max: number, mid: number) {
+  const q = Math.min(1, Math.max(0, p));
+  const v = q <= 0.5 ? mid * Math.pow(q / 0.5, CURVE) : mid + (max - mid) * ((q - 0.5) / 0.5);
+  return snapCents(v);
+}
+export function centsToPos(v: number, max: number, mid: number) {
+  if (v <= 0) return 0;
+  if (v <= mid) return 0.5 * Math.pow(v / mid, 1 / CURVE);
+  return Math.min(1, 0.5 + 0.5 * ((v - mid) / (max - mid)));
+}
+
+/** How tight a limit is versus what the couple usually spends (>1 = below habit). */
+export function tightness(reference: number, limit: number) {
+  return limit > 0 ? reference / limit : 0;
+}

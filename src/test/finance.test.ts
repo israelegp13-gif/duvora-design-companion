@@ -47,3 +47,40 @@ describe("valores", () => {
     expect(parseMoney("abc")).toBeNull();
   });
 });
+
+import { centsToPos, limitStatus, monthPace, posToCents, recentAverage, sliderScale, spentThisMonth } from "@/lib/finance";
+
+describe("limites por categoria", () => {
+  const today = "2026-12-26";
+  it("status: Dentro abaixo de 80%, Atenção de 80% a 100%, Acima após 100%", () => {
+    expect(limitStatus(79000, 100000)).toBe("ok");
+    expect(limitStatus(80000, 100000)).toBe("warn");
+    expect(limitStatus(100000, 100000)).toBe("warn");
+    expect(limitStatus(100001, 100000)).toBe("over");
+    expect(limitStatus(5000, null)).toBe("none");
+  });
+  it("gasto do mês conta só despesas da categoria até hoje", () => {
+    const txs = [tx({ category_id: "m", amount_cents: 1000, transaction_date: "2026-12-02" }), tx({ category_id: "m", amount_cents: 9000, transaction_date: "2026-12-28" }), tx({ category_id: "m", type: "income", amount_cents: 5000, transaction_date: "2026-12-03" }), tx({ category_id: "m", amount_cents: 7000, transaction_date: "2026-11-30" })];
+    expect(spentThisMonth(txs, "m", today)).toBe(1000);
+  });
+  it("média recente ignora meses sem gasto", () => {
+    const txs = [tx({ category_id: "m", amount_cents: 60000, transaction_date: "2026-11-10" }), tx({ category_id: "m", amount_cents: 40000, transaction_date: "2026-09-10" })];
+    expect(recentAverage(txs, "m", today)).toBe(50000);
+  });
+  it("ritmo: projeta o fechamento e o que ainda cabe por dia", () => {
+    const p = monthPace(52000, 60000, today); // dia 26 de 31
+    expect(p.projected).toBe(62000);
+    expect(p.overBy).toBe(2000);
+    expect(p.perDay).toBe(1333); // (600-520)/6 dias
+  });
+  it("o meio do slider coincide com a média histórica e o fim com o dobro", () => {
+    const s = sliderScale(85000, 30000);
+    expect(s).toEqual({ mid: 85000, max: 170000 });
+    expect(posToCents(0.5, s.max, s.mid)).toBe(85000);
+    expect(centsToPos(85000, s.max, s.mid)).toBe(0.5);
+    expect(posToCents(1, s.max, s.mid)).toBe(170000);
+  });
+  it("início do slider ajusta de R$ 10 em R$ 10", () => {
+    expect(posToCents(0.1, 170000, 85000) % 1000).toBe(0);
+  });
+});

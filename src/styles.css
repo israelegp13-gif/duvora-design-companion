@@ -70,6 +70,10 @@
   --color-brand-mint: var(--brand-mint);
   --color-cream: var(--cream);
   --color-terracotta: var(--terracotta);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
   --color-track: var(--track);
   --color-expense-bg: var(--expense-bg);
   --color-expense-fg: var(--expense-fg);
@@ -82,6 +86,9 @@
   --animate-grow: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-draw: draw 1.2s ease-out both;
   --animate-fade-in: rise 0.45s ease-out both;
+  --animate-fill: fill 1.1s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+  --animate-breathe: breathe 2.4s ease-in-out infinite;
+  --animate-nudge: nudge 0.5s ease-in-out both;
   --shadow-float: 0 6px 20px color-mix(in oklab, var(--brand) 12%, transparent);
   --shadow-fab: 0 4px 12px color-mix(in oklab, var(--brand) 25%, transparent);
   --color-sidebar: var(--sidebar);
@@ -124,6 +131,10 @@
   --brand-soft: oklch(0.85 0.022 140);
   --brand-mint: oklch(0.768 0.032 140.7);
   --terracotta: oklch(0.7 0.082 47.5);
+  --ok: oklch(0.56 0.06 160);
+  --warn: oklch(0.78 0.12 82);
+  --warn-bg: oklch(0.95 0.045 88);
+  --warn-fg: oklch(0.48 0.09 70);
   --cream: oklch(0.934 0.014 88.7);
   --track: oklch(0.93 0.022 85);
   --expense-bg: oklch(0.92 0.03 50);
@@ -232,6 +243,35 @@
   to {
     stroke-dasharray: 1;
     stroke-dashoffset: 0;
+  }
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--warn) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in oklch, var(--warn) 0%, transparent);
+  }
+}
+@keyframes nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
