@@ -34,7 +34,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   r record;
   actor uuid := coalesce(auth.uid(), coalesce(new.user_id, old.user_id));
@@ -61,7 +61,7 @@ begin
   end if;
   return null;
 end
-$;
+$$;
 create or replace function public.accept_invitation(_code text)
 returns uuid
 language plpgsql
