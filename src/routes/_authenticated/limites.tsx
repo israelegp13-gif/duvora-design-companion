@@ -1,18 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ChevronLeft, Trash2 } from "lucide-react";
+import { ChevronLeft, Trash2, Plus, Pencil, Check } from "lucide-react";
 import { toast } from "sonner";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { LimitSlider, toneColor, useTween } from "@/components/app/LimitSlider";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { keys, useCategories, useCouple, useLimits, useTransactions, type Category } from "@/lib/data";
-import { brl, limitStatus, monthInfo, monthPace, recentAverage, sliderScale, snapCents, spentInPastMonth, spentThisMonth, tightness, todayISO, type LimitStatus } from "@/lib/finance";
+import { brl, limitStatus, monthInfo, monthPace, recentAverage, sliderScale, snapCents, spentInPastMonth, spentThisMonth, tightness, todayISO, parseMoney, type LimitStatus } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/limites")({
-  head: () => ({ meta: [{ title: "Limites por categoria — Duvora" }, { name: "description", content: "Defina tetos mensais para as despesas do casal." }] }),
+  head: () => ({ meta: [{ title: "Limites por categoria — Duvora" }, { name: "description", content: "Defina tetos mensais para as despesas do casal." }, { property: "og:title", content: "Limites por categoria — Duvora" }, { property: "og:description", content: "Defina tetos mensais para as despesas do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: LimitsPage,
 });
 
@@ -29,9 +31,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 function LimitsPage() {
   const { data: couple } = useCouple();
-  const { data: cats = [] } = useCategories();
-  const { data: txs = [] } = useTransactions(couple?.coupleId);
-  const { data: limits = [] } = useLimits(couple?.coupleId);
+  const { data: cats = [], isPending: pendingCats, error: catsError } = useCategories();
+  const { data: txs = [], isPending: pendingTx, error: txError } = useTransactions(couple?.coupleId);
+  const { data: limits = [], isPending: pendingLimits, error: limitsError } = useLimits(couple?.coupleId);
   const [editing, setEditing] = useState<Row | null>(null);
   const today = todayISO();
   const m = monthInfo(today);
@@ -58,7 +60,7 @@ function LimitsPage() {
   return (
     <main className="mx-auto w-full max-w-[480px] pb-6">
       <PageHeader eyebrow="PREFERÊNCIAS" title="Limites por categoria">
-        <Link to="/configuracoes" aria-label="Voltar para Configurações" className="absolute top-3 left-3 flex size-11 items-center justify-center rounded-full text-primary-foreground hover:bg-white/10">
+        <Link to="/configuracoes" aria-label="Voltar para Configurações" className="absolute top-3 left-3 flex size-11 items-center justify-center rounded-full text-primary-foreground hover:bg-brand-soft/10">
           <ChevronLeft className="size-6" />
         </Link>
         <p className="max-w-[300px] text-center text-sm text-brand-soft">Defina quanto vocês querem gastar em cada categoria. O Duvora avisa antes de passar.</p>
@@ -82,6 +84,8 @@ function LimitsPage() {
         <p className="mt-3 text-[15px] text-foreground">{diag}</p>
       </section>
 
+      {(catsError || txError || limitsError) && <p role="alert" className="px-5 pt-4 text-expense-fg">Não foi possível carregar seus limites. <Button variant="link" onClick={() => { void window.location.reload(); }}>Tentar novamente</Button></p>}
+      {(pendingCats || pendingTx || pendingLimits) && <p role="status" className="px-5 pt-4 text-muted-foreground">Carregando seus limites...</p>}
       <ul className="mt-4 flex flex-col gap-3 px-5">
         {rows.map((r, i) => (
           <li key={r.cat.id} className="animate-rise" style={{ animationDelay: `${120 + i * 50}ms` }}>
@@ -104,7 +108,7 @@ function LimitCard({ row, today, onOpen }: { row: Row; today: string; onOpen: ()
   const pct = limit ? spent / limit : 0;
   const pace = limit ? monthPace(spent, limit, today) : null;
   return (
-    <button type="button" onClick={onOpen} className="w-full rounded-3xl bg-card px-4 py-4 text-left transition-transform active:scale-[0.98]">
+    <Button variant="ghost" type="button" onClick={onOpen} className="block h-auto whitespace-normal w-full rounded-3xl bg-card px-4 py-4 text-left transition-transform active:scale-[0.98]">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
         <CategoryIcon color={cat.color} path={cat.icon} size={40} />
         <span className="truncate font-semibold text-foreground">{cat.name}</span>
@@ -134,30 +138,44 @@ function LimitCard({ row, today, onOpen }: { row: Row; today: string; onOpen: ()
           <span className="font-semibold text-brand">Toque para definir</span>
         </p>
       )}
-    </button>
+    </Button>
   );
 }
 
-function LimitSheet({ row, coupleId, today, onClose }: { row: Row | null; coupleId?: string; today: string; onClose: () => void }) {
+function LimitSheet({ row, coupleId, today, onClose }: { row: Row | null; coupleId: string | undefined; today: string; onClose: () => void }) {
   return (
     <Sheet open={!!row} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="mx-auto max-w-[480px] rounded-t-[32px] border-0 bg-cream px-5 pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <SheetContent side="bottom" className="mx-auto max-h-[92dvh] overflow-y-auto max-w-[480px] rounded-t-[32px] border-0 bg-cream px-5 pb-[calc(env(safe-area-inset-bottom)+20px)]">
         {row && <Editor key={row.cat.id} row={row} coupleId={coupleId} today={today} onClose={onClose} />}
       </SheetContent>
     </Sheet>
   );
 }
 
-function Editor({ row, coupleId, today, onClose }: { row: Row; coupleId?: string; today: string; onClose: () => void }) {
+function Editor({ row, coupleId, today, onClose }: { row: Row; coupleId: string | undefined; today: string; onClose: () => void }) {
   const qc = useQueryClient();
   const { cat, spent, avg, last } = row;
   const start = row.limit ?? snapCents(Math.max(avg, spent) || 100000);
   const [value, setValue] = useState(start);
   const [busy, setBusy] = useState(false);
-  const { mid, max } = useMemo(() => sliderScale(avg, spent, Math.max(value, row.limit ?? 0)), [avg, spent, row.limit, value > (row.limit ?? 0) * 1.6 ? value : 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [scale, setScale] = useState(() => sliderScale(avg, spent, start));
+  const { mid, max } = scale;
+  const [manual, setManual] = useState(false);
+  const [typed, setTyped] = useState("");
+  const setAmount = (next: number) => {
+    const v = Math.min(100000000000, next);
+    if (v > max) setScale(sliderScale(avg, spent, v));
+    setValue(v);
+  };
+  const applyTyped = () => {
+    const cents = parseMoney(typed);
+    if (!cents || cents < 1000) { toast.error("Informe um limite de pelo menos R$ 10"); return; }
+    setAmount(cents);
+    setManual(false);
+  };
   const shown = useTween(value);
   const m = monthInfo(today);
-  const ref = Math.max(avg, monthPace(spent, value, today).projected);
+  const ref = Math.max(avg, spent);
   const color = toneColor(tightness(ref, value));
   const perDay = Math.max(0, Math.floor((value - spent) / m.daysLeft));
   const under = value < spent;
@@ -168,7 +186,7 @@ function Editor({ row, coupleId, today, onClose }: { row: Row; coupleId?: string
     setBusy(true);
     const { error } = await supabase.from("category_limits").upsert({ couple_id: coupleId, category_id: cat.id, limit_cents: value }, { onConflict: "couple_id,category_id" });
     setBusy(false);
-    if (error) return toast.error("Não foi possível salvar o limite");
+    if (error) { toast.error("Não foi possível salvar o limite"); return; }
     toast.success(`Teto de ${cat.name}: ${brl(value)}/mês`);
     refresh();
     onClose();
@@ -178,7 +196,7 @@ function Editor({ row, coupleId, today, onClose }: { row: Row; coupleId?: string
     setBusy(true);
     const { error } = await supabase.from("category_limits").delete().eq("couple_id", coupleId).eq("category_id", cat.id);
     setBusy(false);
-    if (error) return toast.error("Não foi possível remover o limite");
+    if (error) { toast.error("Não foi possível remover o limite"); return; }
     toast.success(`${cat.name} ficou sem limite`);
     refresh();
     onClose();
@@ -193,15 +211,22 @@ function Editor({ row, coupleId, today, onClose }: { row: Row; coupleId?: string
         <SheetDescription>Teto mensal para o casal</SheetDescription>
       </SheetHeader>
 
-      <p className="mt-4 text-center font-serif text-[44px] leading-none tabular-nums transition-colors duration-300" style={{ color }} aria-live="polite">{brl(shown)}</p>
-      <p className="mt-1 text-center text-sm text-muted-foreground">por mês</p>
+      <p className={`mt-4 text-center font-serif leading-none tabular-nums transition-colors duration-300 ${shown >= 100000000 ? "text-2xl" : shown >= 10000000 ? "text-[32px]" : "text-[44px]"}`} style={{ color }} aria-live="polite">{brl(shown)}</p>
+      <div className="mt-1 flex items-center justify-center gap-2">
+        <p className="text-center text-sm text-muted-foreground">por mês</p>
+        <Button type="button" variant="ghost" size="icon" title="Digitar valor" aria-label="Digitar valor" onClick={() => { setTyped((value / 100).toFixed(2).replace(".", ",")); setManual(!manual); }}><Pencil /></Button>
+      </div>
+      {manual && <form onSubmit={(e) => { e.preventDefault(); applyTyped(); }} className="mt-2 flex gap-2">
+        <Input autoFocus aria-label="Valor do limite em reais" inputMode="decimal" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <Button type="submit" variant="outline" size="icon" title="Confirmar valor" aria-label="Confirmar valor"><Check /></Button>
+      </form>}
 
       <LimitSlider value={value} max={max} mid={mid} marker={avg || undefined} color={color} label={`Limite de ${cat.name}`} onChange={setValue} />
 
       <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" className={chip} onClick={() => setValue(value + 10000)}>+ R$ 100</button>
-        <button type="button" className={chip} onClick={() => setValue(value + 50000)}>+ R$ 500</button>
-        {last > 0 && <button type="button" className={chip} onClick={() => setValue(snapCents(last))}>Mesmo do mês passado</button>}
+        <Button variant="ghost" type="button" className={chip} onClick={() => setAmount(value + 10000)}><Plus /> R$ 100</Button>
+        <Button variant="ghost" type="button" className={chip} onClick={() => setAmount(value + 50000)}><Plus /> R$ 500</Button>
+        {last > 0 && <Button variant="ghost" type="button" className={chip} onClick={() => setAmount(last)}>Mesmo do mês passado</Button>}
       </div>
 
       <div key={under ? "u" : "o"} className={`mt-4 rounded-2xl px-4 py-3 text-sm ${under ? "bg-expense-bg text-expense-fg animate-nudge" : "bg-card text-foreground"}`}>
@@ -211,14 +236,14 @@ function Editor({ row, coupleId, today, onClose }: { row: Row; coupleId?: string
         {avg > 0 && !under && <span className="block text-muted-foreground">Média recente: {brl(avg)} por mês.</span>}
       </div>
 
-      <button type="button" onClick={save} disabled={busy || !coupleId} className="mt-4 min-h-14 rounded-2xl bg-brand text-base font-bold text-primary-foreground transition-transform active:scale-95 disabled:opacity-60">
+      <Button variant="ghost" type="button" onClick={save} disabled={busy || !coupleId} className="mt-4 min-h-14 rounded-2xl bg-brand text-base font-bold text-primary-foreground hover:bg-brand/90 hover:text-primary-foreground transition-transform active:scale-95 disabled:opacity-60">
         {busy ? "Salvando..." : "Salvar limite"}
-      </button>
+      </Button>
       {row.limit ? (
-        <button type="button" onClick={remove} disabled={busy} className="mt-2 flex min-h-12 items-center justify-center gap-2 text-sm font-semibold text-expense-fg">
+        <Button variant="ghost" type="button" onClick={remove} disabled={busy} className="mt-2 flex min-h-12 items-center justify-center gap-2 text-sm font-semibold text-expense-fg">
           <Trash2 className="size-4" /> Remover limite (sem limite)
-        </button>
-      ) : null}
+        </Button>
+      ) : <Button type="button" variant="ghost" onClick={onClose} className="mt-2 min-h-12 text-muted-foreground">Manter sem limite</Button>}
     </div>
   );
 }

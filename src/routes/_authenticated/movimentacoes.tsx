@@ -12,7 +12,7 @@ import { firstName, useCategories, useCouple, useTransactions, type Transaction 
 import { brl, fromISO, periodRange, todayISO, type Period } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/movimentacoes")({
-  head: () => ({ meta: [{ title: "Movimentações — Duvora" }, { name: "description", content: "Histórico de receitas e despesas do casal." }] }),
+  head: () => ({ meta: [{ title: "Movimentações — Duvora" }, { name: "description", content: "Histórico de receitas e despesas do casal." }, { property: "og:title", content: "Movimentações — Duvora" }, { property: "og:description", content: "Histórico de receitas e despesas do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: History,
 });
 

@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { firstName, useCouple } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated/casal")({
-  head: () => ({ meta: [{ title: "Nosso casal — Duvora" }, { name: "description", content: "Gerencie a conexão do casal no Duvora." }] }),
+  head: () => ({ meta: [{ title: "Nosso casal — Duvora" }, { name: "description", content: "Gerencie a conexão do casal no Duvora." }, { property: "og:title", content: "Nosso casal — Duvora" }, { property: "og:description", content: "Gerencie a conexão do casal no Duvora." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Couple,
 });
 

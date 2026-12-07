@@ -57,12 +57,13 @@ export function useTransactions(coupleId: string | undefined) {
     queryKey: keys.tx(coupleId ?? ""),
     enabled: !!coupleId,
     queryFn: async () => {
+      if (!coupleId) return [];
       const all: Transaction[] = [];
       for (let from = 0; ; from += 1000) {
         const { data, error } = await supabase
           .from("transactions")
           .select("id,couple_id,user_id,category_id,description,amount_cents,type,transaction_date,is_recurring,recurrence_type,created_at,updated_at")
-          .eq("couple_id", coupleId!)
+          .eq("couple_id", coupleId)
           .order("transaction_date", { ascending: false })
           .order("created_at", { ascending: false })
           .range(from, from + 999);
@@ -82,7 +83,8 @@ export function useLimits(coupleId: string | undefined) {
     queryKey: keys.limits(coupleId ?? ""),
     enabled: !!coupleId,
     queryFn: async () => {
-      const { data, error } = await supabase.from("category_limits").select("category_id,limit_cents,updated_by,updated_at").eq("couple_id", coupleId!);
+      if (!coupleId) return [];
+      const { data, error } = await supabase.from("category_limits").select("category_id,limit_cents,updated_by,updated_at").eq("couple_id", coupleId);
       if (error) throw error;
       return data as CategoryLimit[];
     },

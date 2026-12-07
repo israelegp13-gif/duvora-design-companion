@@ -11,7 +11,7 @@ export const Route = createFileRoute("/convite/$code")({
   head: () => ({
     meta: [
       { title: "Convite — Duvora" },
-      { name: "description", content: "Você foi convidado para organizar as finanças a dois no Duvora." },
+      { name: "description", content: "Você foi convidado para organizar as finanças a dois no Duvora." }, { property: "og:title", content: "Convite — Duvora" }, { property: "og:description", content: "Você foi convidado para organizar as finanças a dois no Duvora." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
     ],
   }),

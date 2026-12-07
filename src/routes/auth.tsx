@@ -12,7 +12,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Entrar — Duvora" },
-      { name: "description", content: "Entre no Duvora e organize as finanças do casal." },
+      { name: "description", content: "Entre no Duvora e organize as finanças do casal." }, { property: "og:title", content: "Entrar — Duvora" }, { property: "og:description", content: "Entre no Duvora e organize as finanças do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AuthPage,

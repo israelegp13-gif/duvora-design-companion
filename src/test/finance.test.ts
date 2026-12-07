@@ -48,7 +48,7 @@ describe("valores", () => {
   });
 });
 
-import { centsToPos, limitStatus, monthPace, posToCents, recentAverage, sliderScale, spentThisMonth } from "@/lib/finance";
+import { centsToPos, limitStatus, monthPace, posToCents, recentAverage, sliderScale, spentThisMonth, snapCents, tightness } from "@/lib/finance";
 
 describe("limites por categoria", () => {
   const today = "2026-12-26";
@@ -81,6 +81,18 @@ describe("limites por categoria", () => {
     expect(posToCents(1, s.max, s.mid)).toBe(170000);
   });
   it("início do slider ajusta de R$ 10 em R$ 10", () => {
-    expect(posToCents(0.1, 170000, 85000) % 1000).toBe(0);
+    expect(snapCents(12400)).toBe(12000);
+    expect(snapCents(13600)).toBe(14000);
+  });
+});
+
+describe("ajuste do teto", () => {
+  it("fica mais apertado quando o teto diminui em relação ao histórico", () => {
+    expect(tightness(85000, 170000)).toBe(0.5);
+    expect(tightness(85000, 100000)).toBe(0.85);
+    expect(tightness(85000, 80000)).toBe(1.0625);
+  });
+  it("sem histórico usa uma referência inicial de R$ 1.000", () => {
+    expect(sliderScale(0, 0)).toEqual({ mid: 100000, max: 200000 });
   });
 });

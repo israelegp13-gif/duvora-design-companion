@@ -6,7 +6,7 @@ import { firstName, useCouple } from "@/lib/data";
 import { WELCOMED_KEY } from "@/lib/pending-invite";
 
 export const Route = createFileRoute("/_authenticated/boas-vindas")({
-  head: () => ({ meta: [{ title: "Boas-vindas — Duvora" }, { name: "description", content: "Conecte seu parceiro no Duvora." }] }),
+  head: () => ({ meta: [{ title: "Boas-vindas — Duvora" }, { name: "description", content: "Conecte seu parceiro no Duvora." }, { property: "og:title", content: "Boas-vindas — Duvora" }, { property: "og:description", content: "Conecte seu parceiro no Duvora." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Welcome,
 });
 

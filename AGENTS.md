@@ -34,5 +34,8 @@ use the editor.
 - Balance/forecast math lives in pure functions in src/lib/finance.ts, covered by src/test/finance.test.ts. Why: keeps formulas testable.
 - Couple joins/invites/disconnects go through SECURITY DEFINER RPCs (ensure_couple, create_invitation, accept_invitation, disconnect_partner); clients never write couple_members. Why: atomic checks for the 2-member limit.
 - Live sync uses data-free broadcasts on private topics `couple:<id>` and `user:<id>` rung by DB triggers; clients refetch on ring. Why: deletes and RLS-safe updates.
-- Partner notifications are created by DB triggers on transactions, not by client code. Why: can't be skipped or forged.
+- Partner notifications are created by DB triggers on transactions and category limits, not by client code. Why: can't be skipped or forged.
 - Signed-in pages live under src/routes/_authenticated/; `/` redirects to `/inicio`.
+
+- Category-limit math and adaptive slider mapping live in pure functions in src/lib/finance.ts; history-based pace is separate from the scheduled forecast. Why: testable budgets without changing the forecast formula.
+- Category limits are persistent monthly caps shared by couple; their UI lives at /limites under the authenticated layout and mutations invalidate the limits query. Why: both partners see the same budget.

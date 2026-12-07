@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_authenticated/inicio")({
   head: () => ({
     meta: [
       { title: "Duvora — Início" },
-      { name: "description", content: "Veja o saldo do período e seus gastos por categoria." },
+      { name: "description", content: "Veja o saldo do período e seus gastos por categoria." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { property: "og:title", content: "Duvora — Início" },
       { property: "og:description", content: "Veja o saldo do período e seus gastos por categoria." },
     ],

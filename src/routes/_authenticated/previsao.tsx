@@ -6,7 +6,7 @@ import { useCategories, useCouple, useTransactions } from "@/lib/data";
 import { brl, forecast, fromISO, todayISO } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/previsao")({
-  head: () => ({ meta: [{ title: "Previsão — Duvora" }, { name: "description", content: "Saldo projetado do casal para os próximos dias." }] }),
+  head: () => ({ meta: [{ title: "Previsão — Duvora" }, { name: "description", content: "Saldo projetado do casal para os próximos dias." }, { property: "og:title", content: "Previsão — Duvora" }, { property: "og:description", content: "Saldo projetado do casal para os próximos dias." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Forecast,
 });
 

@@ -12,7 +12,7 @@ import { deleteMyAccount } from "@/lib/account.functions";
 import { firstName, keys, useCouple } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated/configuracoes")({
-  head: () => ({ meta: [{ title: "Configurações — Duvora" }, { name: "description", content: "Perfil, casal e preferências." }] }),
+  head: () => ({ meta: [{ title: "Configurações — Duvora" }, { name: "description", content: "Perfil, casal e preferências." }, { property: "og:title", content: "Configurações — Duvora" }, { property: "og:description", content: "Perfil, casal e preferências." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Settings,
 });
 
