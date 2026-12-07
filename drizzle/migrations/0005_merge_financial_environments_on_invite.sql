@@ -62,7 +62,6 @@ begin
   return null;
 end
 $;
-
 create or replace function public.accept_invitation(_code text)
 returns uuid
 language plpgsql
