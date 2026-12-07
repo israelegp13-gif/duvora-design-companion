@@ -27,6 +27,42 @@ begin
 end
 $$;
 
+-- Do not emit one "edited transaction" notification per historical row
+-- while the invite acceptance RPC is moving the invitee's transactions.
+create or replace function public.tx_notify()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  r record;
+  actor uuid := coalesce(auth.uid(), coalesce(new.user_id, old.user_id));
+  nm text;
+  cat text;
+  kind text;
+begin
+  if current_setting('duvora.allow_couple_transfer', true) = 'on' then
+    return null;
+  end if;
+
+  if tg_op = 'DELETE' then r := old; else r := new; end if;
+  select coalesce(nullif(name,''),'Seu parceiro') into nm from public.profiles where id = actor;
+  nm := coalesce(nm, 'Seu parceiro');
+  select name into cat from public.categories where id = r.category_id;
+  kind := case when r.type = 'expense' then 'uma despesa' else 'uma receita' end;
+
+  if tg_op = 'INSERT' then
+    perform public.notify_partner(r.couple_id, actor, 'tx_created', 'Nova movimentação', nm || ' registrou ' || kind || ' de ' || public.fmt_brl(r.amount_cents) || ' em ' || cat || '.');
+  elsif tg_op = 'UPDATE' then
+    perform public.notify_partner(r.couple_id, actor, 'tx_updated', 'Movimentação editada', nm || ' editou ' || kind || ' de ' || public.fmt_brl(r.amount_cents) || ' em ' || cat || '.');
+  else
+    perform public.notify_partner(r.couple_id, actor, 'tx_deleted', 'Movimentação excluída', nm || ' excluiu ' || kind || ' de ' || cat || '.');
+  end if;
+  return null;
+end
+$;
+
 create or replace function public.accept_invitation(_code text)
 returns uuid
 language plpgsql
@@ -113,14 +149,14 @@ begin
 
     -- Preserve category limits. When both environments have a limit for the
     -- same category, keep the higher value rather than silently lowering it.
-    insert into public.category_limits (couple_id, category_id, limit_cents, updated_by)
+    insert into public.category_limits as existing (couple_id, category_id, limit_cents, updated_by)
     select inv.couple_id, category_id, limit_cents, updated_by
       from public.category_limits
      where couple_id = mine
     on conflict (couple_id, category_id)
     do update
-       set limit_cents = greatest(public.category_limits.limit_cents, excluded.limit_cents),
-           updated_by = coalesce(excluded.updated_by, public.category_limits.updated_by),
+       set limit_cents = greatest(existing.limit_cents, excluded.limit_cents),
+           updated_by = coalesce(excluded.updated_by, existing.updated_by),
            updated_at = now();
 
     -- Transfer every existing transaction without changing its original author.
