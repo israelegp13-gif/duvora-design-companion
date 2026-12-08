@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useCategories, useCouple, type Transaction } from "@/lib/data";
-import { parseMoney, todayISO, type Recurrence, type TxType } from "@/lib/finance";
+import { brl, buildInstallments, maskMoney, parseMoney, splitCents, statusLabel, todayISO, type TxType } from "@/lib/finance";
 import { CategoryIcon } from "./CategoryIcon";
 
 type Props = {
@@ -13,8 +13,12 @@ type Props = {
   initialType?: TxType;
   editing?: Transaction | null;
 };
+type Mode = "single" | "fixed" | "installment";
+type Freq = "monthly" | "weekly";
 
-const centsToInput = (c: number) => (c / 100).toFixed(2).replace(".", ",");
+const centsToInput = (c: number) => maskMoney(String(c));
+const field = "min-h-12 rounded-2xl bg-card px-4 text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40";
+const label = "text-sm font-semibold text-foreground";
 
 export function TransactionDialog({ open, onOpenChange, initialType = "expense", editing }: Props) {
   const { data: couple } = useCouple();
@@ -23,11 +27,16 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
   const [type, setType] = useState<TxType>(initialType);
   const [amount, setAmount] = useState("");
   const [desc, setDesc] = useState("");
+  const [notes, setNotes] = useState("");
   const [cat, setCat] = useState("");
   const [date, setDate] = useState(todayISO());
-  const [rec, setRec] = useState<Recurrence>(null);
+  const [mode, setMode] = useState<Mode>("single");
+  const [freq, setFreq] = useState<Freq>("monthly");
+  const [count, setCount] = useState(2);
+  const [paid, setPaid] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const busy = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -36,97 +45,142 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
       setType(editing.type);
       setAmount(centsToInput(editing.amount_cents));
       setDesc(editing.description);
+      setNotes(editing.notes ?? "");
       setCat(editing.category_id);
       setDate(editing.transaction_date);
-      setRec(editing.is_recurring ? editing.recurrence_type : null);
+      setMode(editing.installment_total ? "installment" : editing.is_recurring ? "fixed" : "single");
+      setFreq(editing.recurrence_type === "weekly" ? "weekly" : "monthly");
+      setCount(editing.installment_total ?? 2);
+      setPaid(editing.paid);
     } else {
       setType(initialType);
       setAmount("");
       setDesc("");
+      setNotes("");
       setCat("");
       setDate(todayISO());
-      setRec(null);
+      setMode("single");
+      setFreq("monthly");
+      setCount(2);
+      setPaid(false);
     }
   }, [open, editing, initialType]);
 
   const list = cats.filter((c) => c.type === type);
+  const isInstallmentEdit = !!editing?.installment_total;
+  const cents = parseMoney(amount);
+  const parts = mode === "installment" && !editing && cents ? splitCents(cents, count) : null;
+  const statusOpts: [boolean, string][] = [[false, statusLabel(type, false)], [true, statusLabel(type, true)]];
+
+  const switchType = (t: TxType) => {
+    setType(t);
+    if (!cats.some((c) => c.id === cat && c.type === t)) setCat("");
+  };
 
   const save = async () => {
-    const cents = parseMoney(amount);
+    if (busy.current) return;
     if (cents == null) return setErr("Informe um valor maior que zero.");
     if (!cat || !list.some((c) => c.id === cat)) return setErr("Escolha uma categoria.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setErr("Informe uma data válida.");
+    if (mode === "installment" && !editing && (count < 2 || count > 60)) return setErr("Escolha de 2 a 60 parcelas.");
+    if (mode === "installment" && !editing && cents < count) return setErr("Valor total muito baixo para esse número de parcelas.");
     if (!couple) return;
+    busy.current = true;
     setSaving(true);
-    const row = {
-      type,
-      amount_cents: cents,
-      description: desc.trim().slice(0, 120),
-      category_id: cat,
-      transaction_date: date,
-      is_recurring: rec != null,
-      recurrence_type: rec,
-    };
-    const { error } = editing
-      ? await supabase.from("transactions").update(row).eq("id", editing.id)
-      : await supabase.from("transactions").insert({ ...row, couple_id: couple.coupleId, user_id: couple.userId });
+    const common = { type, category_id: cat, notes: notes.trim().slice(0, 500) };
+    let error: unknown = null;
+    if (editing) {
+      // Editing touches only this row; other installments stay unchanged.
+      const row = {
+        ...common,
+        amount_cents: cents,
+        description: desc.trim().slice(0, 120),
+        transaction_date: date,
+        paid,
+        ...(isInstallmentEdit ? {} : { is_recurring: mode === "fixed", recurrence_type: mode === "fixed" ? freq : null }),
+      };
+      ({ error } = await supabase.from("transactions").update(row).eq("id", editing.id));
+    } else if (mode === "installment") {
+      const group = crypto.randomUUID();
+      const rows = buildInstallments(cents, count, date, desc).map((r) => ({
+        ...common,
+        ...r,
+        paid: false,
+        is_recurring: false,
+        recurrence_type: null,
+        installment_group_id: group,
+        couple_id: couple.coupleId,
+        user_id: couple.userId,
+      }));
+      ({ error } = await supabase.from("transactions").insert(rows));
+    } else {
+      ({ error } = await supabase.from("transactions").insert({
+        ...common,
+        amount_cents: cents,
+        description: desc.trim().slice(0, 120),
+        transaction_date: date,
+        paid,
+        is_recurring: mode === "fixed",
+        recurrence_type: mode === "fixed" ? freq : null,
+        couple_id: couple.coupleId,
+        user_id: couple.userId,
+      }));
+    }
+    busy.current = false;
     setSaving(false);
     if (error) return setErr("Não foi possível salvar. Tente novamente.");
     qc.invalidateQueries({ queryKey: ["tx"] });
-    toast.success(editing ? "Movimentação atualizada" : "Movimentação registrada");
+    toast.success(editing ? "Movimentação atualizada" : mode === "installment" ? `${count} parcelas registradas` : "Movimentação registrada");
     onOpenChange(false);
   };
 
+  const modeBtn = (m: Mode, l: string) => (
+    <button
+      key={m}
+      type="button"
+      aria-pressed={mode === m}
+      disabled={!!editing && (isInstallmentEdit ? m !== "installment" : m === "installment")}
+      onClick={() => setMode(m)}
+      className={`min-h-11 flex-1 rounded-xl text-[14px] font-semibold transition-colors disabled:opacity-40 ${mode === m ? "bg-brand text-primary-foreground" : "text-muted-foreground"}`}
+    >
+      {l}
+    </button>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-3xl bg-cream sm:max-w-[440px]">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-3xl bg-cream sm:max-w-[440px]">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl font-normal text-brand">{editing ? "Editar lançamento" : "Novo lançamento"}</DialogTitle>
           <DialogDescription>Registre uma despesa ou receita do casal.</DialogDescription>
         </DialogHeader>
 
-        <div className="flex rounded-2xl bg-card p-1" role="tablist">
+        <div className="flex rounded-2xl bg-card p-1" role="tablist" aria-label="Tipo">
           {(["expense", "income"] as TxType[]).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={type === t}
-              onClick={() => {
-                setType(t);
-                setCat("");
-              }}
-              className={`min-h-11 flex-1 rounded-xl text-[15px] font-bold tracking-[1px] ${type === t ? "bg-brand text-primary-foreground" : "text-muted-foreground"}`}
-            >
+            <button key={t} type="button" role="tab" aria-selected={type === t} onClick={() => switchType(t)} className={`min-h-11 flex-1 rounded-xl text-[15px] font-bold tracking-[1px] transition-colors ${type === t ? "bg-brand text-primary-foreground" : "text-muted-foreground"}`}>
               {t === "expense" ? "DESPESA" : "RECEITA"}
             </button>
           ))}
         </div>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-foreground">Valor</span>
-          <div className="flex items-center rounded-2xl bg-card px-4">
-            <span className="text-muted-foreground">R$</span>
-            <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" className="min-h-12 w-full bg-transparent px-2 font-serif text-2xl text-foreground outline-hidden" aria-label="Valor" />
-          </div>
+        <label className="flex flex-col items-center gap-1 rounded-3xl bg-card px-4 py-4">
+          <span className="text-xs font-semibold tracking-[1px] text-muted-foreground uppercase">{mode === "installment" && !editing ? "Valor total da compra" : "Valor"}</span>
+          <span className="flex items-baseline justify-center gap-1">
+            <span className="font-serif text-2xl text-muted-foreground">R$</span>
+            <input inputMode="numeric" value={amount} onChange={(e) => setAmount(maskMoney(e.target.value))} placeholder="0,00" aria-label="Valor" className={`w-full min-w-0 max-w-[240px] bg-transparent text-center font-serif text-[40px] leading-tight outline-hidden ${type === "expense" ? "text-expense-fg" : "text-income-fg"}`} />
+          </span>
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-foreground">Descrição</span>
-          <input value={desc} maxLength={120} onChange={(e) => setDesc(e.target.value)} placeholder="Ex.: Feira da semana" className="min-h-12 rounded-2xl bg-card px-4 text-foreground outline-hidden" />
+          <span className={label}>Descrição</span>
+          <input value={desc} maxLength={120} onChange={(e) => setDesc(e.target.value)} placeholder="Ex.: Feira da semana" className={field} />
         </label>
 
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-semibold text-foreground">Categoria</legend>
+          <legend className={`mb-1 ${label}`}>Categoria</legend>
           <div className="grid grid-cols-3 gap-2">
             {list.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={cat === c.id}
-                onClick={() => setCat(c.id)}
-                className={`flex flex-col items-center gap-1 rounded-2xl border-2 bg-card px-1 py-2 text-[12px] font-semibold text-foreground ${cat === c.id ? "border-brand" : "border-transparent"}`}
-              >
+              <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)} className={`flex flex-col items-center gap-1 rounded-2xl border-2 bg-card px-1 py-2 text-[12px] font-semibold text-foreground transition-transform active:scale-95 ${cat === c.id ? "border-brand" : "border-transparent"}`}>
                 <CategoryIcon color={c.color} path={c.icon} size={34} />
                 <span className="text-center leading-tight">{c.name}</span>
               </button>
@@ -134,25 +188,80 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
           </div>
         </fieldset>
 
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-foreground">Data</span>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="min-h-12 rounded-2xl bg-card px-3 text-foreground outline-hidden" />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-foreground">Repetir</span>
-            <select value={rec ?? ""} onChange={(e) => setRec((e.target.value || null) as Recurrence)} className="min-h-12 rounded-2xl bg-card px-3 text-foreground outline-hidden">
-              <option value="">Não repetir</option>
-              <option value="weekly">Toda semana</option>
-              <option value="monthly">Todo mês</option>
-            </select>
-          </label>
-        </div>
-        {date > todayISO() && <p className="text-sm text-muted-foreground">Data futura: entra na Previsão e só conta no saldo quando chegar o dia.</p>}
+        <label className="flex flex-col gap-1">
+          <span className={label}>{mode === "installment" && !editing ? "Data da 1ª parcela" : "Data"}</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} px-3`} />
+        </label>
 
+        <fieldset className="flex flex-col gap-2 rounded-3xl bg-card p-3">
+          <legend className={`mb-1 ${label}`}>Repetição</legend>
+          <div className="flex rounded-2xl bg-cream p-1">
+            {modeBtn("single", "Não repetir")}
+            {modeBtn("fixed", "Fixo")}
+            {modeBtn("installment", "Parcelado")}
+          </div>
+          {mode === "fixed" && (
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                {(["monthly", "weekly"] as Freq[]).map((f) => (
+                  <button key={f} type="button" aria-pressed={freq === f} onClick={() => setFreq(f)} className={`min-h-10 flex-1 rounded-xl border-2 text-[14px] font-semibold ${freq === f ? "border-brand text-brand" : "border-transparent bg-cream text-muted-foreground"}`}>
+                    {f === "monthly" ? "Todo mês" : "Toda semana"}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[13px] text-muted-foreground">Lançamento fixo: as próximas ocorrências aparecem na Previsão. Não pode ser parcelado.</p>
+            </div>
+          )}
+          {mode === "installment" && editing && (
+            <p className="text-[13px] text-muted-foreground">Parcela {editing.installment_number}/{editing.installment_total}. As alterações valem só para esta parcela.</p>
+          )}
+          {mode === "installment" && !editing && (
+            <div className="flex flex-col gap-2">
+              <label className="flex items-center justify-between gap-3">
+                <span className="text-[14px] font-semibold text-foreground">Parcelas</span>
+                <select value={count} onChange={(e) => setCount(Number(e.target.value))} className="min-h-10 rounded-xl bg-cream px-3 text-foreground outline-hidden">
+                  {Array.from({ length: 59 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>{n}x</option>)}
+                </select>
+              </label>
+              <p aria-live="polite" className="rounded-2xl bg-cream px-3 py-2 text-[14px] text-foreground">
+                {parts ? (
+                  <>
+                    <strong>{count}x de {brl(parts[parts.length - 1] ?? 0)}</strong>
+                    {parts[0] !== parts[parts.length - 1] && <> (1ª de {brl(parts[0] ?? 0)})</>}
+                    <span className="block text-[13px] text-muted-foreground">Total conferido: {brl(parts.reduce((a, b) => a + b, 0))} · mensal, começa {statusLabel(type, false).toLowerCase()}</span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">Digite o valor total para ver as parcelas.</span>
+                )}
+              </p>
+              <p className="text-[13px] text-muted-foreground">Cada parcela vira um lançamento próprio, com status individual. Não pode ser fixo.</p>
+            </div>
+          )}
+        </fieldset>
+
+        {!(mode === "installment" && !editing) && (
+          <fieldset className="flex flex-col gap-1">
+            <legend className={`mb-1 ${label}`}>Status</legend>
+            <div className="flex rounded-2xl bg-card p-1" role="radiogroup" aria-label="Status">
+              {statusOpts.map(([v, l]) => (
+                <button key={l} type="button" role="radio" aria-checked={paid === v} onClick={() => setPaid(v)} className={`min-h-11 flex-1 rounded-xl text-[15px] font-semibold transition-colors ${paid === v ? (v ? "bg-income-bg text-income-fg" : "bg-brand text-primary-foreground") : "text-muted-foreground"}`}>
+                  {v ? "✓ " : ""}{l}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        <label className="flex flex-col gap-1">
+          <span className={label}>Observações <span className="font-normal text-muted-foreground">(opcional)</span></span>
+          <textarea value={notes} maxLength={500} rows={3} onChange={(e) => setNotes(e.target.value)} placeholder="Detalhes, combinados, forma de pagamento..." className={`${field} resize-none py-3`} />
+          <span className="self-end text-[12px] text-muted-foreground">{notes.length}/500</span>
+        </label>
+
+        {date > todayISO() && <p className="text-sm text-muted-foreground">Data futura: entra na Previsão e só conta no saldo quando chegar o dia.</p>}
         {err && <p role="alert" className="text-sm font-semibold text-expense-fg">{err}</p>}
 
-        <button type="button" onClick={save} disabled={saving} className="min-h-12 rounded-2xl bg-brand text-base font-bold text-primary-foreground disabled:opacity-60">
+        <button type="button" onClick={save} disabled={saving} className="min-h-12 rounded-2xl bg-brand text-base font-bold text-primary-foreground transition-transform active:scale-[0.98] disabled:opacity-60">
           {saving ? "Salvando..." : "Salvar"}
         </button>
       </DialogContent>

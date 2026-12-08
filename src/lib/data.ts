@@ -5,7 +5,18 @@ import type { Tx } from "@/lib/finance";
 
 export type Profile = { id: string; name: string; email: string | null; avatar_url: string | null; notify_enabled: boolean };
 export type Category = { id: string; name: string; type: "expense" | "income"; icon: string; color: string; sort: number };
-export type Transaction = Tx & { couple_id: string; user_id: string; description: string; created_at: string; updated_at: string };
+export type Transaction = Tx & {
+  couple_id: string;
+  user_id: string;
+  description: string;
+  created_at: string;
+  updated_at: string;
+  paid: boolean;
+  notes: string;
+  installment_group_id: string | null;
+  installment_number: number | null;
+  installment_total: number | null;
+};
 export type Notification = { id: string; title: string; message: string; is_read: boolean; created_at: string; type: string };
 
 export const keys = {
@@ -62,7 +73,7 @@ export function useTransactions(coupleId: string | undefined) {
       for (let from = 0; ; from += 1000) {
         const { data, error } = await supabase
           .from("transactions")
-          .select("id,couple_id,user_id,category_id,description,amount_cents,type,transaction_date,is_recurring,recurrence_type,created_at,updated_at")
+          .select("id,couple_id,user_id,category_id,description,amount_cents,type,transaction_date,is_recurring,recurrence_type,created_at,updated_at,paid,notes,installment_group_id,installment_number,installment_total")
           .eq("couple_id", coupleId)
           .order("transaction_date", { ascending: false })
           .order("created_at", { ascending: false })

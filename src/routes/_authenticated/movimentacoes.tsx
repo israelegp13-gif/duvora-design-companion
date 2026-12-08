@@ -9,7 +9,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { firstName, useCategories, useCouple, useTransactions, type Transaction } from "@/lib/data";
-import { brl, fromISO, periodRange, todayISO, type Period } from "@/lib/finance";
+import { brl, fromISO, periodRange, statusLabel, todayISO, type Period } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/movimentacoes")({
   head: () => ({ meta: [{ title: "Movimentações — Duvora" }, { name: "description", content: "Histórico de receitas e despesas do casal." }, { property: "og:title", content: "Movimentações — Duvora" }, { property: "og:description", content: "Histórico de receitas e despesas do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -108,9 +108,11 @@ function History() {
                   <span className="block truncate text-base font-semibold text-foreground">{t.description || c?.name}</span>
                   <span className="block truncate text-[13px] text-muted-foreground">
                     {fromISO(t.transaction_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} · {c?.name} · {nameOf(t.user_id)}
-                    {t.is_recurring ? " · ↻" : ""}
+                    {t.is_recurring ? " · ↻ Fixo" : ""}
+                    {t.installment_total ? ` · ${t.installment_number}/${t.installment_total}` : ""}
                     {t.transaction_date > today ? " · programada" : ""}
                   </span>
+                  <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${t.paid ? "bg-income-bg text-income-fg" : "bg-cream text-muted-foreground"}`}>{statusLabel(t.type, t.paid)}</span>
                 </span>
                 <span className={`rounded-[10px] px-2.5 py-1.5 text-[15px] font-bold ${t.type === "expense" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg"}`}>
                   {t.type === "expense" ? "−" : "+"}{brl(t.amount_cents)}
@@ -133,7 +135,9 @@ function History() {
                 <dt className="text-muted-foreground">Valor</dt><dd className="font-bold text-foreground">{brl(detail.amount_cents)}</dd>
                 <dt className="text-muted-foreground">Categoria</dt><dd className="text-foreground">{catOf(detail.category_id)?.name}</dd>
                 <dt className="text-muted-foreground">Data</dt><dd className="text-foreground">{fromISO(detail.transaction_date).toLocaleDateString("pt-BR")}</dd>
-                <dt className="text-muted-foreground">Repetição</dt><dd className="text-foreground">{detail.recurrence_type === "weekly" ? "Toda semana" : detail.recurrence_type === "monthly" ? "Todo mês" : "Não repete"}</dd>
+                <dt className="text-muted-foreground">Repetição</dt><dd className="text-foreground">{detail.installment_total ? `Parcela ${detail.installment_number}/${detail.installment_total}` : detail.recurrence_type === "weekly" ? "Fixo · toda semana" : detail.recurrence_type === "monthly" ? "Fixo · todo mês" : "Não repete"}</dd>
+                <dt className="text-muted-foreground">Status</dt><dd className="font-semibold text-foreground">{statusLabel(detail.type, detail.paid)}</dd>
+                {detail.notes && (<><dt className="text-muted-foreground">Observações</dt><dd className="whitespace-pre-wrap break-words text-foreground">{detail.notes}</dd></>)}
                 <dt className="text-muted-foreground">Lançado por</dt><dd className="text-foreground">{nameOf(detail.user_id)}</dd>
               </dl>
               <div className="grid grid-cols-2 gap-2">

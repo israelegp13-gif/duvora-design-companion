@@ -96,3 +96,37 @@ describe("ajuste do teto", () => {
     expect(sliderScale(0, 0)).toEqual({ mid: 100000, max: 200000 });
   });
 });
+
+import { buildInstallments, installmentDates, maskMoney, splitCents } from "@/lib/finance";
+
+describe("parcelamento", () => {
+  it("distribui centavos sem perder nada", () => {
+    const p = splitCents(10000, 3);
+    expect(p).toEqual([3334, 3333, 3333]);
+    expect(p.reduce((a, b) => a + b, 0)).toBe(10000);
+    expect(splitCents(100001, 60).reduce((a, b) => a + b, 0)).toBe(100001);
+  });
+  it("datas mensais mantêm o dia e ajustam no fim do mês", () => {
+    expect(installmentDates("2026-01-31", 4)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30"]);
+    expect(installmentDates("2027-12-15", 2)).toEqual(["2027-12-15", "2028-01-15"]);
+  });
+  it("valor informado é o total; descrições numeradas", () => {
+    const rows = buildInstallments(60000, 6, "2026-12-10", "Compra");
+    expect(rows).toHaveLength(6);
+    expect(rows.reduce((a, r) => a + r.amount_cents, 0)).toBe(60000);
+    expect(rows[1]?.description).toBe("Compra (2/6)");
+    expect(rows[5]?.installment_number).toBe(6);
+  });
+  it("parcelas futuras entram uma vez cada na previsão, sem repetir", () => {
+    const today = "2026-12-05";
+    const rows = buildInstallments(30000, 3, "2026-12-10", "TV").map((r, i) => tx({ ...r, id: String(i) }));
+    const f = forecast(rows, today, 90);
+    expect(f.futureExpense).toBe(30000);
+    expect(f.items).toHaveLength(3);
+  });
+  it("máscara monetária pt-BR", () => {
+    expect(maskMoney("123456")).toBe("1.234,56");
+    expect(maskMoney("5")).toBe("0,05");
+    expect(maskMoney("")).toBe("");
+  });
+});

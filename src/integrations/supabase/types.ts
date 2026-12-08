@@ -260,7 +260,12 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          installment_group_id: string | null
+          installment_number: number | null
+          installment_total: number | null
           is_recurring: boolean
+          notes: string
+          paid: boolean
           recurrence_type: string | null
           transaction_date: string
           type: string
@@ -275,7 +280,12 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          installment_group_id?: string | null
+          installment_number?: number | null
+          installment_total?: number | null
           is_recurring?: boolean
+          notes?: string
+          paid?: boolean
           recurrence_type?: string | null
           transaction_date: string
           type: string
@@ -289,7 +299,12 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          installment_group_id?: string | null
+          installment_number?: number | null
+          installment_total?: number | null
           is_recurring?: boolean
+          notes?: string
+          paid?: boolean
           recurrence_type?: string | null
           transaction_date?: string
           type?: string

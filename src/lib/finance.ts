@@ -207,3 +207,42 @@ export function centsToPos(v: number, max: number, mid: number) {
 export function tightness(reference: number, limit: number) {
   return limit > 0 ? reference / limit : 0;
 }
+
+// ---------- Parcelamento ----------
+/** Splits a total into `n` integer-cent parts that sum exactly to the total; leftover cents go to the first parts. */
+export function splitCents(total: number, n: number): number[] {
+  const base = Math.floor(total / n);
+  const rest = total - base * n;
+  return Array.from({ length: n }, (_, i) => base + (i < rest ? 1 : 0));
+}
+
+/** Monthly dates from the first installment, keeping its day and clamping to the month's last day. */
+export function installmentDates(first: string, n: number): string[] {
+  const day = fromISO(first).getDate();
+  return Array.from({ length: n }, (_, i) => (i === 0 ? first : addMonths(first, i, day)));
+}
+
+export type InstallmentRow = { amount_cents: number; transaction_date: string; description: string; installment_number: number; installment_total: number };
+
+/** Builds the real rows of an installment purchase from its TOTAL amount. */
+export function buildInstallments(total: number, n: number, first: string, description: string): InstallmentRow[] {
+  const parts = splitCents(total, n);
+  const dates = installmentDates(first, n);
+  const base = description.trim().slice(0, 110);
+  return parts.map((amount_cents, i) => ({
+    amount_cents,
+    transaction_date: dates[i] ?? first,
+    description: `${base || "Parcela"} (${i + 1}/${n})`,
+    installment_number: i + 1,
+    installment_total: n,
+  }));
+}
+
+/** Live currency mask: keeps digits only and reads them as cents ("123456" -> 1234,56). */
+export function maskMoney(input: string): string {
+  const digits = input.replace(/\D/g, "").replace(/^0+/, "").slice(0, 13);
+  if (!digits) return "";
+  return (Number(digits) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export const statusLabel = (type: TxType, paid: boolean) => (type === "expense" ? (paid ? "Pago" : "Pendente") : paid ? "Recebido" : "A receber");
