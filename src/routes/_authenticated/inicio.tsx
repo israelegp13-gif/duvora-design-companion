@@ -1,66 +1,129 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { useCategories, useCouple, useTransactions } from "@/lib/data";
-import { brl, byCategory, fromISO, inRange, periodRange, todayISO, totals, type Period } from "@/lib/finance";
+import { brl, byCategory, forecast, fromISO, inRange, todayISO, toISO, totals } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/inicio")({
   head: () => ({
     meta: [
       { title: "Duvora — Início" },
-      { name: "description", content: "Veja o saldo do período e seus gastos por categoria." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Acompanhe as despesas do mês e veja as próximas previsões." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { property: "og:title", content: "Duvora — Início" },
-      { property: "og:description", content: "Veja o saldo do período e seus gastos por categoria." },
+      { property: "og:description", content: "Acompanhe as despesas do mês e veja as próximas previsões." },
     ],
   }),
   component: Index,
 });
 
 type Tipo = "d" | "r";
-const PERIODS: [Period, string][] = [["d", "Dia"], ["w", "Semana"], ["m", "Mês"], ["a", "Ano"]];
-const C = 2 * Math.PI * 60;
 
-function dateLabel(p: Period, today: string) {
-  const d = fromISO(today);
-  if (p === "d") return `Hoje, ${d.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}`;
-  if (p === "w") return "Esta semana";
-  if (p === "m") {
-    const s = d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  }
-  return String(d.getFullYear());
+const CIRCUMFERENCE = 2 * Math.PI * 60;
+const MAX_FORECAST_MONTHS = 12;
+
+function monthRange(offset: number, today: string) {
+  const current = fromISO(today);
+  const first = new Date(current.getFullYear(), current.getMonth() + offset, 1);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+  const label = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(first);
+  return {
+    from: toISO(first),
+    to: toISO(last),
+    label: label.charAt(0).toLocaleUpperCase("pt-BR") + label.slice(1),
+  };
 }
 
 function Index() {
   const [tipo, setTipo] = useState<Tipo>("d");
-  const [per, setPer] = useState<Period>("m");
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const touchStartX = useRef<number | null>(null);
   const { data: couple } = useCouple();
   const { data: cats = [] } = useCategories();
-  const { data: txs = [], isLoading } = useTransactions(couple?.coupleId);
+  const { data: txs = [], isLoading, isError } = useTransactions(couple?.coupleId);
   const today = todayISO();
+  const range = monthRange(monthOffset, today);
+  const isForecast = monthOffset > 0;
 
-  const { t, rows, tot } = useMemo(() => {
-    const [from, to] = periodRange(per, today);
-    const list = inRange(txs, from, to);
+  const { t, rows, total } = useMemo(() => {
+    let list = [];
+    if (monthOffset > 0) {
+      const daysToEnd = Math.max(
+        0,
+        Math.round((fromISO(range.to).getTime() - fromISO(today).getTime()) / 86_400_000),
+      );
+      list = forecast(txs, today, daysToEnd).items
+        .filter((item) => item.date >= range.from && item.date <= range.to)
+        .map((item) => item.tx);
+    } else {
+      const end = monthOffset === 0 ? today : range.to;
+      list = inRange(txs, range.from, end);
+    }
+
     const t = totals(list);
-    const type = tipo === "d" ? "expense" : "income";
-    const rows = byCategory(list, type).map((r) => {
-      const c = cats.find((x) => x.id === r.category_id);
-      return { ...r, name: c?.name ?? "Outros", color: c?.color ?? "#7A7468" };
+    const transactionType = tipo === "d" ? "expense" : "income";
+    const rows = byCategory(list, transactionType).map((row) => {
+      const category = cats.find((item) => item.id === row.category_id);
+      return {
+        ...row,
+        name: category?.name ?? "Outros",
+        color: category?.color ?? "#7A7468",
+      };
     });
-    return { t, rows, tot: type === "expense" ? t.expense : t.income };
-  }, [txs, cats, per, tipo, today]);
+    return { t, rows, total: transactionType === "expense" ? t.expense : t.income };
+  }, [txs, cats, monthOffset, range.from, range.to, today, tipo]);
 
-  let cum = 0;
-  const segs = rows.map((x) => {
-    const len = (x.cents / tot) * C;
-    const g = rows.length > 1 ? Math.max(0, len - 2) : len;
-    const o = { color: x.color, dash: `${g} ${C - g}`, off: -cum };
-    cum += len;
-    return o;
-  });
+  const segments = useMemo(() => {
+    let offset = 0;
+    return rows.map((row) => {
+      const length = total > 0 ? (row.cents / total) * CIRCUMFERENCE : 0;
+      const visibleLength = rows.length > 1 ? Math.max(0, length - 2) : length;
+      const segment = {
+        id: row.category_id,
+        color: row.color,
+        dash: visibleLength + " " + (CIRCUMFERENCE - visibleLength),
+        offset: -offset,
+      };
+      offset += length;
+      return segment;
+    });
+  }, [rows, total]);
+
+  const selectedCategory = rows.find((row) => row.category_id === selectedCategoryId) ?? null;
+
+  function goToMonth(nextOffset: number) {
+    setMonthOffset(nextOffset);
+    setSelectedCategoryId(null);
+  }
+
+  function handleTouchStart(event: TouchEvent<HTMLElement>) {
+    touchStartX.current = event.changedTouches[0]?.clientX ?? null;
+  }
+
+  function handleTouchEnd(event: TouchEvent<HTMLElement>) {
+    const startX = touchStartX.current;
+    const endX = event.changedTouches[0]?.clientX;
+    touchStartX.current = null;
+    if (startX == null || endX == null) return;
+
+    const delta = endX - startX;
+    if (Math.abs(delta) < 56) return;
+    if (delta < 0 && monthOffset < MAX_FORECAST_MONTHS) goToMonth(monthOffset + 1);
+    if (delta > 0) goToMonth(monthOffset - 1);
+  }
+
+  const centerLabel = selectedCategory?.name ?? (isForecast ? "Previsão" : tipo === "d" ? "Despesas" : "Receitas");
+  const centerValue = selectedCategory?.cents ?? total;
+  const centerPercent = selectedCategory && total > 0 ? Math.round((selectedCategory.cents / total) * 100) : null;
+  const balanceLabel = isForecast ? "SALDO PREVISTO" : "SALDO DO MÊS";
+  const balanceValue = isLoading || isError ? "—" : brl(t.balance);
+  const emptyMessage = isForecast
+    ? "Sem lançamentos programados para este mês."
+    : "Nenhuma " + (tipo === "d" ? "despesa" : "receita") + " neste mês. Toque no + para registrar.";
 
   return (
     <main className="bg-cream">
@@ -69,86 +132,169 @@ function Index() {
           <div className="absolute top-3 right-3">
             <NotificationsBell />
           </div>
-          <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft">SALDO DO PERÍODO</span>
-          <span className="font-serif text-[40px] text-primary-foreground">{brl(t.balance)}</span>
-          <div className="mt-2 flex w-full" role="tablist">
-            {([["d", "DESPESAS"], ["r", "RECEITAS"]] as [Tipo, string][]).map(([k, l]) => (
+          <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft">{balanceLabel}</span>
+          <span className="font-serif text-[40px] tabular-nums text-primary-foreground">{balanceValue}</span>
+          <div className="mt-2 flex w-full" role="tablist" aria-label="Tipo de lançamento">
+            {([[ "d", "DESPESAS" ], [ "r", "RECEITAS" ]] as [Tipo, string][]).map(([key, label]) => (
               <button
-                key={k}
+                key={key}
+                type="button"
                 role="tab"
-                aria-selected={tipo === k}
-                onClick={() => setTipo(k)}
-                className={`min-h-[46px] flex-1 border-b-[3px] text-base font-bold tracking-[1px] ${
-                  tipo === k ? "border-brand-mint text-primary-foreground" : "border-transparent text-brand-soft"
-                }`}
+                aria-selected={tipo === key}
+                onClick={() => {
+                  setTipo(key);
+                  setSelectedCategoryId(null);
+                }}
+                className={"min-h-[46px] flex-1 border-b-[3px] text-base font-bold tracking-[1px] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint " +
+                  (tipo === key ? "border-brand-mint text-primary-foreground" : "border-transparent text-brand-soft")}
               >
-                {l}
+                {label}
               </button>
             ))}
           </div>
         </header>
 
-        <section className="relative mx-5 -mt-10 flex flex-col gap-1.5 rounded-3xl bg-card px-4 pt-3.5 pb-[18px] shadow-(--shadow-float)">
-          <div className="flex justify-between">
-            {PERIODS.map(([k, l]) => (
-              <button
-                key={k}
-                aria-pressed={per === k}
-                onClick={() => setPer(k)}
-                className={`min-h-11 border-b-[3px] px-1.5 text-[15px] font-semibold ${
-                  per === k ? "border-brand text-brand" : "border-transparent text-muted-foreground"
-                }`}
-              >
-                {l}
-              </button>
-            ))}
+        <section
+          className="relative mx-5 -mt-10 flex flex-col gap-3 rounded-3xl bg-card px-4 pt-4 pb-4 shadow-(--shadow-float) touch-pan-y"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={() => { touchStartX.current = null; }}
+          aria-label="Resumo mensal por categoria"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              aria-label="Ver mês anterior"
+              onClick={() => goToMonth(monthOffset - 1)}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150 hover:bg-brand/10 active:bg-brand/15 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+            >
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <div className="min-w-0 flex-1 text-center">
+              <p className="truncate text-[15px] font-semibold text-foreground" aria-live="polite" aria-atomic="true">{range.label}</p>
+              <span className={"mt-1 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold " +
+                (isForecast ? "bg-income-bg text-income-fg" : monthOffset === 0 ? "bg-brand/10 text-brand" : "bg-secondary text-muted-foreground")}>
+                {isForecast ? "Previsão" : monthOffset === 0 ? "Mês atual" : "Histórico"}
+              </span>
+            </div>
+            <button
+              type="button"
+              aria-label="Ver próximo mês"
+              disabled={monthOffset >= MAX_FORECAST_MONTHS}
+              onClick={() => goToMonth(Math.min(MAX_FORECAST_MONTHS, monthOffset + 1))}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150 hover:bg-brand/10 active:bg-brand/15 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 disabled:focus-visible:ring-0"
+            >
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
           </div>
-          <p className="text-center text-[15px] text-muted-foreground">{dateLabel(per, today)}</p>
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(92px,0.78fr)] items-center gap-2">
-            <div className="relative mx-auto aspect-square w-full max-w-[190px]">
-              <svg className="size-full" viewBox="0 0 160 160" role="img" aria-label="Gráfico por categoria">
+
+          {monthOffset !== 0 && (
+            <button
+              type="button"
+              onClick={() => goToMonth(0)}
+              className="min-h-9 self-center rounded-full px-3 text-xs font-semibold text-brand transition-colors duration-150 hover:bg-brand/10 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+            >
+              Voltar ao mês atual
+            </button>
+          )}
+
+          {isForecast && (
+            <p className="rounded-xl bg-income-bg px-3 py-2 text-center text-xs leading-relaxed text-income-fg">
+              Previsão baseada apenas em lançamentos programados e recorrentes.
+            </p>
+          )}
+
+          <div className="flex flex-col items-center pt-1">
+            <div className="relative mx-auto aspect-square w-full max-w-[196px]">
+              <svg
+                className="size-full"
+                viewBox="0 0 160 160"
+                role="img"
+                aria-label={"Gráfico de " + (tipo === "d" ? "despesas" : "receitas") + " por categoria em " + range.label}
+              >
                 <g transform="rotate(-90 80 80)">
                   <circle cx="80" cy="80" r="60" fill="none" className="stroke-track" strokeWidth="26" />
-                  {tot > 0 && segs.map((g, i) => (
-                    <circle key={i} cx="80" cy="80" r="60" fill="none" stroke={g.color} strokeWidth="26" strokeDasharray={g.dash} strokeDashoffset={g.off} className="transition-all duration-500" />
+                  {total > 0 && segments.map((segment) => (
+                    <circle
+                      key={segment.id}
+                      cx="80"
+                      cy="80"
+                      r="60"
+                      fill="none"
+                      stroke={segment.color}
+                      strokeWidth="26"
+                      strokeDasharray={segment.dash}
+                      strokeDashoffset={segment.offset}
+                      opacity={selectedCategoryId && selectedCategoryId !== segment.id ? 0.28 : 1}
+                      className="transition-[stroke-dasharray,stroke-dashoffset,opacity] duration-300 motion-reduce:transition-none"
+                    />
                   ))}
                 </g>
               </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[13px] text-muted-foreground">{tipo === "d" ? "Despesas" : "Receitas"}</span>
-                <span className="font-serif text-[22px] text-foreground">{brl(tot)}</span>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center" aria-live="polite" aria-atomic="true">
+                <span className="max-w-full truncate text-[11px] font-medium text-muted-foreground">{centerLabel}</span>
+                <span className="mt-0.5 font-serif text-[21px] tabular-nums leading-tight text-foreground">{isForecast && rows.length === 0 && !isLoading && !isError ? "—" : brl(centerValue)}</span>
+                {centerPercent != null && <span className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">{centerPercent}% do total</span>}
               </div>
             </div>
-            <div aria-label="Percentuais por categoria" className="grid min-w-0 grid-cols-2 content-center justify-items-center gap-x-2 gap-y-2.5">
-              {rows.map((x) => {
-                const percent = Math.round((x.cents / tot) * 100);
-                return <span key={x.category_id} aria-label={x.name + ": " + percent + "%"} className="text-[14px] font-semibold tabular-nums" style={{ color: x.color }}>{percent}%</span>;
-              })}
-            </div>
           </div>
-          {!isLoading && rows.length === 0 && (
-            <p className="mt-2 text-center text-sm text-muted-foreground">
-              Nenhuma {tipo === "d" ? "despesa" : "receita"} neste período. Toque no + para registrar.
+
+          {isLoading ? (
+            <p className="py-3 text-center text-sm text-muted-foreground" role="status">Carregando dados do mês…</p>
+          ) : isError ? (
+            <p className="rounded-xl bg-expense-bg px-3 py-3 text-center text-sm text-expense-fg" role="alert">
+              Não foi possível carregar os dados. Tente novamente em instantes.
             </p>
+          ) : rows.length === 0 ? (
+            <p className="rounded-xl bg-secondary/60 px-3 py-3 text-center text-sm text-muted-foreground">{emptyMessage}</p>
+          ) : (
+            <ul className="flex flex-col gap-1" aria-label="Categorias e valores">
+              {rows.map((row) => {
+                const percent = total > 0 ? Math.round((row.cents / total) * 100) : 0;
+                const selected = selectedCategoryId === row.category_id;
+                return (
+                  <li key={row.category_id}>
+                    <button
+                      type="button"
+                      aria-label={row.name + ", " + brl(row.cents) + ", " + percent + "% do total"}
+                      aria-pressed={selected}
+                      onClick={() => setSelectedCategoryId(selected ? null : row.category_id)}
+                      className={"grid min-h-12 w-full grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl px-2 text-left transition-colors duration-150 hover:bg-secondary/70 active:bg-secondary motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 " +
+                        (selected ? "bg-secondary" : "")}
+                    >
+                      <span aria-hidden="true" className="size-2.5 rounded-[3px]" style={{ backgroundColor: row.color }} />
+                      <span className="min-w-0 truncate text-sm font-medium text-foreground">{row.name}</span>
+                      <span className="text-xs tabular-nums text-muted-foreground">{percent}%</span>
+                      <span className="text-right text-sm font-semibold tabular-nums text-foreground">{brl(row.cents)}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
+
           <button
             type="button"
             aria-label="Novo lançamento"
             onClick={() => setOpen(true)}
-            className="absolute right-4 bottom-4 flex size-14 items-center justify-center rounded-full bg-brand-mint text-brand shadow-(--shadow-fab) transition-transform hover:scale-105"
+            className="mt-1 flex min-h-12 items-center justify-center gap-2 self-end rounded-full bg-brand-mint px-5 text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
           >
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
+            <span className="text-sm font-semibold">Novo lançamento</span>
           </button>
         </section>
 
         {couple && !couple.partner && (
-          <Link to="/casal" className="mx-5 mt-3.5 rounded-[18px] bg-income-bg px-4 py-2.5 text-center text-sm font-semibold text-income-fg">
+          <Link to="/casal" className="mx-5 mt-3.5 rounded-[18px] bg-income-bg px-4 py-2.5 text-center text-sm font-semibold text-income-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
             Conecte seu parceiro para compartilharem as finanças →
           </Link>
         )}
-
       </div>
       <TransactionDialog open={open} onOpenChange={setOpen} initialType={tipo === "d" ? "expense" : "income"} />
     </main>
