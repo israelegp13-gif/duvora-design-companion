@@ -1,90 +1,318 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { PageHeader } from "@/components/app/PageHeader";
+import { CalendarDays, CircleDollarSign, TrendingDown, TrendingUp } from "lucide-react";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
-import { useCategories, useCouple, useTransactions } from "@/lib/data";
-import { brl, forecast, fromISO, todayISO } from "@/lib/finance";
+import { useCategories, useCouple, useTransactions, type Transaction } from "@/lib/data";
+import { addDays, addMonths, byCategory, brl, forecast, fromISO, toISO, todayISO, totals } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/previsao")({
-  head: () => ({ meta: [{ title: "Previsão — Duvora" }, { name: "description", content: "Saldo projetado do casal para os próximos dias." }, { property: "og:title", content: "Previsão — Duvora" }, { property: "og:description", content: "Saldo projetado do casal para os próximos dias." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
-  component: Forecast,
+  head: () => ({ meta: [{ title: "Relatórios — Duvora" }, { name: "description", content: "Acompanhe os resultados e a projeção das finanças do casal." }, { property: "og:title", content: "Relatórios — Duvora" }, { property: "og:description", content: "Acompanhe os resultados e a projeção das finanças do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  component: Reports,
 });
 
-const RANGES = [7, 15, 30] as const;
+type View = "general" | "projection";
+type ReportPeriod = "month" | "quarter" | "year";
+type SpendingPace = "current" | "less" | "more";
+type Horizon = 3 | 6 | 12;
+type CategoryRow = { id: string; name: string; color: string; cents: number; percent: number };
 
-function Forecast() {
+const PERIODS: { value: ReportPeriod; label: string }[] = [
+  { value: "month", label: "Mês" }, { value: "quarter", label: "Trimestre" }, { value: "year", label: "Ano" },
+];
+const HORIZONS: Horizon[] = [3, 6, 12];
+const PACE_OPTIONS: { value: SpendingPace; label: string; Icon: typeof TrendingUp }[] = [
+  { value: "current", label: "Mantendo o ritmo", Icon: CircleDollarSign },
+  { value: "less", label: "Gastar 10% menos", Icon: TrendingDown },
+  { value: "more", label: "Gastar 10% mais", Icon: TrendingUp },
+];
+const CIRCUMFERENCE = 2 * Math.PI * 58;
+
+function periodRange(period: ReportPeriod, today: string): [string, string, string] {
+  const date = fromISO(today);
+  if (period === "month") {
+    const from = toISO(new Date(date.getFullYear(), date.getMonth(), 1));
+    const label = date.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    return [from, today, label.charAt(0).toLocaleUpperCase("pt-BR") + label.slice(1)];
+  }
+  if (period === "quarter") {
+    const quarter = Math.floor(date.getMonth() / 3);
+    const from = toISO(new Date(date.getFullYear(), quarter * 3, 1));
+    return [from, today, (quarter + 1) + "º trimestre de " + date.getFullYear()];
+  }
+  return [date.getFullYear() + "-01-01", today, String(date.getFullYear())];
+}
+
+function chartGeometry(values: number[]) {
+  const width = 320, bottom = 138, top = 15, left = 12, right = 308;
+  const minValue = Math.min(...values);
+  const maxValue = Math.max(...values);
+  const pad = (maxValue - minValue) * 0.14 || Math.max(Math.abs(maxValue) * 0.08, 1);
+  const low = minValue - pad, high = maxValue + pad;
+  const coords = values.map((value, index) => {
+    const x = left + (right - left) * index / Math.max(1, values.length - 1);
+    const y = bottom - (value - low) / Math.max(1, high - low) * (bottom - top);
+    return { x, y };
+  });
+  const line = coords.map((point, index) => (index === 0 ? "M " : "L ") + point.x.toFixed(1) + " " + point.y.toFixed(1)).join(" ");
+  const area = "M " + coords[0]!.x.toFixed(1) + " " + bottom + " " +
+    coords.map((point) => "L " + point.x.toFixed(1) + " " + point.y.toFixed(1)).join(" ") +
+    " L " + coords[coords.length - 1]!.x.toFixed(1) + " " + bottom + " Z";
+  return { coords, line, area, width };
+}
+
+function getCategoryRows(txs: Transaction[], type: "expense" | "income", categories: ReturnType<typeof useCategories>["data"], totalCents: number): CategoryRow[] {
+  return byCategory(txs, type).map((row) => {
+    const category = categories?.find((item) => item.id === row.category_id);
+    return {
+      id: row.category_id,
+      name: category?.name ?? "Outros",
+      color: category?.color ?? "#7A7468",
+      cents: row.cents,
+      percent: totalCents > 0 ? Math.round(row.cents / totalCents * 100) : 0,
+    };
+  });
+}
+
+function Reports() {
   const { data: couple } = useCouple();
-  const { data: cats = [] } = useCategories();
-  const { data: txs = [], isLoading } = useTransactions(couple?.coupleId);
-  const [days, setDays] = useState<(typeof RANGES)[number]>(30);
-  const [open, setOpen] = useState(false);
-  const f = useMemo(() => forecast(txs, todayISO(), days), [txs, days]);
-  const max = Math.max(f.current, f.futureIncome, f.futureExpense, Math.abs(f.projected), 1);
-  const bars = [
-    { label: "Saldo atual", v: f.current, cls: "bg-brand" },
-    { label: "Receitas futuras", v: f.futureIncome, cls: "bg-income-fg" },
-    { label: "Despesas futuras", v: f.futureExpense, cls: "bg-expense-fg" },
-  ];
+  const { data: categories = [] } = useCategories();
+  const { data: txs = [], isLoading, isError } = useTransactions(couple?.coupleId);
+  const [view, setView] = useState<View>("general");
+  const [period, setPeriod] = useState<ReportPeriod>("month");
+  const [categoryType, setCategoryType] = useState<"expense" | "income">("expense");
+  const [pace, setPace] = useState<SpendingPace>("current");
+  const [horizon, setHorizon] = useState<Horizon>(6);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const today = todayISO();
+
+  const summary = useMemo(() => {
+    const [from, to, label] = periodRange(period, today);
+    const list = txs.filter((tx) => tx.transaction_date >= from && tx.transaction_date <= to);
+    const amounts = totals(list);
+    const categoryTotal = categoryType === "expense" ? amounts.expense : amounts.income;
+    return {
+      label, amounts,
+      savingsPercent: amounts.income > 0 ? Math.round(amounts.balance / amounts.income * 100) : 0,
+      rows: getCategoryRows(list, categoryType, categories, categoryTotal),
+      categoryTotal,
+    };
+  }, [txs, categories, period, today, categoryType]);
+
+  const averageMonthlyExpense = useMemo(() => {
+    const monthStart = today.slice(0, 7) + "-01";
+    const historyStart = addMonths(monthStart, -3);
+    const historyEnd = addDays(monthStart, -1);
+    const expenses = txs.reduce((sum, tx) => sum + (tx.type === "expense" && tx.transaction_date >= historyStart && tx.transaction_date <= historyEnd ? tx.amount_cents : 0), 0);
+    return expenses / 3;
+  }, [txs, today]);
+
+  const projection = useMemo(() => {
+    const endDate = addMonths(today, horizon);
+    const daysToEnd = Math.round((fromISO(endDate).getTime() - fromISO(today).getTime()) / 86_400_000);
+    const overall = forecast(txs, today, daysToEnd);
+    const monthlyChange = pace === "less" ? averageMonthlyExpense * 0.1 : pace === "more" ? -averageMonthlyExpense * 0.1 : 0;
+    const points = Array.from({ length: horizon + 1 }, (_, month) => {
+      const pointDate = addMonths(today, month);
+      const days = Math.round((fromISO(pointDate).getTime() - fromISO(today).getTime()) / 86_400_000);
+      const projected = forecast(txs, today, days).projected + monthlyChange * month;
+      return { month, balance: projected };
+    });
+    return {
+      current: overall.current,
+      projected: overall.projected + monthlyChange * horizon,
+      items: overall.items,
+      endDate,
+      points,
+    };
+  }, [txs, today, horizon, pace, averageMonthlyExpense]);
+
+  const geometry = useMemo(() => chartGeometry(projection.points.map((point) => point.balance)), [projection.points]);
+  const menuMonth = fromISO(projection.endDate).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const formattedEndMonth = menuMonth.charAt(0).toLocaleUpperCase("pt-BR") + menuMonth.slice(1);
 
   return (
-    <main className="mx-auto w-full max-w-[480px]">
-      <PageHeader eyebrow={`SALDO PROJETADO · ${days} DIAS`} title={brl(f.projected)}>
-        <p className="text-sm text-brand-soft">até {fromISO(f.until).toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}</p>
-      </PageHeader>
-      <section className="mx-5 -mt-5 flex flex-col gap-3 rounded-3xl bg-card px-4 pt-3 pb-5 shadow-(--shadow-float)">
-        <div className="flex justify-around">
-          {RANGES.map((r) => (
-            <button key={r} type="button" aria-pressed={days === r} onClick={() => setDays(r)} className={`min-h-11 border-b-[3px] px-1.5 text-[15px] font-semibold ${days === r ? "border-brand text-brand" : "border-transparent text-muted-foreground"}`}>
-              Próximos {r} dias
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-col gap-3">
-          {bars.map((b) => (
-            <div key={b.label}>
-              <div className="flex justify-between text-[15px]">
-                <span className="text-muted-foreground">{b.label}</span>
-                <span className="font-bold text-foreground">{brl(b.v)}</span>
+    <main className="mx-auto w-full max-w-[480px] pb-5">
+      <h1 className="px-6 pt-6 pb-4 font-serif text-3xl text-brand">Relatórios</h1>
+
+      <div role="tablist" aria-label="Tipo de relatório" className="relative mx-5 grid grid-cols-2 rounded-2xl bg-card p-1 shadow-(--shadow-soft)">
+        <div aria-hidden="true" className={"absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-xl bg-brand transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none " + (view === "projection" ? "translate-x-full" : "")} />
+        <button type="button" role="tab" aria-selected={view === "general"} onClick={() => setView("general")} className={"relative z-10 min-h-11 rounded-xl text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (view === "general" ? "text-primary-foreground" : "text-foreground")}>Geral</button>
+        <button type="button" role="tab" aria-selected={view === "projection"} onClick={() => setView("projection")} className={"relative z-10 min-h-11 rounded-xl text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (view === "projection" ? "text-primary-foreground" : "text-foreground")}>Projeção</button>
+      </div>
+
+      {isLoading ? (
+        <p className="px-5 py-10 text-center text-sm text-muted-foreground">Carregando relatório...</p>
+      ) : isError ? (
+        <p role="alert" className="mx-5 mt-5 rounded-2xl bg-expense-bg p-4 text-sm text-expense-fg">Não foi possível carregar os dados do relatório.</p>
+      ) : view === "general" ? (
+        <section role="tabpanel" aria-label="Relatório geral" className="mt-4">
+          <div role="group" aria-label="Período do relatório" className="flex gap-2 px-5">
+            {PERIODS.map((item) => (
+              <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (period === item.value ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <section aria-label="Resumo do período" className="mx-5 mt-3 rounded-3xl bg-card p-4 shadow-(--shadow-soft)">
+            <p className="mb-3 text-xs text-muted-foreground">{summary.label}</p>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Receitas</p>
+                <p className="font-semibold tabular-nums text-income-fg">{brl(summary.amounts.income)}</p>
               </div>
-              <div className="mt-1 h-3 rounded-full bg-track">
-                <div className={`h-3 rounded-full ${b.cls} transition-all duration-500`} style={{ width: `${Math.max(0, (Math.abs(b.v) / max) * 100)}%` }} />
+              <div>
+                <p className="text-xs text-muted-foreground">Despesas</p>
+                <p className="font-semibold tabular-nums text-expense-fg">{brl(summary.amounts.expense)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Sobra do período</p>
+                <p className={"font-semibold tabular-nums " + (summary.amounts.balance < 0 ? "text-expense-fg" : "text-foreground")}>{brl(summary.amounts.balance)}</p>
+              </div>
+              <div className="flex items-end justify-start">
+                <span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + (summary.savingsPercent >= 0 ? "bg-income-bg text-income-fg" : "bg-expense-bg text-expense-fg")}>
+                  {summary.savingsPercent}% guardado
+                </span>
               </div>
             </div>
-          ))}
-          <div className="flex items-center justify-between rounded-2xl bg-cream px-4 py-3">
-            <span className="font-semibold text-foreground">Saldo projetado</span>
-            <span className={`font-serif text-[22px] ${f.projected < 0 ? "text-expense-fg" : "text-brand"}`}>{brl(f.projected)}</span>
-          </div>
-          <p className="text-center text-xs text-muted-foreground">Saldo atual + receitas futuras − despesas futuras</p>
-        </div>
-      </section>
+          </section>
 
-      <h2 className="px-6 pt-5 pb-2 font-serif text-xl text-foreground">Próximos lançamentos</h2>
-      <ul className="flex flex-col gap-2 px-5 pb-5">
-        {!isLoading && f.items.length === 0 && (
-          <li className="flex flex-col items-center gap-3 rounded-[18px] bg-card px-4 py-6 text-center">
-            <p className="text-foreground">Nenhuma receita ou despesa programada para os próximos {days} dias.</p>
-            <p className="text-sm text-muted-foreground">Registrem as próximas contas e recebimentos com uma data futura ou marcados para repetir.</p>
-            <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-2xl bg-brand px-5 font-bold text-primary-foreground">Programar lançamento</button>
-          </li>
-        )}
-        {f.items.map(({ tx, date }) => {
-          const c = cats.find((x) => x.id === tx.category_id);
-          return (
-            <li key={tx.id + date} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[18px] bg-card px-3 py-2.5">
-              <span className="flex w-11 flex-col items-center leading-none">
-                <span className="font-serif text-xl text-brand">{fromISO(date).getDate()}</span>
-                <span className="text-[11px] uppercase text-muted-foreground">{fromISO(date).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</span>
-              </span>
-              <span className="min-w-0 truncate font-semibold text-foreground">{("description" in tx && (tx as { description: string }).description) || c?.name}{tx.is_recurring ? " ↻" : ""}</span>
-              <span className={`rounded-[10px] px-2.5 py-1.5 text-[15px] font-bold ${tx.type === "expense" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg"}`}>
-                {tx.type === "expense" ? "−" : "+"}{brl(tx.amount_cents)}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <TransactionDialog open={open} onOpenChange={setOpen} />
+          <section aria-label="Detalhamento por categoria" className="mx-5 mt-3 rounded-3xl bg-card p-4 shadow-(--shadow-soft)">
+            <div className="flex gap-2">
+              {(["expense", "income"] as const).map((kind) => (
+                <button key={kind} type="button" aria-pressed={categoryType === kind} onClick={() => setCategoryType(kind)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (categoryType === kind ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
+                  {kind === "expense" ? "Despesas" : "Receitas"}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(116px,0.9fr)] items-center gap-2">
+              <div className="relative mx-auto aspect-square w-full max-w-[180px]">
+                <svg className="size-full" viewBox="0 0 160 160" role="img" aria-label={"Gráfico de " + (categoryType === "expense" ? "despesas" : "receitas") + " por categoria"}>
+                  <g transform="rotate(-90 80 80)">
+                    <circle cx="80" cy="80" r="58" fill="none" className="stroke-track" strokeWidth="24" />
+                    {summary.categoryTotal > 0 && summary.rows.map((row, index) => {
+                      const length = row.cents / summary.categoryTotal * CIRCUMFERENCE;
+                      const visibleLength = summary.rows.length > 1 ? Math.max(0, length - 2) : length;
+                      const offset = summary.rows.slice(0, index).reduce((sum, previous) => sum + previous.cents / summary.categoryTotal * CIRCUMFERENCE, 0);
+                      return <circle key={row.id} cx="80" cy="80" r="58" fill="none" stroke={row.color} strokeWidth="24" strokeDasharray={visibleLength + " " + (CIRCUMFERENCE - visibleLength)} strokeDashoffset={-offset} />;
+                    })}
+                  </g>
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-xs text-muted-foreground">{categoryType === "expense" ? "Despesas" : "Receitas"}</span>
+                  <span className="text-center font-serif text-[17px] text-foreground">{brl(summary.categoryTotal)}</span>
+                </div>
+              </div>
+              <p className="text-right text-xs text-muted-foreground">{summary.rows.length} {summary.rows.length === 1 ? "categoria" : "categorias"}</p>
+            </div>
+
+            {summary.rows.length === 0 ? (
+              <p className="py-3 text-center text-sm text-muted-foreground">Sem {categoryType === "expense" ? "despesas" : "receitas"} neste período.</p>
+            ) : (
+              <ul className="mt-2 flex flex-col gap-2">
+                {summary.rows.map((row) => (
+                  <li key={row.id} className="grid grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-2 text-xs">
+                    <span aria-hidden="true" className="size-2.5 rounded-[3px]" style={{ backgroundColor: row.color }} />
+                    <span className="min-w-0 truncate text-foreground">{row.name}</span>
+                    <span className="tabular-nums text-muted-foreground">{row.percent}%</span>
+                    <span className="tabular-nums text-foreground">{brl(row.cents)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </section>
+      ) : (
+        <section role="tabpanel" aria-label="Projeção" className="mt-4 flex flex-col gap-3 px-5">
+          <section aria-label="Saldo projetado" className="rounded-3xl bg-brand p-4 text-primary-foreground shadow-(--shadow-soft)">
+            <p className="text-xs text-brand-soft">Saldo hoje</p>
+            <p className="mt-1 font-serif text-[30px] leading-tight">{brl(projection.current)}</p>
+            <p className="mt-1 text-sm text-brand-soft">Em {formattedEndMonth}, cerca de {brl(projection.projected)} no ritmo escolhido.</p>
+          </section>
+
+          <fieldset>
+            <legend className="mb-2 text-xs font-semibold text-muted-foreground">Ritmo de gastos</legend>
+            <div className="flex flex-wrap gap-2">
+              {PACE_OPTIONS.map(({ value, label, Icon }) => (
+                <button key={value} type="button" aria-pressed={pace === value} onClick={() => setPace(value)} className={"flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (pace === value ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
+                  <Icon aria-hidden="true" className="size-3.5" />{label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="mb-2 text-xs font-semibold text-muted-foreground">Período da projeção</legend>
+            <div className="flex gap-2">
+              {HORIZONS.map((months) => (
+                <button key={months} type="button" aria-pressed={horizon === months} onClick={() => setHorizon(months)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (horizon === months ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
+                  {months} {months === 1 ? "mês" : "meses"}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <figure className="rounded-3xl bg-card p-4 shadow-(--shadow-soft)">
+            <figcaption className="mb-3 text-xs text-muted-foreground">Saldo previsto até {formattedEndMonth}</figcaption>
+            <svg viewBox={"0 0 " + geometry.width + " 160"} className="w-full" role="img" aria-label={"Projeção do saldo de hoje até " + formattedEndMonth}>
+              <line x1="12" y1="50" x2="308" y2="50" className="stroke-track" strokeWidth="1" />
+              <line x1="12" y1="94" x2="308" y2="94" className="stroke-track" strokeWidth="1" />
+              <path d={geometry.area} fill="rgba(38,63,54,0.10)" />
+              <path d={geometry.line} fill="none" stroke="#263F36" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              {geometry.coords.map((point, index) => (
+                index === 0 || index === geometry.coords.length - 1 || index % 3 === 0
+                  ? <circle key={index} cx={point.x} cy={point.y} r="3.5" fill="white" stroke="#263F36" strokeWidth="2" />
+                  : null
+              ))}
+            </svg>
+            <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+              <span>Hoje</span><span>{formattedEndMonth}</span>
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-track pt-3">
+              <span className="text-sm text-muted-foreground">Saldo previsto</span>
+              <span className={"font-serif text-xl tabular-nums " + (projection.projected < 0 ? "text-expense-fg" : "text-brand")}>{brl(projection.projected)}</span>
+            </div>
+          </figure>
+
+          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">Estimativa baseada nos lançamentos futuros e na média de despesas dos últimos três meses. “Gastar 10% menos/mais” ajusta essa média.</p>
+
+          <section aria-label="Lançamentos previstos" className="rounded-3xl bg-card p-4 shadow-(--shadow-soft)">
+            <h2 className="mb-3 font-serif text-lg text-brand">Lançamentos previstos</h2>
+            {projection.items.length === 0 ? (
+              <div>
+                <p className="text-sm text-muted-foreground">Nenhum lançamento programado para o período.</p>
+                <button type="button" onClick={() => setDialogOpen(true)} className="mt-3 min-h-10 rounded-xl bg-brand px-4 text-sm font-semibold text-primary-foreground transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">Programar lançamento</button>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {projection.items.slice(0, 4).map(({ tx, date }) => {
+                  const category = categories.find((item) => item.id === tx.category_id);
+                  const description = ("description" in tx && (tx as Transaction).description) || category?.name || "Lançamento";
+                  return (
+                    <li key={tx.id + date} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-track pb-2 last:border-0 last:pb-0">
+                      <span className="flex w-10 flex-col items-center leading-none">
+                        <span className="font-serif text-lg text-brand">{fromISO(date).getDate()}</span>
+                        <span className="text-[10px] uppercase text-muted-foreground">{fromISO(date).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-foreground">{description}</span>
+                        <span className="block truncate text-[11px] text-muted-foreground">{category?.name ?? "Outros"}{tx.is_recurring ? " · recorrente" : ""}</span>
+                      </span>
+                      <span className={"rounded-[10px] px-2 py-1 text-xs font-bold " + (tx.type === "expense" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg")}>
+                        {tx.type === "expense" ? "−" : "+"}{brl(tx.amount_cents)}
+                      </span>
+                    </li>
+                  );
+                })}
+                {projection.items.length > 4 && <li className="text-center text-xs text-muted-foreground">+ {projection.items.length - 4} lançamentos no cálculo</li>}
+              </ul>
+            )}
+          </section>
+        </section>
+      )}
+
+      <TransactionDialog open={dialogOpen} onOpenChange={setDialogOpen} />
     </main>
   );
 }
