@@ -2,13 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CalendarDays, CarFront, Check, CircleDollarSign, House, PartyPopper, PiggyBank, Plane, Plus, ShieldCheck, Sparkles, Target, Wallet } from "lucide-react";
+import { CalendarDays, CarFront, Check, CircleDollarSign, House, Plane, Plus, ShieldCheck, Sparkles, Target, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useCouple } from "@/lib/data";
-import { addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
+import { addDays, addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
   head: () => ({ meta: [{ title: "Objetivos — Duvora" }, { name: "description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:title", content: "Objetivos — Duvora" }, { property: "og:description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -45,10 +45,6 @@ const MONTHS: { label: string; value: number | null }[] = [
   { label: "2 anos", value: 24 }, { label: "5 anos", value: 60 },
 ];
 
-function GoalGlyph({ name, className = "size-6" }: { name: string; className?: string }) {
-  const Icon = ICONS.find((item) => item.name === name)?.Icon ?? Sparkles;
-  return <Icon aria-hidden="true" className={className} />;
-}
 function readMoney(value: string): number | null {
   if (!value.trim()) return 0;
   return parseMoney(value);
@@ -140,7 +136,7 @@ function GoalsPage() {
         <p className="mt-1 max-w-xs text-sm text-brand-soft">Planos grandes começam com passos possíveis.</p>
         <div className="mt-5 flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-sm text-primary-foreground">
           <Target aria-hidden="true" className="size-4 text-brand-mint" />
-          <span>{goals.length} {goals.length === 1 ? "objetivo ativo" : "objetivos no caminho"}</span>
+          <span>{goals.filter((goal) => goal.current_cents < goal.target_cents).length} {goals.filter((goal) => goal.current_cents < goal.target_cents).length === 1 ? "objetivo no caminho" : "objetivos no caminho"}</span>
         </div>
       </header>
 
@@ -229,7 +225,7 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, onCreate }: {
   const [targetInput, setTargetInput] = useState("");
   const [currentInput, setCurrentInput] = useState("");
   const [icon, setIcon] = useState<IconName>("sparkles");
-  const [scope, setScope] = useState<Scope>("couple");
+  const [scope, setScope] = useState<Scope>(hasPartner ? "couple" : "individual");
   const [date, setDate] = useState("");
   const [dateChoice, setDateChoice] = useState<string | null>(null);
   const target = parseMoney(targetInput);
@@ -237,7 +233,7 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, onCreate }: {
   const months = date ? monthsUntil(date) : null;
   const monthly = target !== null && current !== null && months ? Math.ceil(Math.max(0, target - current) / months) : null;
 
-  const reset = () => { setName(""); setTargetInput(""); setCurrentInput(""); setIcon("sparkles"); setScope("couple"); setDate(""); setDateChoice(null); };
+  const reset = () => { setName(""); setTargetInput(""); setCurrentInput(""); setIcon("sparkles"); setScope(hasPartner ? "couple" : "individual"); setDate(""); setDateChoice(null); };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim() || !target || current === null || current > target || !hasPartner && scope === "couple" || (date && date <= todayISO())) return;
@@ -306,9 +302,9 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, onCreate }: {
                 const key = value === null ? "none" : String(value);
                 return <button key={label} type="button" aria-pressed={dateChoice === key} onClick={() => selectMonths(value)} className={"min-h-9 rounded-full px-3 text-xs font-semibold transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " + (dateChoice === key ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>{label}</button>;
               })}
-              <label className={"flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold " + (dateChoice === "custom" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>
+              <label className={"relative flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold " + (dateChoice === "custom" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>
                 <CalendarDays aria-hidden="true" className="size-3.5" /> Escolher data
-                <input type="date" min={todayISO()} value={date} onChange={(event) => { setDate(event.target.value); setDateChoice("custom"); }} className="sr-only" aria-label="Escolher data do objetivo" />
+                <input type="date" min={addDays(todayISO(), 1)} value={date} onChange={(event) => { setDate(event.target.value); setDateChoice("custom"); }} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Escolher data do objetivo" />
               </label>
             </div>
             {date && <p className="mt-2 text-xs text-muted-foreground">Prazo: {new Date(date + "T12:00:00").toLocaleDateString("pt-BR")}</p>}
