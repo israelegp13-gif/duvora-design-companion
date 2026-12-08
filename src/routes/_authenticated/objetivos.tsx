@@ -110,7 +110,7 @@ function GoalsPage() {
         p_goal_id: values.goal.id, p_amount_cents: values.amount, p_note: values.note || null, p_contribution_date: values.date,
       });
       if (error) throw error;
-      return { before: values.goal, after: data as GoalRow };
+      return { before: values.goal, after: (Array.isArray(data) ? data[0] : data) as GoalRow };
     },
     onSuccess: async ({ before, after }) => {
       await qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] });
@@ -143,12 +143,12 @@ function GoalsPage() {
       <div className="-mt-4 flex items-center justify-between gap-3 px-5">
         <div role="group" aria-label="Filtrar objetivos" className="flex rounded-2xl bg-card p-1 shadow-(--shadow-float)">
           {([["all", "Todos"], ["couple", "Casal"], ["individual", "Só eu"]] as ["all" | Scope, string][]).map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={"min-h-10 rounded-xl px-3 text-sm font-semibold transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 " + (filter === value ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
+            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={"min-h-10 rounded-xl px-3 text-sm font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 " + (filter === value ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
               {label}
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setCreateOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-brand-mint px-3 font-bold text-brand transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100">
+        <button type="button" onClick={() => setCreateOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-brand-mint px-3 font-bold text-brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100">
           <Plus aria-hidden="true" className="size-4" /> <span className="hidden min-[360px]:inline">Novo objetivo</span><span className="min-[360px]:hidden">Novo</span>
         </button>
       </div>
@@ -195,7 +195,7 @@ function GoalsPage() {
                 <p className={"mt-3 text-sm " + (done ? "font-semibold text-income-fg" : "text-muted-foreground")}>{effort(goal.target_cents, goal.current_cents, goal.target_date)}</p>
                 <div className="mt-4 flex items-center justify-between border-t border-track pt-3">
                   <span className="text-xs text-muted-foreground">{done ? "A meta virou conquista." : brl(remaining) + " para alcançar"}</span>
-                  {!done && <button type="button" onClick={() => setContributeGoal(goal)} className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100">Guardar valor</button>}
+                  {!done && <button type="button" onClick={() => setContributeGoal(goal)} className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100">Guardar valor</button>}
                 </div>
               </li>
             );
@@ -258,7 +258,7 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, onCreate }: {
             <legend className="mb-2 text-sm font-semibold text-foreground">Comece por uma ideia</legend>
             <div className="flex flex-wrap gap-2">
               {IDEAS.map((idea) => (
-                <button key={idea.label} type="button" aria-pressed={name === idea.label} onClick={() => chooseIdea(idea)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " + (name === idea.label ? "border-brand bg-income-bg text-brand" : "border-track bg-card text-foreground")}>
+                <button key={idea.label} type="button" aria-pressed={name === idea.label} onClick={() => chooseIdea(idea)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " + (name === idea.label ? "border-brand bg-income-bg text-brand" : "border-track bg-card text-foreground")}>
                   {idea.label}
                 </button>
               ))}
@@ -288,7 +288,7 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, onCreate }: {
             <legend className="mb-2 text-sm font-semibold text-foreground">Escolha um ícone</legend>
             <div className="flex flex-wrap gap-2">
               {ICONS.map(({ name: option, label, Icon }) => (
-                <button key={option} type="button" aria-label={label} aria-pressed={icon === option} onClick={() => setIcon(option)} className={"flex size-11 items-center justify-center rounded-2xl border transition-transform duration-150 active:scale-[0.95] motion-reduce:transition-none motion-reduce:active:scale-100 " + (icon === option ? "border-brand bg-income-bg text-brand" : "border-track bg-card text-muted-foreground")}>
+                <button key={option} type="button" aria-label={label} aria-pressed={icon === option} onClick={() => setIcon(option)} className={"flex size-11 items-center justify-center rounded-2xl border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.95] motion-reduce:transition-none motion-reduce:active:scale-100 " + (icon === option ? "border-brand bg-income-bg text-brand" : "border-track bg-card text-muted-foreground")}>
                   <Icon aria-hidden="true" className="size-5" />
                 </button>
               ))}
@@ -300,9 +300,9 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, onCreate }: {
             <div className="flex flex-wrap gap-2">
               {MONTHS.map(({ label, value }) => {
                 const key = value === null ? "none" : String(value);
-                return <button key={label} type="button" aria-pressed={dateChoice === key} onClick={() => selectMonths(value)} className={"min-h-9 rounded-full px-3 text-xs font-semibold transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " + (dateChoice === key ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>{label}</button>;
+                return <button key={label} type="button" aria-pressed={dateChoice === key} onClick={() => selectMonths(value)} className={"min-h-9 rounded-full px-3 text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " + (dateChoice === key ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>{label}</button>;
               })}
-              <label className={"relative flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold " + (dateChoice === "custom" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>
+              <label className={"relative flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold focus-within:ring-2 focus-within:ring-brand/40 " + (dateChoice === "custom" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>
                 <CalendarDays aria-hidden="true" className="size-3.5" /> Escolher data
                 <input type="date" min={addDays(todayISO(), 1)} value={date} onChange={(event) => { setDate(event.target.value); setDateChoice("custom"); }} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Escolher data do objetivo" />
               </label>
@@ -313,8 +313,8 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, onCreate }: {
           <fieldset>
             <legend className="mb-2 text-sm font-semibold text-foreground">Quem contribui?</legend>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" aria-pressed={scope === "couple"} disabled={!hasPartner} onClick={() => setScope("couple")} className={"min-h-11 rounded-2xl font-semibold transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 " + (scope === "couple" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>Casal</button>
-              <button type="button" aria-pressed={scope === "individual"} onClick={() => setScope("individual")} className={"min-h-11 rounded-2xl font-semibold transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none " + (scope === "individual" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>Só eu</button>
+              <button type="button" aria-pressed={scope === "couple"} disabled={!hasPartner} onClick={() => setScope("couple")} className={"min-h-11 rounded-2xl font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 " + (scope === "couple" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>Casal</button>
+              <button type="button" aria-pressed={scope === "individual"} onClick={() => setScope("individual")} className={"min-h-11 rounded-2xl font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none " + (scope === "individual" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>Só eu</button>
             </div>
             {!hasPartner && <p className="mt-1.5 text-xs text-muted-foreground">Conecte seu parceiro para criar uma meta do casal.</p>}
           </fieldset>
