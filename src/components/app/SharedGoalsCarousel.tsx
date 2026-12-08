@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BadgePercent, CarFront, HeartPulse, House, Laptop, Music2, Plane, Plus, ShieldCheck, Sparkles, Target, Wallet, type LucideIcon } from "lucide-react";
@@ -66,8 +66,9 @@ export function SharedGoalsCarousel() {
 
   const updateActive = () => {
     const viewport = rail.current;
-    if (!viewport || mode !== "hero") return;
-    const center = viewport.getBoundingClientRect().left + viewport.clientWidth / 2;
+    if (!viewport || (mode !== "hero" && mode !== "paging")) return;
+    const viewportRect = viewport.getBoundingClientRect();
+    const center = mode === "paging" ? viewportRect.left + 1 : viewportRect.left + viewport.clientWidth / 2;
     let nearest = 0;
     let nearestDistance = Number.POSITIVE_INFINITY;
     cardRefs.current.forEach((card, index) => {
@@ -116,12 +117,12 @@ export function SharedGoalsCarousel() {
     };
   }, []);
 
-  const startDrag = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || mode === "paging") return;
+  const startDrag = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
     drag.current = { startX: event.clientX, startScroll: event.currentTarget.scrollLeft, moved: false };
     event.currentTarget.classList.add("cursor-grabbing");
   };
-  const preventDraggedClick = (event: React.MouseEvent<HTMLDivElement>) => {
+  const preventDraggedClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (!suppressClick.current) return;
     event.preventDefault();
     event.stopPropagation();
@@ -171,13 +172,13 @@ export function SharedGoalsCarousel() {
             onScroll={updateActive}
             onMouseDown={startDrag}
             onClickCapture={preventDraggedClick}
-            className={"flex select-none gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden " + (mode === "hero" ? "px-[11%] snap-x snap-mandatory" : mode === "paging" ? "snap-x snap-mandatory" : mode === "peek" ? "snap-x snap-mandatory pl-5" : "pl-5")}
+            className={"flex select-none gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden " + (mode === "hero" ? "snap-x snap-mandatory" : mode === "paging" ? "snap-x snap-mandatory" : mode === "peek" ? "snap-x snap-mandatory pl-5" : "pl-5")}
             style={{ touchAction: "pan-x pan-y" }}
             aria-label="Carrossel de objetivos compartilhados"
           >
             {sharedGoals.length > 0 ? (
               <>
-                {mode === "hero" && <div aria-hidden="true" className="w-0 shrink-0" />}
+                {mode === "hero" && <div aria-hidden="true" className="basis-[11%] shrink-0" />}
                 {sharedGoals.map((goal, index) => {
                   const Icon = GOAL_ICONS[goal.icon] ?? Sparkles;
                   const percent = Math.min(100, Math.round(goal.current_cents / Math.max(1, goal.target_cents) * 100));
@@ -202,7 +203,7 @@ export function SharedGoalsCarousel() {
                     </div>
                   );
                 })}
-                {mode === "hero" && <div aria-hidden="true" className="w-0 shrink-0" />}
+                {mode === "hero" && <div aria-hidden="true" className="basis-[11%] shrink-0" />}
               </>
             ) : (
               SUGGESTIONS.map((item, index) => {
