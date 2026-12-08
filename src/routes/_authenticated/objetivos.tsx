@@ -11,7 +11,7 @@ import { useCouple } from "@/lib/data";
 import { addDays, addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
-  validateSearch: (search: Record<string, unknown>) => ({ novo: search.novo === true, ideia: typeof search.ideia === "string" ? search.ideia.slice(0, 80) : undefined, icone: ["plane", "home", "car", "wallet", "shield", "sparkles", "target"].includes(String(search.icone)) ? String(search.icone) : undefined }),
+  validateSearch: (search: Record<string, unknown>) => ({ novo: search.novo === true, ideia: typeof search.ideia === "string" ? search.ideia.slice(0, 80) : undefined, icone: ["plane", "home", "car", "wallet", "shield", "sparkles", "target"].includes(String(search.icone)) ? (search.icone as IconName) : undefined }),
   head: () => ({ meta: [{ title: "Objetivos — Duvora" }, { name: "description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:title", content: "Objetivos — Duvora" }, { property: "og:description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: GoalsPage,
 });
