@@ -101,19 +101,6 @@ using (
   )
 );
 
-drop policy if exists "Members can add goal contributions" on public.goal_contributions;
-create policy "Members can add goal contributions" on public.goal_contributions
-for insert to authenticated
-with check (
-  user_id = auth.uid()
-  and exists (
-    select 1 from public.goals g
-    where g.id = goal_contributions.goal_id
-      and exists (select 1 from public.couple_members cm where cm.couple_id = g.couple_id and cm.user_id = auth.uid())
-      and (g.scope = 'couple' or g.owner_id = auth.uid())
-  )
-);
-
 create or replace function public.contribute_to_goal(
   p_goal_id uuid,
   p_amount_cents bigint,
@@ -122,7 +109,7 @@ create or replace function public.contribute_to_goal(
 )
 returns public.goals
 language plpgsql
-security invoker
+security definer
 set search_path = public
 as $$
 declare
@@ -131,8 +118,17 @@ begin
   if p_amount_cents is null or p_amount_cents <= 0 then
     raise exception 'Informe um valor de aporte maior que zero';
   end if;
+  if auth.uid() is null then
+    raise exception 'Sessão necessária';
+  end if;
   select * into v_goal from public.goals where id = p_goal_id for update;
-  if not found then
+  if not found or not exists (
+    select 1
+    from public.couple_members cm
+    where cm.couple_id = v_goal.couple_id
+      and cm.user_id = auth.uid()
+      and (v_goal.scope = 'couple' or v_goal.owner_id = auth.uid())
+  ) then
     raise exception 'Objetivo não encontrado';
   end if;
   if v_goal.current_cents + p_amount_cents > v_goal.target_cents then
@@ -150,4 +146,5 @@ begin
 end;
 $$;
 
+revoke all on function public.contribute_to_goal(uuid, bigint, text, date) from public;
 grant execute on function public.contribute_to_goal(uuid, bigint, text, date) to authenticated;
