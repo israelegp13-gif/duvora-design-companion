@@ -11,7 +11,7 @@ import { useCouple } from "@/lib/data";
 import { addDays, addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
-  validateSearch: (search: Record<string, unknown>) => ({ novo: search.novo === true, ideia: typeof search.ideia === "string" ? search.ideia.slice(0, 80) : undefined }),
+  validateSearch: (search: Record<string, unknown>) => ({ novo: search.novo === true, ideia: typeof search.ideia === "string" ? search.ideia.slice(0, 80) : undefined, icone: ["plane", "home", "car", "wallet", "shield", "sparkles", "target"].includes(String(search.icone)) ? String(search.icone) : undefined }),
   head: () => ({ meta: [{ title: "Objetivos — Duvora" }, { name: "description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:title", content: "Objetivos — Duvora" }, { property: "og:description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: GoalsPage,
 });
@@ -71,7 +71,7 @@ function GoalsPage() {
   const { data: couple } = useCouple();
   const qc = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
-  const { novo, ideia } = Route.useSearch();
+  const { novo, ideia, icone } = Route.useSearch();
   useEffect(() => { if (novo) setCreateOpen(true); }, [novo]);
   const [contributeGoal, setContributeGoal] = useState<GoalRow | null>(null);
   const [filter, setFilter] = useState<"all" | Scope>("all");
@@ -209,7 +209,7 @@ function GoalsPage() {
       {couple && !couple.partner && <p className="mx-5 mt-4 rounded-2xl bg-income-bg px-4 py-3 text-sm text-income-fg">Conecte seu parceiro para criar objetivos compartilhados.</p>}
 
       <GoalForm
-        open={createOpen} onOpenChange={setCreateOpen} hasPartner={!!couple?.partner} initialIdea={ideia}
+        open={createOpen} onOpenChange={setCreateOpen} hasPartner={!!couple?.partner} initialIdea={ideia} initialIcon={icone}
         pending={createGoal.isPending} onCreate={(values) => createGoal.mutate(values)}
       />
       <ContributionForm
@@ -220,25 +220,25 @@ function GoalsPage() {
   );
 }
 
-function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, onCreate }: {
-  open: boolean; onOpenChange: (open: boolean) => void; hasPartner: boolean; pending: boolean; initialIdea?: string;
+function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initialIcon, onCreate }: {
+  open: boolean; onOpenChange: (open: boolean) => void; hasPartner: boolean; pending: boolean; initialIdea?: string; initialIcon?: IconName;
   onCreate: (values: { name: string; target: number; current: number; icon: IconName; scope: Scope; date: string | null }) => void;
 }) {
   const [name, setName] = useState(initialIdea ?? "");
   const [targetInput, setTargetInput] = useState("");
   const [currentInput, setCurrentInput] = useState("");
-  const [icon, setIcon] = useState<IconName>("sparkles");
+  const [icon, setIcon] = useState<IconName>(initialIcon ?? "sparkles");
   const [scope, setScope] = useState<Scope>(hasPartner ? "couple" : "individual");
   const [date, setDate] = useState("");
   const [dateChoice, setDateChoice] = useState<string | null>(null);
-  useEffect(() => { if (open && initialIdea) setName(initialIdea); }, [open, initialIdea]);
+  useEffect(() => { if (open) { if (initialIdea) setName(initialIdea); if (initialIcon) setIcon(initialIcon); } }, [open, initialIdea, initialIcon]);
 
   const target = parseMoney(targetInput);
   const current = readMoney(currentInput);
   const months = date ? monthsUntil(date) : null;
   const monthly = target !== null && current !== null && months ? Math.ceil(Math.max(0, target - current) / months) : null;
 
-  const reset = () => { setName(initialIdea ?? ""); setTargetInput(""); setCurrentInput(""); setIcon("sparkles"); setScope(hasPartner ? "couple" : "individual"); setDate(""); setDateChoice(null); };
+  const reset = () => { setName(initialIdea ?? ""); setTargetInput(""); setCurrentInput(""); setIcon(initialIcon ?? "sparkles"); setScope(hasPartner ? "couple" : "individual"); setDate(""); setDateChoice(null); };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim() || !target || current === null || current > target || !hasPartner && scope === "couple" || (date && date <= todayISO())) return;
