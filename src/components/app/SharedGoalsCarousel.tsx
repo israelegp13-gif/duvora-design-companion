@@ -172,7 +172,7 @@ export function SharedGoalsCarousel() {
             onScroll={updateActive}
             onMouseDown={startDrag}
             onClickCapture={preventDraggedClick}
-            className={"flex select-none gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden " + (mode === "hero" ? "snap-x snap-mandatory" : mode === "paging" ? "snap-x snap-mandatory" : mode === "peek" ? "snap-x snap-mandatory pl-5" : "pl-5")}
+            className={"flex select-none gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden " + (mode === "hero" ? "snap-x snap-mandatory" : mode === "paging" ? "snap-x snap-mandatory" : mode === "peek" ? "snap-x snap-mandatory pl-5" : "pl-5") + (mode === "free" || mode === "peek" || mode === "hero" ? " cursor-grab" : "")}
             style={{ touchAction: "pan-x pan-y" }}
             aria-label="Carrossel de objetivos compartilhados"
           >
@@ -217,7 +217,7 @@ export function SharedGoalsCarousel() {
                   >
                     <Link
                       to="/objetivos"
-                      search={{ novo: true }}
+                      search={{ novo: true, ideia: item.idea }}
                       className={"relative flex min-h-[158px] flex-col overflow-hidden rounded-3xl bg-gradient-to-br p-4 text-white shadow-(--shadow-float) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint " + item.colors}
                     >
                       <span aria-hidden="true" className="pointer-events-none absolute -right-5 -top-5 size-24 rounded-full border border-white/15" />
