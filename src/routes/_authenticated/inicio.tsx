@@ -287,24 +287,26 @@ function Index() {
       </div>
 
       {createPortal(
-      <div
-        className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
-        style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
-      >
-        <button
-          type="button"
-          aria-label="Novo lançamento"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          title="Novo lançamento"
-          onClick={() => setOpen(true)}
-          className="pointer-events-auto ml-auto flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-mint text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:scale-[1.02] active:scale-[0.96] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+        <div
+          className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
+          style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
-      </div>, document.body)}
+          <button
+            type="button"
+            aria-label="Novo lançamento"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            title="Novo lançamento"
+            onClick={() => setOpen(true)}
+            className="pointer-events-auto ml-auto flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-mint text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:scale-[1.02] active:scale-[0.96] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>,
+        document.body,
+      )}
 
       <TransactionDialog open={open} onOpenChange={setOpen} initialType={tipo === "d" ? "expense" : "income"} />
     </main>
