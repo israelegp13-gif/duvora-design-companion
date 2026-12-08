@@ -276,18 +276,6 @@ function Index() {
               })}
             </ul>
           )}
-
-          <button
-            type="button"
-            aria-label="Novo lançamento"
-            onClick={() => setOpen(true)}
-            className="mt-1 flex min-h-12 items-center justify-center gap-2 self-end rounded-full bg-brand-mint px-5 text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            <span className="text-sm font-semibold">Novo lançamento</span>
-          </button>
         </section>
 
         {couple && !couple.partner && (
@@ -296,6 +284,24 @@ function Index() {
           </Link>
         )}
       </div>
+
+      <div
+        className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
+        style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
+      >
+        <button
+          type="button"
+          aria-label="Novo lançamento"
+          onClick={() => setOpen(true)}
+          className="pointer-events-auto ml-auto flex min-h-14 items-center justify-center gap-2 rounded-full bg-brand-mint px-5 text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span className="text-sm font-semibold">Novo lançamento</span>
+        </button>
+      </div>
+
       <TransactionDialog open={open} onOpenChange={setOpen} initialType={tipo === "d" ? "expense" : "income"} />
     </main>
   );
