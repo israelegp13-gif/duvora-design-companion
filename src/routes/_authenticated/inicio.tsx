@@ -48,7 +48,7 @@ function Index() {
     const type = tipo === "d" ? "expense" : "income";
     const rows = byCategory(list, type).map((r) => {
       const c = cats.find((x) => x.id === r.category_id);
-      return { ...r, name: c?.name ?? "Outros", color: c?.color ?? "#7A7468", path: c?.icon ?? "" };
+      return { ...r, name: c?.name ?? "Outros", color: c?.color ?? "#7A7468" };
     });
     return { t, rows, tot: type === "expense" ? t.expense : t.income };
   }, [txs, cats, per, tipo, today]);
@@ -104,20 +104,33 @@ function Index() {
             ))}
           </div>
           <p className="text-center text-[15px] text-muted-foreground">{dateLabel(per, today)}</p>
-          <div className="relative flex justify-center">
-            <svg width="210" height="210" viewBox="0 0 160 160" role="img" aria-label="Gráfico por categoria">
-              <g transform="rotate(-90 80 80)">
-                <circle cx="80" cy="80" r="60" fill="none" className="stroke-track" strokeWidth="26" />
-                {tot > 0 && segs.map((g, i) => (
-                  <circle key={i} cx="80" cy="80" r="60" fill="none" stroke={g.color} strokeWidth="26" strokeDasharray={g.dash} strokeDashoffset={g.off} className="transition-all duration-500" />
-                ))}
-              </g>
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-[13px] text-muted-foreground">{tipo === "d" ? "Despesas" : "Receitas"}</span>
-              <span className="font-serif text-[22px] text-foreground">{brl(tot)}</span>
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(92px,0.78fr)] items-center gap-2">
+            <div className="relative mx-auto aspect-square w-full max-w-[190px]">
+              <svg className="size-full" viewBox="0 0 160 160" role="img" aria-label="Gráfico por categoria">
+                <g transform="rotate(-90 80 80)">
+                  <circle cx="80" cy="80" r="60" fill="none" className="stroke-track" strokeWidth="26" />
+                  {tot > 0 && segs.map((g, i) => (
+                    <circle key={i} cx="80" cy="80" r="60" fill="none" stroke={g.color} strokeWidth="26" strokeDasharray={g.dash} strokeDashoffset={g.off} className="transition-all duration-500" />
+                  ))}
+                </g>
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-[13px] text-muted-foreground">{tipo === "d" ? "Despesas" : "Receitas"}</span>
+                <span className="font-serif text-[22px] text-foreground">{brl(tot)}</span>
+              </div>
+            </div>
+            <div aria-label="Percentuais por categoria" className="grid min-w-0 grid-cols-2 content-center justify-items-center gap-x-2 gap-y-2.5">
+              {rows.map((x) => {
+                const percent = Math.round((x.cents / tot) * 100);
+                return <span key={x.category_id} aria-label={x.name + ": " + percent + "%"} className="text-[14px] font-semibold tabular-nums" style={{ color: x.color }}>{percent}%</span>;
+              })}
             </div>
           </div>
+          {!isLoading && rows.length === 0 && (
+            <p className="mt-2 text-center text-sm text-muted-foreground">
+              Nenhuma {tipo === "d" ? "despesa" : "receita"} neste período. Toque no + para registrar.
+            </p>
+          )}
           <button
             type="button"
             aria-label="Novo lançamento"
@@ -136,27 +149,7 @@ function Index() {
           </Link>
         )}
 
-        <ul className="flex flex-col gap-2 px-5 pt-3.5 pb-5">
-          {!isLoading && rows.length === 0 && (
-            <li className="rounded-[18px] bg-card px-4 py-5 text-center text-muted-foreground">
-              Nenhuma {tipo === "d" ? "despesa" : "receita"} neste período. Toque no + para registrar.
-            </li>
-          )}
-          {rows.map((x) => (
-            <li key={x.category_id} className="flex items-center gap-3 rounded-[18px] bg-card px-3 py-2.5">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: x.color }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="stroke-primary-foreground" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d={x.path} />
-                </svg>
-              </span>
-              <span className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">{x.name}</span>
-              <span className="text-sm text-muted-foreground">{Math.round((x.cents / tot) * 100)}%</span>
-              <span className={`rounded-[10px] px-2.5 py-1.5 text-[15px] font-bold ${tipo === "d" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg"}`}>
-                {brl(x.cents)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        
       </div>
       <TransactionDialog open={open} onOpenChange={setOpen} initialType={tipo === "d" ? "expense" : "income"} />
     </main>
