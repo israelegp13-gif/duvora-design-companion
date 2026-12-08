@@ -19,6 +19,7 @@ import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedLimitesRouteImport } from './routes/_authenticated/limites'
 import { Route as AuthenticatedMovimentacoesRouteImport } from './routes/_authenticated/movimentacoes'
 import { Route as AuthenticatedPrevisaoRouteImport } from './routes/_authenticated/previsao'
+import { Route as AuthenticatedObjetivosRouteImport } from './routes/_authenticated/objetivos'
 import { Route as ConviteCodeRouteImport } from './routes/convite.$code'
 
 const IndexRoute = IndexRouteImport.update({
@@ -72,6 +73,11 @@ const AuthenticatedPrevisaoRoute = AuthenticatedPrevisaoRouteImport.update({
   path: '/previsao',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedObjetivosRoute = AuthenticatedObjetivosRouteImport.update({
+  id: '/objetivos',
+  path: '/objetivos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ConviteCodeRoute = ConviteCodeRouteImport.update({
   id: '/convite/$code',
   path: '/convite/$code',
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/limites': typeof AuthenticatedLimitesRoute
   '/movimentacoes': typeof AuthenticatedMovimentacoesRoute
   '/previsao': typeof AuthenticatedPrevisaoRoute
+  '/objetivos': typeof AuthenticatedObjetivosRoute
   '/convite/$code': typeof ConviteCodeRoute
 }
 export interface FileRoutesByTo {
@@ -114,6 +121,7 @@ export interface FileRoutesById {
   '/_authenticated/limites': typeof AuthenticatedLimitesRoute
   '/_authenticated/movimentacoes': typeof AuthenticatedMovimentacoesRoute
   '/_authenticated/previsao': typeof AuthenticatedPrevisaoRoute
+  '/_authenticated/objetivos': typeof AuthenticatedObjetivosRoute
   '/convite/$code': typeof ConviteCodeRoute
 }
 export interface FileRouteTypes {
@@ -128,6 +136,7 @@ export interface FileRouteTypes {
     | '/limites'
     | '/movimentacoes'
     | '/previsao'
+    | '/objetivos'
     | '/convite/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -228,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMovimentacoesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/objetivos': {
+      id: '/_authenticated/objetivos'
+      path: '/objetivos'
+      fullPath: '/objetivos'
+      preLoaderRoute: typeof AuthenticatedObjetivosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/previsao': {
       id: '/_authenticated/previsao'
       path: '/previsao'
@@ -253,6 +269,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLimitesRoute: typeof AuthenticatedLimitesRoute
   AuthenticatedMovimentacoesRoute: typeof AuthenticatedMovimentacoesRoute
   AuthenticatedPrevisaoRoute: typeof AuthenticatedPrevisaoRoute
+  AuthenticatedObjetivosRoute: typeof AuthenticatedObjetivosRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -263,6 +280,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLimitesRoute: AuthenticatedLimitesRoute,
   AuthenticatedMovimentacoesRoute: AuthenticatedMovimentacoesRoute,
   AuthenticatedPrevisaoRoute: AuthenticatedPrevisaoRoute,
+  AuthenticatedObjetivosRoute: AuthenticatedObjetivosRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
