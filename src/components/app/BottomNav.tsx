@@ -4,7 +4,7 @@ import { Home, List, Settings, Target, TrendingUp } from "lucide-react";
 const ITEMS = [
   { to: "/inicio", label: "Início", Icon: Home },
   { to: "/movimentacoes", label: "Movimentações", Icon: List },
-  { to: "/previsao", label: "Previsão", Icon: TrendingUp },
+  { to: "/previsao", label: "Relatório", Icon: TrendingUp },
   { to: "/objetivos", label: "Objetivos", Icon: Target },
   { to: "/configuracoes", label: "Configurações", Icon: Settings },
 ] as const;
