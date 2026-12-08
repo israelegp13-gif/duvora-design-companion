@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { ChevronDown, Search } from "lucide-react";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
@@ -18,7 +19,11 @@ export const Route = createFileRoute("/_authenticated/movimentacoes")({
 
 type Kind = "all" | "expense" | "income";
 type Per = Period | "all" | "future";
-const sel = "min-h-11 rounded-2xl bg-card px-3 text-[15px] text-foreground outline-hidden";
+type StatusFilter = "all" | "pending" | "paid";
+type HistoryEntry =
+  | { kind: "single"; id: string; sortDate: string; tx: Transaction }
+  | { kind: "installments"; id: string; sortDate: string; visible: Transaction[]; all: Transaction[]; totalCount: number; totalCents: number; paidCount: number; description: string; type: Transaction["type"] };
+const sel = "min-h-11 rounded-2xl bg-cream px-3 text-sm text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40";
 
 function History() {
   const { data: couple } = useCouple();
@@ -29,20 +34,37 @@ function History() {
   const [per, setPer] = useState<Per>("all");
   const [cat, setCat] = useState("");
   const [who, setWho] = useState("");
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
   const [detail, setDetail] = useState<Transaction | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [del, setDel] = useState<Transaction | null>(null);
   const today = todayISO();
+  const currentYear = today.slice(0, 4);
 
   const nameOf = (uid: string) => (uid === couple?.userId ? "Você" : uid === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
   const catOf = (id: string) => cats.find((c) => c.id === id);
+  const dateLabel = (iso: string) => {
+    const d = fromISO(iso);
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", ...(iso.slice(0, 4) !== currentYear ? { year: "numeric" as const } : {}) });
+  };
+  const hasFilters = kind !== "all" || per !== "all" || !!cat || !!who || !!query || status !== "all";
+  const clearFilters = () => { setKind("all"); setPer("all"); setCat(""); setWho(""); setQuery(""); setStatus("all"); };
 
   const list = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase("pt-BR");
     return txs.filter((t) => {
       if (kind !== "all" && t.type !== kind) return false;
       if (cat && t.category_id !== cat) return false;
       if (who && t.user_id !== who) return false;
+      if (status === "pending" && t.paid) return false;
+      if (status === "paid" && !t.paid) return false;
+      if (term) {
+        const searchable = [t.description, t.notes, cats.find((c) => c.id === t.category_id)?.name].filter(Boolean).join(" ").toLocaleLowerCase("pt-BR");
+        if (!searchable.includes(term)) return false;
+      }
       if (per === "future") return t.transaction_date > today;
       if (per !== "all") {
         const [f, to] = periodRange(per, today);
@@ -50,7 +72,54 @@ function History() {
       }
       return true;
     });
-  }, [txs, kind, cat, who, per, today]);
+  }, [txs, cats, kind, cat, who, status, query, per, today]);
+
+  const entries = useMemo<HistoryEntry[]>(() => {
+    const single: HistoryEntry[] = [];
+    const grouped = new Map<string, Transaction[]>();
+    for (const t of list) {
+      if (!t.installment_group_id) {
+        single.push({ kind: "single", id: t.id, sortDate: t.transaction_date, tx: t });
+        continue;
+      }
+      const rows = grouped.get(t.installment_group_id) ?? [];
+      rows.push(t);
+      grouped.set(t.installment_group_id, rows);
+    }
+    const result = [...single];
+    for (const [id, visibleRows] of grouped) {
+      const allRows = txs.filter((t) => t.installment_group_id === id).sort((a, b) => (a.installment_number ?? 0) - (b.installment_number ?? 0));
+      const orderedVisible = [...visibleRows].sort((a, b) => (a.installment_number ?? 0) - (b.installment_number ?? 0));
+      const upcoming = orderedVisible.filter((t) => !t.paid && t.transaction_date >= today).sort((a, b) => a.transaction_date.localeCompare(b.transaction_date))[0];
+      const first = allRows.find((t) => t.installment_number === 1) ?? allRows[0] ?? orderedVisible[0]!;
+      const anchor = per === "all" && !query.trim() && status === "all" ? (upcoming ?? first) : (upcoming ?? orderedVisible[0]!);
+      const baseDescription = (first.description || catOf(first.category_id)?.name || "Compra parcelada").replace(/\s*\(\d+\/\d+\)$/, "");
+      result.push({
+        kind: "installments",
+        id,
+        sortDate: anchor.transaction_date,
+        visible: orderedVisible,
+        all: allRows,
+        totalCount: first.installment_total ?? allRows.length,
+        totalCents: allRows.reduce((sum, t) => sum + t.amount_cents, 0),
+        paidCount: allRows.filter((t) => t.paid).length,
+        description: baseDescription,
+        type: first.type,
+      });
+    }
+    return result.sort((a, b) => b.sortDate.localeCompare(a.sortDate));
+  }, [list, txs, today, per, query, status, cats]);
+
+  const months = useMemo(() => {
+    const grouped = new Map<string, HistoryEntry[]>();
+    for (const entry of entries) {
+      const month = entry.sortDate.slice(0, 7);
+      const rows = grouped.get(month) ?? [];
+      rows.push(entry);
+      grouped.set(month, rows);
+    }
+    return [...grouped.entries()].sort(([a], [b]) => b.localeCompare(a));
+  }, [entries]);
 
   const remove = async () => {
     if (!del) return;
@@ -62,19 +131,51 @@ function History() {
     setDetail(null);
   };
 
+  const transactionCard = (t: Transaction) => {
+    const c = catOf(t.category_id);
+    return (
+      <button type="button" onClick={() => setDetail(t)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[18px] bg-card px-3 py-2.5 text-left transition-transform active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
+        <CategoryIcon color={c?.color ?? "#7A7468"} path={c?.icon ?? ""} />
+        <span className="min-w-0">
+          <span className="block truncate text-base font-semibold text-foreground">{t.description || c?.name}</span>
+          <span className="block truncate text-[13px] text-muted-foreground">
+            {dateLabel(t.transaction_date)} · {c?.name} · {nameOf(t.user_id)}
+            {t.is_recurring ? " · ↻ Fixo" : ""}
+            {t.installment_total ? " · Parcela " + t.installment_number + "/" + t.installment_total : ""}
+            {t.transaction_date > today ? " · programada" : ""}
+          </span>
+          <span className={"mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold " + (t.paid ? "bg-income-bg text-income-fg" : "bg-cream text-muted-foreground")}>{statusLabel(t.type, t.paid)}</span>
+        </span>
+        <span className={"rounded-[10px] px-2.5 py-1.5 text-[15px] font-bold " + (t.type === "expense" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg")}>
+          {t.type === "expense" ? "−" : "+"}{brl(t.amount_cents)}
+        </span>
+      </button>
+    );
+  };
+
+  const toggleGroup = (id: string) => setOpenGroups((previous) => {
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+
   return (
-    <main className="mx-auto w-full max-w-[480px]">
+    <main className="mx-auto w-full max-w-[480px] pb-5">
       <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
       <section className="mx-5 -mt-5 flex flex-col gap-2 rounded-3xl bg-card p-3 shadow-(--shadow-float)">
         <div className="flex rounded-2xl bg-cream p-1">
-          {([["all", "Todas"], ["expense", "Despesas"], ["income", "Receitas"]] as [Kind, string][]).map(([k, l]) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`min-h-10 flex-1 rounded-xl text-[15px] font-semibold ${kind === k ? "bg-brand text-primary-foreground" : "text-muted-foreground"}`}>
-              {l}
+          {([["all", "Todas"], ["expense", "Despesas"], ["income", "Receitas"]] as [Kind, string][]).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={"min-h-10 flex-1 rounded-xl text-[15px] font-semibold " + (kind === k ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
+              {label}
             </button>
           ))}
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          <select aria-label="Período" value={per} onChange={(e) => setPer(e.target.value as Per)} className={`${sel} bg-cream`}>
+        <label className="relative block">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input aria-label="Buscar movimentações" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por descrição ou observação" className="min-h-11 w-full rounded-2xl bg-cream pl-10 pr-3 text-sm text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-brand/40" />
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <select aria-label="Período" value={per} onChange={(e) => setPer(e.target.value as Per)} className={sel}>
             <option value="all">Todo período</option>
             <option value="d">Hoje</option>
             <option value="w">Semana</option>
@@ -82,46 +183,72 @@ function History() {
             <option value="a">Ano</option>
             <option value="future">Programadas</option>
           </select>
-          <select aria-label="Categoria" value={cat} onChange={(e) => setCat(e.target.value)} className={`${sel} min-w-0 bg-cream`}>
+          <select aria-label="Categoria" value={cat} onChange={(e) => setCat(e.target.value)} className={sel}>
             <option value="">Categorias</option>
             {cats.filter((c) => kind === "all" || c.type === kind).map((c) => (
               <option key={c.id} value={c.id}>{c.name}{kind === "all" && c.name === "Outros" ? (c.type === "expense" ? " (desp.)" : " (rec.)") : ""}</option>
             ))}
           </select>
-          <select aria-label="Responsável" value={who} onChange={(e) => setWho(e.target.value)} className={`${sel} min-w-0 bg-cream`}>
-            <option value="">Todos</option>
+          <select aria-label="Responsável" value={who} onChange={(e) => setWho(e.target.value)} className={sel}>
+            <option value="">Todos os responsáveis</option>
             {couple && <option value={couple.userId}>Você</option>}
             {couple?.partner && <option value={couple.partner.id}>{firstName(couple.partner)}</option>}
+          </select>
+          <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className={sel}>
+            <option value="all">Todos os status</option>
+            <option value="pending">Pendentes</option>
+            <option value="paid">Pagos/recebidos</option>
           </select>
         </div>
       </section>
 
-      <ul className="flex flex-col gap-2 px-5 pt-3.5 pb-5">
-        {!isLoading && list.length === 0 && <li className="rounded-[18px] bg-card px-4 py-6 text-center text-muted-foreground">Nenhuma movimentação encontrada.</li>}
-        {list.map((t) => {
-          const c = catOf(t.category_id);
-          return (
-            <li key={t.id}>
-              <button type="button" onClick={() => setDetail(t)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[18px] bg-card px-3 py-2.5 text-left">
-                <CategoryIcon color={c?.color ?? "#7A7468"} path={c?.icon ?? ""} />
-                <span className="min-w-0">
-                  <span className="block truncate text-base font-semibold text-foreground">{t.description || c?.name}</span>
-                  <span className="block truncate text-[13px] text-muted-foreground">
-                    {fromISO(t.transaction_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} · {c?.name} · {nameOf(t.user_id)}
-                    {t.is_recurring ? " · ↻ Fixo" : ""}
-                    {t.installment_total ? ` · ${t.installment_number}/${t.installment_total}` : ""}
-                    {t.transaction_date > today ? " · programada" : ""}
-                  </span>
-                  <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${t.paid ? "bg-income-bg text-income-fg" : "bg-cream text-muted-foreground"}`}>{statusLabel(t.type, t.paid)}</span>
-                </span>
-                <span className={`rounded-[10px] px-2.5 py-1.5 text-[15px] font-bold ${t.type === "expense" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg"}`}>
-                  {t.type === "expense" ? "−" : "+"}{brl(t.amount_cents)}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {isLoading ? (
+        <p className="px-5 py-8 text-center text-sm text-muted-foreground">Carregando movimentações...</p>
+      ) : months.length === 0 ? (
+        <div className="mx-5 mt-4 rounded-3xl bg-card px-5 py-7 text-center">
+          <p className="text-foreground">Nenhuma movimentação encontrada.</p>
+          {hasFilters && <button type="button" onClick={clearFilters} className="mt-3 min-h-10 rounded-xl px-4 font-semibold text-brand transition-transform active:scale-[0.98]">Limpar busca e filtros</button>}
+        </div>
+      ) : (
+        <div className="space-y-5 px-5 pt-4">
+          {months.map(([month, rows]) => (
+            <section key={month} aria-labelledby={"month-" + month}>
+              <h2 id={"month-" + month} className="mb-2 px-1 font-serif text-lg capitalize text-brand">
+                {fromISO(month + "-01").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {rows.map((entry) => entry.kind === "single" ? (
+                  <li key={entry.id}>{transactionCard(entry.tx)}</li>
+                ) : (
+                  <li key={entry.id}>
+                    <article className="overflow-hidden rounded-[18px] bg-card">
+                      <button type="button" aria-expanded={openGroups.has(entry.id)} aria-controls={"installments-" + entry.id.replace(/[^a-zA-Z0-9_-]/g, "")} onClick={() => toggleGroup(entry.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 text-left transition-transform active:scale-[0.99]">
+                        <CategoryIcon color={catOf(entry.all[0]?.category_id ?? "")?.color ?? "#7A7468"} path={catOf(entry.all[0]?.category_id ?? "")?.icon ?? ""} />
+                        <span className="min-w-0">
+                          <span className="block truncate text-base font-semibold text-foreground">{entry.description}</span>
+                          <span className="block truncate text-[13px] text-muted-foreground">
+                            {status === "pending" ? entry.visible.length + " pendentes de " + entry.totalCount : status === "paid" ? entry.visible.length + " pagas de " + entry.totalCount : entry.visible.length === entry.totalCount ? entry.totalCount + " parcelas" : entry.visible.length + " de " + entry.totalCount + " parcelas"}
+                            {" · "}{entry.paidCount} pagas · {Math.max(0, entry.all.length - entry.paidCount)} pendentes
+                          </span>
+                          <span className="block text-[12px] text-muted-foreground">{entry.sortDate >= today && entry.paidCount < entry.totalCount ? "Próxima: " : "Início: "}{dateLabel(entry.sortDate)}</span>
+                        </span>
+                        <span className={"flex items-center gap-1 rounded-[10px] px-2.5 py-1.5 text-[14px] font-bold " + (entry.type === "expense" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg")}>
+                          {brl(entry.totalCents)} <ChevronDown aria-hidden="true" className={"size-4 transition-transform duration-150 motion-reduce:transition-none " + (openGroups.has(entry.id) ? "rotate-180" : "")} />
+                        </span>
+                      </button>
+                      {openGroups.has(entry.id) && (
+                        <ul id={"installments-" + entry.id.replace(/[^a-zA-Z0-9_-]/g, "")} aria-label={"Parcelas de " + entry.description} className="flex flex-col gap-2 border-t border-cream p-2">
+                          {entry.visible.map((t) => <li key={t.id}>{transactionCard(t)}</li>)}
+                        </ul>
+                      )}
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
         <DialogContent className="rounded-3xl bg-cream sm:max-w-[420px]">
@@ -135,7 +262,7 @@ function History() {
                 <dt className="text-muted-foreground">Valor</dt><dd className="font-bold text-foreground">{brl(detail.amount_cents)}</dd>
                 <dt className="text-muted-foreground">Categoria</dt><dd className="text-foreground">{catOf(detail.category_id)?.name}</dd>
                 <dt className="text-muted-foreground">Data</dt><dd className="text-foreground">{fromISO(detail.transaction_date).toLocaleDateString("pt-BR")}</dd>
-                <dt className="text-muted-foreground">Repetição</dt><dd className="text-foreground">{detail.installment_total ? `Parcela ${detail.installment_number}/${detail.installment_total}` : detail.recurrence_type === "weekly" ? "Fixo · toda semana" : detail.recurrence_type === "monthly" ? "Fixo · todo mês" : "Não repete"}</dd>
+                <dt className="text-muted-foreground">Repetição</dt><dd className="text-foreground">{detail.installment_total ? "Parcela " + detail.installment_number + "/" + detail.installment_total : detail.recurrence_type === "weekly" ? "Fixo · toda semana" : detail.recurrence_type === "monthly" ? "Fixo · todo mês" : "Não repete"}</dd>
                 <dt className="text-muted-foreground">Status</dt><dd className="font-semibold text-foreground">{statusLabel(detail.type, detail.paid)}</dd>
                 {detail.notes && (<><dt className="text-muted-foreground">Observações</dt><dd className="whitespace-pre-wrap break-words text-foreground">{detail.notes}</dd></>)}
                 <dt className="text-muted-foreground">Lançado por</dt><dd className="text-foreground">{nameOf(detail.user_id)}</dd>
@@ -155,7 +282,7 @@ function History() {
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir movimentação?</AlertDialogTitle>
-            <AlertDialogDescription>{del && `${del.description || catOf(del.category_id)?.name} — ${brl(del.amount_cents)}. Essa ação não pode ser desfeita.`}</AlertDialogDescription>
+            <AlertDialogDescription>{del && del.description + " — " + brl(del.amount_cents) + ". Essa ação não pode ser desfeita."}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
