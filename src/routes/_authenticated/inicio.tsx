@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
+import { createPortal } from "react-dom";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { useCategories, useCouple, useTransactions } from "@/lib/data";
@@ -285,6 +286,7 @@ function Index() {
         )}
       </div>
 
+      {createPortal(
       <div
         className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
         style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
@@ -302,7 +304,7 @@ function Index() {
             <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
-      </div>
+      </div>, document.body)}
 
       <TransactionDialog open={open} onOpenChange={setOpen} initialType={tipo === "d" ? "expense" : "income"} />
     </main>
