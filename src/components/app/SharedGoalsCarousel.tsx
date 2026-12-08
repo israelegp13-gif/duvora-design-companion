@@ -17,14 +17,14 @@ type Goal = {
   completed_at: string | null;
 };
 type Mode = "peek" | "paging" | "hero" | "free";
-type Suggestion = { title: string; subtitle: string; icon: LucideIcon; colors: string; idea: string };
+type Suggestion = { title: string; subtitle: string; icon: LucideIcon; colors: string; idea: string; goalIcon: string };
 const SUGGESTIONS: Suggestion[] = [
-  { title: "Finanças", subtitle: "Uma reserva para o futuro", icon: Wallet, colors: "from-[#315a4b] to-[#17392f]", idea: "Meus primeiros 10 mil" },
-  { title: "Viagens", subtitle: "O próximo destino de vocês", icon: Plane, colors: "from-[#476c9b] to-[#273e64]", idea: "Viagem" },
-  { title: "Música", subtitle: "Shows, festivais e experiências", icon: Music2, colors: "from-[#75568d] to-[#433355]", idea: "Festa ou show" },
-  { title: "Ofertas", subtitle: "Uma compra planejada a dois", icon: BadgePercent, colors: "from-[#b26b46] to-[#733c2b]", idea: "Compras especiais" },
-  { title: "Saúde", subtitle: "Bem-estar para a vida de vocês", icon: HeartPulse, colors: "from-[#398270] to-[#205448]", idea: "Cuidar da saúde" },
-  { title: "Tecnologia", subtitle: "Uma novidade para compartilhar", icon: Laptop, colors: "from-[#586b83] to-[#303d52]", idea: "Novo celular ou computador" },
+  { title: "Finanças", subtitle: "Uma reserva para o futuro", icon: Wallet, colors: "from-[#315a4b] to-[#17392f]", idea: "Meus primeiros 10 mil", goalIcon: "wallet" },
+  { title: "Viagens", subtitle: "O próximo destino de vocês", icon: Plane, colors: "from-[#476c9b] to-[#273e64]", idea: "Viagem", goalIcon: "plane" },
+  { title: "Música", subtitle: "Shows, festivais e experiências", icon: Music2, colors: "from-[#75568d] to-[#433355]", idea: "Festa ou show", goalIcon: "sparkles" },
+  { title: "Ofertas", subtitle: "Uma compra planejada a dois", icon: BadgePercent, colors: "from-[#b26b46] to-[#733c2b]", idea: "Compras especiais", goalIcon: "wallet" },
+  { title: "Saúde", subtitle: "Bem-estar para a vida de vocês", icon: HeartPulse, colors: "from-[#398270] to-[#205448]", idea: "Cuidar da saúde", goalIcon: "shield" },
+  { title: "Tecnologia", subtitle: "Uma novidade para compartilhar", icon: Laptop, colors: "from-[#586b83] to-[#303d52]", idea: "Novo celular ou computador", goalIcon: "target" },
 ];
 const MODES: { id: Mode; label: string; description: string }[] = [
   { id: "peek", label: "Com Espiada", description: "Deixe o próximo plano à vista para convidar a explorar mais." },
@@ -217,7 +217,7 @@ export function SharedGoalsCarousel() {
                   >
                     <Link
                       to="/objetivos"
-                      search={{ novo: true, ideia: item.idea }}
+                      search={{ novo: true, ideia: item.idea, icone: item.goalIcon }}
                       className={"relative flex min-h-[158px] flex-col overflow-hidden rounded-3xl bg-gradient-to-br p-4 text-white shadow-(--shadow-float) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint " + item.colors}
                     >
                       <span aria-hidden="true" className="pointer-events-none absolute -right-5 -top-5 size-24 rounded-full border border-white/15" />
