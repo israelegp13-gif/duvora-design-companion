@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
+import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
-import { useCategories, useCouple, useTransactions } from "@/lib/data";
-import { brl, byCategory, forecast, fromISO, inRange, todayISO, toISO, totals } from "@/lib/finance";
+import { firstName, useCategories, useCouple, useTransactions } from "@/lib/data";
+import { brl, byCategory, forecast, fromISO, inRange, statusLabel, todayISO, toISO, totals } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/inicio")({
   head: () => ({
@@ -77,6 +78,28 @@ function Index() {
     });
     return { t, rows, total: transactionType === "expense" ? t.expense : t.income };
   }, [txs, cats, monthOffset, range.from, range.to, today, tipo]);
+
+  const monthMovements = useMemo(() => {
+    if (monthOffset > 0) {
+      const daysToEnd = Math.max(
+        0,
+        Math.round((fromISO(range.to).getTime() - fromISO(today).getTime()) / 86_400_000),
+      );
+      return forecast(txs, today, daysToEnd).items
+        .filter((item) => item.date >= range.from && item.date <= range.to)
+        .map((item) => item.tx)
+        .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+    }
+    return txs
+      .filter((item) => item.transaction_date >= range.from && item.transaction_date <= range.to)
+      .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+  }, [txs, monthOffset, range.from, range.to, today]);
+
+  const monthBalance = monthMovements.reduce(
+    (sum, item) => sum + (item.type === "income" ? item.amount_cents : -item.amount_cents),
+    0,
+  );
+  const recentMovements = monthMovements.slice(0, 5);
 
   const segments = useMemo(() => {
     let offset = 0;
@@ -272,6 +295,73 @@ function Index() {
                       <span className="text-xs tabular-nums text-muted-foreground">{percent}%</span>
                       <span className="text-right text-sm font-semibold tabular-nums text-foreground">{brl(row.cents)}</span>
                     </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="recent-movements-title" className="mx-5 mt-4">
+          <div className="flex items-center justify-between gap-3 px-1">
+            <div>
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground">{range.label}</p>
+              <h2 id="recent-movements-title" className="font-serif text-xl text-brand">Movimentações</h2>
+            </div>
+            <Link
+              to="/movimentacoes"
+              className="min-h-11 rounded-xl px-3 text-sm font-semibold text-brand transition-colors hover:bg-brand/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+            >
+              Ver todas
+            </Link>
+          </div>
+
+          <div className="mt-2 flex min-h-14 items-center justify-between rounded-2xl bg-card px-4 py-3 shadow-(--shadow-soft)">
+            <span className="text-sm font-semibold text-foreground">Saldo acumulado</span>
+            <span className={"text-base font-bold tabular-nums " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>
+              {brl(monthBalance)}
+            </span>
+          </div>
+
+          {isLoading ? (
+            <p className="rounded-2xl bg-card px-4 py-5 text-center text-sm text-muted-foreground" role="status">Carregando movimentações…</p>
+          ) : recentMovements.length === 0 ? (
+            <p className="mt-2 rounded-2xl bg-card px-4 py-5 text-center text-sm text-muted-foreground">
+              {isForecast ? "Sem lançamentos programados para este mês." : "Nenhuma movimentação neste mês."}
+            </p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-2" aria-label="Movimentações recentes">
+              {recentMovements.map((item) => {
+                const category = cats.find((entry) => entry.id === item.category_id);
+                const owner = item.user_id === couple?.userId
+                  ? "Você"
+                  : item.user_id === couple?.partner?.id
+                    ? firstName(couple.partner)
+                    : "Compartilhado";
+                const itemDate = fromISO(item.transaction_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+                return (
+                  <li key={item.id}>
+                    <Link
+                      to="/movimentacoes"
+                      aria-label={"Abrir histórico: " + (item.description || category?.name || "movimentação")}
+                      className="grid min-h-[76px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[18px] bg-card px-3 py-2.5 shadow-(--shadow-soft) transition-transform active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100"
+                    >
+                      <CategoryIcon color={category?.color ?? "#7A7468"} path={category?.icon ?? ""} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[15px] font-semibold text-foreground">{item.description || category?.name || "Movimentação"}</span>
+                        <span className="block truncate text-[12px] text-muted-foreground">
+                          {itemDate} · {category?.name ?? "Outros"} · {owner}
+                          {item.is_recurring ? " · Fixo" : ""}
+                          {item.installment_total ? " · Parcela " + item.installment_number + "/" + item.installment_total : ""}
+                        </span>
+                        <span className={"mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold " + (item.paid ? "bg-income-bg text-income-fg" : "bg-cream text-muted-foreground")}>
+                          {statusLabel(item.type, item.paid)}
+                        </span>
+                      </span>
+                      <span className={"whitespace-nowrap rounded-[10px] px-2.5 py-1.5 text-[13px] font-bold tabular-nums " + (item.type === "expense" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg")}>
+                        {item.type === "expense" ? "−" : "+"}{brl(item.amount_cents)}
+                      </span>
+                    </Link>
                   </li>
                 );
               })}
