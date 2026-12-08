@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CalendarDays, CarFront, Check, CircleDollarSign, House, Plane, Plus, ShieldCheck, Sparkles, Target, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -11,6 +11,7 @@ import { useCouple } from "@/lib/data";
 import { addDays, addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
+  validateSearch: (search: Record<string, unknown>) => ({ novo: search.novo === true }),
   head: () => ({ meta: [{ title: "Objetivos — Duvora" }, { name: "description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:title", content: "Objetivos — Duvora" }, { property: "og:description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: GoalsPage,
 });
@@ -70,6 +71,8 @@ function GoalsPage() {
   const { data: couple } = useCouple();
   const qc = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
+  const { novo } = Route.useSearch();
+  useEffect(() => { if (novo) setCreateOpen(true); }, [novo]);
   const [contributeGoal, setContributeGoal] = useState<GoalRow | null>(null);
   const [filter, setFilter] = useState<"all" | Scope>("all");
 
