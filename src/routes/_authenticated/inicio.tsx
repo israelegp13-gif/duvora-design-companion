@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
+import { TransactionHistory } from "./movimentacoes";
 import { useCategories, useCouple, useTransactions } from "@/lib/data";
 import { brl, byCategory, fromISO, inRange, periodRange, todayISO, totals, type Period } from "@/lib/finance";
 
@@ -149,7 +150,7 @@ function Index() {
           </Link>
         )}
 
-        
+        <TransactionHistory embedded />
       </div>
       <TransactionDialog open={open} onOpenChange={setOpen} initialType={tipo === "d" ? "expense" : "income"} />
     </main>
