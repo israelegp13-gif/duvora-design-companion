@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
@@ -10,7 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { firstName, useCategories, useCouple, useTransactions, type Transaction } from "@/lib/data";
-import { brl, fromISO, periodRange, statusLabel, todayISO, type Period } from "@/lib/finance";
+import { addDays, addMonths, brl, fromISO, periodRange, statusLabel, todayISO, type Period } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/movimentacoes")({
   head: () => ({ meta: [{ title: "Movimentações — Duvora" }, { name: "description", content: "Histórico de receitas e despesas do casal." }, { property: "og:title", content: "Movimentações — Duvora" }, { property: "og:description", content: "Histórico de receitas e despesas do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -31,7 +31,9 @@ function History() {
   const { data: txs = [], isLoading } = useTransactions(couple?.coupleId);
   const qc = useQueryClient();
   const [kind, setKind] = useState<Kind>("all");
-  const [per, setPer] = useState<Per>("all");
+  const [per, setPer] = useState<Per>("m");
+  const [selectedMonth, setSelectedMonth] = useState(() => todayISO().slice(0, 7));
+  const [showFilters, setShowFilters] = useState(false);
   const [cat, setCat] = useState("");
   const [who, setWho] = useState("");
   const [query, setQuery] = useState("");
@@ -41,8 +43,15 @@ function History() {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [del, setDel] = useState<Transaction | null>(null);
+  const touchOrigin = useRef<{ x: number; y: number } | null>(null);
+  const ignoreSwipeClick = useRef(false);
   const today = todayISO();
   const currentYear = today.slice(0, 4);
+  const currentMonth = today.slice(0, 7);
+  const selectedMonthStart = selectedMonth + "-01";
+  const selectedMonthEnd = addDays(addMonths(selectedMonthStart, 1), -1);
+  const selectedMonthLabel = fromISO(selectedMonthStart).toLocaleDateString("pt-BR", { month: "long" }) + " · " + selectedMonth.slice(0, 4);
+  const monthBalance = txs.filter((t) => t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd).reduce((sum, t) => sum + (t.type === "income" ? t.amount_cents : -t.amount_cents), 0);
 
   const nameOf = (uid: string) => (uid === couple?.userId ? "Você" : uid === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
   const catOf = (id: string) => cats.find((c) => c.id === id);
@@ -50,8 +59,8 @@ function History() {
     const d = fromISO(iso);
     return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", ...(iso.slice(0, 4) !== currentYear ? { year: "numeric" as const } : {}) });
   };
-  const hasFilters = kind !== "all" || per !== "all" || !!cat || !!who || !!query || status !== "all";
-  const clearFilters = () => { setKind("all"); setPer("all"); setCat(""); setWho(""); setQuery(""); setStatus("all"); };
+  const hasFilters = kind !== "all" || (per !== "m" && per !== "all") || selectedMonth !== currentMonth || !!cat || !!who || !!query || status !== "all";
+  const clearFilters = () => { setKind("all"); setPer("m"); setSelectedMonth(currentMonth); setCat(""); setWho(""); setQuery(""); setStatus("all"); };
 
   const list = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
@@ -66,13 +75,14 @@ function History() {
         if (!searchable.includes(term)) return false;
       }
       if (per === "future") return t.transaction_date > today;
+      if (per === "m") return t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd;
       if (per !== "all") {
         const [f, to] = periodRange(per, today);
         return t.transaction_date >= f && t.transaction_date <= to;
       }
       return true;
     });
-  }, [txs, cats, kind, cat, who, status, query, per, today]);
+  }, [txs, cats, kind, cat, who, status, query, per, today, selectedMonthStart, selectedMonthEnd]);
 
   const entries = useMemo<HistoryEntry[]>(() => {
     const single: HistoryEntry[] = [];
@@ -159,10 +169,47 @@ function History() {
     return next;
   });
 
+  const changeMonth = (amount: number) => {
+    setSelectedMonth((month) => addMonths(month + "-01", amount).slice(0, 7));
+    setPer("m");
+  };
+
+  const onTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.changedTouches[0];
+    if (touch) touchOrigin.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const onTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const origin = touchOrigin.current;
+    const touch = event.changedTouches[0];
+    touchOrigin.current = null;
+    if (!origin || !touch) return;
+    const dx = touch.clientX - origin.x;
+    const dy = touch.clientY - origin.y;
+    if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+    ignoreSwipeClick.current = true;
+    window.setTimeout(() => { ignoreSwipeClick.current = false; }, 400);
+    changeMonth(dx < 0 ? 1 : -1);
+  };
+
   return (
     <main className="mx-auto w-full max-w-[480px] pb-5">
       <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
-      <section className="mx-5 -mt-5 flex flex-col gap-2 rounded-3xl bg-card p-3 shadow-(--shadow-float)">
+      <section aria-label="Navegação por mês" className="mx-5 -mt-5 flex min-h-12 items-center justify-between rounded-2xl bg-brand px-2 text-primary-foreground shadow-(--shadow-float)">
+        <button type="button" aria-label="Mês anterior" onClick={() => changeMonth(-1)} className="flex size-10 items-center justify-center rounded-xl transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
+          <ChevronLeft aria-hidden="true" className="size-5" />
+        </button>
+        <p aria-live="polite" className="font-semibold capitalize">{selectedMonthLabel}</p>
+        <div className="flex items-center">
+          <button type="button" aria-label="Próximo mês" onClick={() => changeMonth(1)} className="flex size-10 items-center justify-center rounded-xl transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
+            <ChevronRight aria-hidden="true" className="size-5" />
+          </button>
+          <button type="button" aria-label={showFilters ? "Ocultar filtros" : "Mostrar filtros"} aria-expanded={showFilters} aria-controls="history-filters" onClick={() => setShowFilters((shown) => !shown)} className="flex size-10 items-center justify-center rounded-xl transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+      </section>
+      <section id="history-filters" aria-label="Filtros de movimentações" hidden={!showFilters} className="mx-5 mt-2 flex flex-col gap-2 rounded-3xl bg-card p-3 shadow-(--shadow-float)">
         <div className="flex rounded-2xl bg-cream p-1">
           {([["all", "Todas"], ["expense", "Despesas"], ["income", "Receitas"]] as [Kind, string][]).map(([k, label]) => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={"min-h-10 flex-1 rounded-xl text-[15px] font-semibold " + (kind === k ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
@@ -179,7 +226,7 @@ function History() {
             <option value="all">Todo período</option>
             <option value="d">Hoje</option>
             <option value="w">Semana</option>
-            <option value="m">Mês</option>
+            <option value="m">Mês selecionado</option>
             <option value="a">Ano</option>
             <option value="future">Programadas</option>
           </select>
@@ -201,7 +248,17 @@ function History() {
           </select>
         </div>
       </section>
+      <section aria-label="Resumo do mês" className="mx-5 mt-2 flex items-center justify-between rounded-2xl bg-card px-4 py-3 shadow-(--shadow-soft)">
+        <span className="text-sm font-semibold text-foreground">Saldo acumulado</span>
+        <span className={"text-base font-bold tabular-nums " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
+      </section>
 
+      <div className="touch-pan-y" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onClickCapture={(event) => {
+        if (!ignoreSwipeClick.current) return;
+        ignoreSwipeClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}>
       {isLoading ? (
         <p className="px-5 py-8 text-center text-sm text-muted-foreground">Carregando movimentações...</p>
       ) : months.length === 0 ? (
@@ -212,10 +269,10 @@ function History() {
       ) : (
         <div className="space-y-5 px-5 pt-4">
           {months.map(([month, rows]) => (
-            <section key={month} aria-labelledby={"month-" + month}>
-              <h2 id={"month-" + month} className="mb-2 px-1 font-serif text-lg capitalize text-brand">
+            <section key={month} aria-label={per === "m" ? selectedMonthLabel : undefined} aria-labelledby={per === "m" ? undefined : "month-" + month}>
+              {per !== "m" && <h2 id={"month-" + month} className="mb-2 px-1 font-serif text-lg capitalize text-brand">
                 {fromISO(month + "-01").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
-              </h2>
+              </h2>}
               <ul className="flex flex-col gap-2">
                 {rows.map((entry) => entry.kind === "single" ? (
                   <li key={entry.id}>{transactionCard(entry.tx)}</li>
@@ -249,6 +306,7 @@ function History() {
           ))}
         </div>
       )}
+      </div>
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
         <DialogContent className="rounded-3xl bg-cream sm:max-w-[420px]">
