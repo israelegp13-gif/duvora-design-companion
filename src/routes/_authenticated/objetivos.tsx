@@ -1,0 +1,384 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import { CalendarDays, CarFront, Check, CircleDollarSign, House, PartyPopper, PiggyBank, Plane, Plus, ShieldCheck, Sparkles, Target, Wallet } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
+import { useCouple } from "@/lib/data";
+import { addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
+
+export const Route = createFileRoute("/_authenticated/objetivos")({
+  head: () => ({ meta: [{ title: "Objetivos — Duvora" }, { name: "description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:title", content: "Objetivos — Duvora" }, { property: "og:description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  component: GoalsPage,
+});
+
+type Scope = "couple" | "individual";
+type GoalRow = {
+  id: string; couple_id: string; created_by: string; owner_id: string | null; scope: Scope;
+  name: string; target_cents: number; current_cents: number; icon: string;
+  target_date: string | null; completed_at: string | null; created_at: string; updated_at: string;
+};
+type IconName = "plane" | "home" | "car" | "wallet" | "shield" | "sparkles" | "target";
+const ICONS: { name: IconName; label: string; Icon: LucideIcon }[] = [
+  { name: "plane", label: "Viagem", Icon: Plane },
+  { name: "home", label: "Casa", Icon: House },
+  { name: "car", label: "Carro", Icon: CarFront },
+  { name: "wallet", label: "Finanças", Icon: Wallet },
+  { name: "shield", label: "Reserva", Icon: ShieldCheck },
+  { name: "sparkles", label: "Sonho", Icon: Sparkles },
+  { name: "target", label: "Meta", Icon: Target },
+];
+const IDEAS: { label: string; icon: IconName }[] = [
+  { label: "Quitar uma dívida", icon: "wallet" },
+  { label: "Meus primeiros 10 mil", icon: "target" },
+  { label: "Reserva de emergência", icon: "shield" },
+  { label: "Carro", icon: "car" },
+  { label: "Viagem", icon: "plane" },
+  { label: "Casa própria", icon: "home" },
+  { label: "Outro", icon: "sparkles" },
+];
+const MONTHS: { label: string; value: number | null }[] = [
+  { label: "Sem prazo", value: null }, { label: "6 meses", value: 6 }, { label: "1 ano", value: 12 },
+  { label: "2 anos", value: 24 }, { label: "5 anos", value: 60 },
+];
+
+function GoalGlyph({ name, className = "size-6" }: { name: string; className?: string }) {
+  const Icon = ICONS.find((item) => item.name === name)?.Icon ?? Sparkles;
+  return <Icon aria-hidden="true" className={className} />;
+}
+function readMoney(value: string): number | null {
+  if (!value.trim()) return 0;
+  return parseMoney(value);
+}
+function monthsUntil(target: string) {
+  const now = new Date();
+  const due = new Date(target + "T12:00:00");
+  const months = (due.getFullYear() - now.getFullYear()) * 12 + due.getMonth() - now.getMonth();
+  return Math.max(1, months + (due.getDate() > now.getDate() ? 1 : 0));
+}
+function dateDisplay(iso: string) {
+  return new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(".", "");
+}
+function effort(target: number, current: number, date: string | null) {
+  const remaining = Math.max(0, target - current);
+  if (remaining === 0) return "Objetivo concluído";
+  if (!date) return "Defina um prazo para calcular o valor mensal";
+  return "Guardar " + brl(Math.ceil(remaining / monthsUntil(date))) + "/mês até " + dateDisplay(date);
+}
+function quickDate(months: number) { return addMonths(todayISO(), months); }
+
+function GoalsPage() {
+  const { data: couple } = useCouple();
+  const qc = useQueryClient();
+  const [createOpen, setCreateOpen] = useState(false);
+  const [contributeGoal, setContributeGoal] = useState<GoalRow | null>(null);
+  const [filter, setFilter] = useState<"all" | Scope>("all");
+
+  const { data: goals = [], isLoading, isError } = useQuery({
+    queryKey: ["goals", couple?.coupleId],
+    enabled: !!couple?.coupleId,
+    queryFn: async () => {
+      if (!couple?.coupleId) return [] as GoalRow[];
+      const { data, error } = await supabase.from("goals").select("*").eq("couple_id", couple.coupleId).order("completed_at", { ascending: true, nullsFirst: true }).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as GoalRow[];
+    },
+  });
+
+  const createGoal = useMutation({
+    mutationFn: async (values: { name: string; target: number; current: number; icon: IconName; scope: Scope; date: string | null }) => {
+      if (!couple) throw new Error("Não encontramos seu casal.");
+      const complete = values.current >= values.target;
+      const { error } = await supabase.from("goals").insert({
+        couple_id: couple.coupleId, created_by: couple.userId, owner_id: values.scope === "individual" ? couple.userId : null,
+        scope: values.scope, name: values.name.trim(), target_cents: values.target, current_cents: values.current,
+        icon: values.icon, target_date: values.date, completed_at: complete ? new Date().toISOString() : null,
+      });
+      if (error) throw error;
+      return { complete, name: values.name };
+    },
+    onSuccess: async ({ complete, name }) => {
+      await qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] });
+      setCreateOpen(false);
+      toast.success(complete ? "Sonho realizado! 🎉" : "Objetivo criado", { description: complete ? name + " já está completo." : "Cada passo deixa esse plano mais perto." });
+    },
+    onError: (error) => toast.error("Não foi possível criar o objetivo", { description: error.message }),
+  });
+
+  const contribute = useMutation({
+    mutationFn: async (values: { goal: GoalRow; amount: number; note: string; date: string }) => {
+      const { data, error } = await supabase.rpc("contribute_to_goal", {
+        p_goal_id: values.goal.id, p_amount_cents: values.amount, p_note: values.note || null, p_contribution_date: values.date,
+      });
+      if (error) throw error;
+      return { before: values.goal, after: data as GoalRow };
+    },
+    onSuccess: async ({ before, after }) => {
+      await qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] });
+      setContributeGoal(null);
+      if (!before.completed_at && after.completed_at) {
+        toast.success("Sonho realizado! 🎉", { description: before.name + " chegou à meta." });
+      } else {
+        toast.success("Aporte guardado", { description: "Mais um passo para " + before.name + "." });
+      }
+    },
+    onError: (error) => toast.error("Não foi possível registrar o aporte", { description: error.message }),
+  });
+
+  const filtered = goals.filter((goal) => filter === "all" || goal.scope === filter);
+
+  return (
+    <main className="mx-auto w-full max-w-[480px] pb-5">
+      <header className="relative overflow-hidden rounded-b-[32px] bg-brand px-6 pt-7 pb-12 text-primary-foreground">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-9 -top-8 size-40 rounded-full border border-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-2 top-9 size-24 rounded-full border border-white/10" />
+        <span className="text-xs font-semibold tracking-[3px] text-brand-soft">SONHOS DO CASAL</span>
+        <h1 className="mt-2 font-serif text-3xl">Objetivos</h1>
+        <p className="mt-1 max-w-xs text-sm text-brand-soft">Planos grandes começam com passos possíveis.</p>
+        <div className="mt-5 flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-sm text-primary-foreground">
+          <Target aria-hidden="true" className="size-4 text-brand-mint" />
+          <span>{goals.length} {goals.length === 1 ? "objetivo ativo" : "objetivos no caminho"}</span>
+        </div>
+      </header>
+
+      <div className="-mt-4 flex items-center justify-between gap-3 px-5">
+        <div role="group" aria-label="Filtrar objetivos" className="flex rounded-2xl bg-card p-1 shadow-(--shadow-float)">
+          {([["all", "Todos"], ["couple", "Casal"], ["individual", "Só eu"]] as ["all" | Scope, string][]).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={"min-h-10 rounded-xl px-3 text-sm font-semibold transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 " + (filter === value ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => setCreateOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-brand-mint px-3 font-bold text-brand transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100">
+          <Plus aria-hidden="true" className="size-4" /> <span className="hidden min-[360px]:inline">Novo objetivo</span><span className="min-[360px]:hidden">Novo</span>
+        </button>
+      </div>
+
+      {isLoading ? (
+        <p className="px-5 py-10 text-center text-sm text-muted-foreground">Carregando objetivos...</p>
+      ) : isError ? (
+        <p role="alert" className="mx-5 mt-5 rounded-2xl bg-expense-bg p-4 text-sm text-expense-fg">Não foi possível carregar os objetivos. Tente novamente.</p>
+      ) : filtered.length === 0 ? (
+        <section className="mx-5 mt-5 flex flex-col items-center rounded-3xl bg-card px-5 py-8 text-center shadow-(--shadow-soft)">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-income-bg text-income-fg"><Sparkles aria-hidden="true" className="size-7" /></span>
+          <h2 className="mt-4 font-serif text-xl text-foreground">{goals.length ? "Nenhum objetivo neste filtro" : "Qual sonho vem primeiro?"}</h2>
+          <p className="mt-1 max-w-xs text-sm text-muted-foreground">{goals.length ? "Escolha outra opção para ver seus planos." : "Criem uma meta e acompanhem cada conquista juntos."}</p>
+          {!goals.length && <button type="button" onClick={() => setCreateOpen(true)} className="mt-4 min-h-11 rounded-2xl bg-brand px-5 font-bold text-primary-foreground">Criar objetivo</button>}
+        </section>
+      ) : (
+        <ul className="mt-5 flex flex-col gap-3 px-5">
+          {filtered.map((goal) => {
+            const percent = Math.min(100, Math.round(goal.current_cents / goal.target_cents * 100));
+            const done = goal.current_cents >= goal.target_cents;
+            const remaining = Math.max(0, goal.target_cents - goal.current_cents);
+            const Icon = ICONS.find((item) => item.name === goal.icon)?.Icon ?? Sparkles;
+            return (
+              <li key={goal.id} className="rounded-3xl bg-card p-4 shadow-(--shadow-soft)">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-income-bg text-income-fg"><Icon aria-hidden="true" className="size-6" /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h2 className="truncate font-serif text-xl text-foreground">{goal.name}</h2>
+                        <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-cream px-2 py-0.5 text-xs font-semibold text-muted-foreground">{goal.scope === "couple" ? "Casal" : goal.owner_id === couple?.userId ? "Só eu" : "Individual"}</span>
+                      </div>
+                      {done && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-income-bg px-2 py-1 text-xs font-bold text-income-fg"><Check aria-hidden="true" className="size-3.5" /> Concluído</span>}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 flex items-end justify-between gap-3">
+                  <p className="font-serif text-2xl text-brand">{brl(goal.current_cents)}<span className="ml-1 font-sans text-sm text-muted-foreground">guardados</span></p>
+                  <p className="shrink-0 text-sm font-semibold text-foreground">{percent}% <span className="text-muted-foreground">de {brl(goal.target_cents)}</span></p>
+                </div>
+                <div role="progressbar" aria-label={"Progresso de " + goal.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-2 h-3 overflow-hidden rounded-full bg-track">
+                  <div className="h-full origin-left rounded-full bg-brand-mint transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none" style={{ transform: "scaleX(" + (percent / 100) + ")" }} />
+                </div>
+                <p className={"mt-3 text-sm " + (done ? "font-semibold text-income-fg" : "text-muted-foreground")}>{effort(goal.target_cents, goal.current_cents, goal.target_date)}</p>
+                <div className="mt-4 flex items-center justify-between border-t border-track pt-3">
+                  <span className="text-xs text-muted-foreground">{done ? "A meta virou conquista." : brl(remaining) + " para alcançar"}</span>
+                  {!done && <button type="button" onClick={() => setContributeGoal(goal)} className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100">Guardar valor</button>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {couple && !couple.partner && <p className="mx-5 mt-4 rounded-2xl bg-income-bg px-4 py-3 text-sm text-income-fg">Conecte seu parceiro para criar objetivos compartilhados.</p>}
+
+      <GoalForm
+        open={createOpen} onOpenChange={setCreateOpen} hasPartner={!!couple?.partner}
+        pending={createGoal.isPending} onCreate={(values) => createGoal.mutate(values)}
+      />
+      <ContributionForm
+        goal={contributeGoal} onOpenChange={(open) => !open && setContributeGoal(null)}
+        pending={contribute.isPending} onContribute={(values) => contribute.mutate(values)}
+      />
+    </main>
+  );
+}
+
+function GoalForm({ open, onOpenChange, hasPartner, pending, onCreate }: {
+  open: boolean; onOpenChange: (open: boolean) => void; hasPartner: boolean; pending: boolean;
+  onCreate: (values: { name: string; target: number; current: number; icon: IconName; scope: Scope; date: string | null }) => void;
+}) {
+  const [name, setName] = useState("");
+  const [targetInput, setTargetInput] = useState("");
+  const [currentInput, setCurrentInput] = useState("");
+  const [icon, setIcon] = useState<IconName>("sparkles");
+  const [scope, setScope] = useState<Scope>("couple");
+  const [date, setDate] = useState("");
+  const [dateChoice, setDateChoice] = useState<string | null>(null);
+  const target = parseMoney(targetInput);
+  const current = readMoney(currentInput);
+  const months = date ? monthsUntil(date) : null;
+  const monthly = target !== null && current !== null && months ? Math.ceil(Math.max(0, target - current) / months) : null;
+
+  const reset = () => { setName(""); setTargetInput(""); setCurrentInput(""); setIcon("sparkles"); setScope("couple"); setDate(""); setDateChoice(null); };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!name.trim() || !target || current === null || current > target || !hasPartner && scope === "couple" || (date && date <= todayISO())) return;
+    onCreate({ name: name.trim(), target, current, icon, scope, date: date || null });
+    reset();
+  };
+  const chooseIdea = (idea: { label: string; icon: IconName }) => { setName(idea.label === "Outro" ? "" : idea.label); setIcon(idea.icon); };
+  const selectMonths = (value: number | null) => {
+    setDateChoice(value === null ? "none" : String(value));
+    setDate(value === null ? "" : quickDate(value));
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl bg-cream p-5 sm:max-w-[480px]">
+        <DialogHeader className="pr-8 text-left">
+          <DialogTitle className="font-serif text-2xl font-normal text-brand">Novo objetivo</DialogTitle>
+          <DialogDescription>Um plano claro deixa o sonho mais perto.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-foreground">Comece por uma ideia</legend>
+            <div className="flex flex-wrap gap-2">
+              {IDEAS.map((idea) => (
+                <button key={idea.label} type="button" aria-pressed={name === idea.label} onClick={() => chooseIdea(idea)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " + (name === idea.label ? "border-brand bg-income-bg text-brand" : "border-track bg-card text-foreground")}>
+                  {idea.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+            Nome do objetivo
+            <input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Carro novo" className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
+          </label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
+              Valor da meta
+              <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input required inputMode="decimal" value={targetInput} onChange={(event) => setTargetInput(event.target.value)} placeholder="10.000,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
+              {targetInput && !target && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
+            </label>
+            <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
+              Já tenho <span className="font-normal text-muted-foreground">(opcional)</span>
+              <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input inputMode="decimal" value={currentInput} onChange={(event) => setCurrentInput(event.target.value)} placeholder="0,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
+              {current !== null && target && current > target && <span className="text-xs font-normal text-expense-fg">Esse valor não pode superar a meta.</span>}
+              {currentInput && current === null && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
+            </label>
+          </div>
+
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-foreground">Escolha um ícone</legend>
+            <div className="flex flex-wrap gap-2">
+              {ICONS.map(({ name: option, label, Icon }) => (
+                <button key={option} type="button" aria-label={label} aria-pressed={icon === option} onClick={() => setIcon(option)} className={"flex size-11 items-center justify-center rounded-2xl border transition-transform duration-150 active:scale-[0.95] motion-reduce:transition-none motion-reduce:active:scale-100 " + (icon === option ? "border-brand bg-income-bg text-brand" : "border-track bg-card text-muted-foreground")}>
+                  <Icon aria-hidden="true" className="size-5" />
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-foreground">Prazo</legend>
+            <div className="flex flex-wrap gap-2">
+              {MONTHS.map(({ label, value }) => {
+                const key = value === null ? "none" : String(value);
+                return <button key={label} type="button" aria-pressed={dateChoice === key} onClick={() => selectMonths(value)} className={"min-h-9 rounded-full px-3 text-xs font-semibold transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " + (dateChoice === key ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>{label}</button>;
+              })}
+              <label className={"flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold " + (dateChoice === "custom" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>
+                <CalendarDays aria-hidden="true" className="size-3.5" /> Escolher data
+                <input type="date" min={todayISO()} value={date} onChange={(event) => { setDate(event.target.value); setDateChoice("custom"); }} className="sr-only" aria-label="Escolher data do objetivo" />
+              </label>
+            </div>
+            {date && <p className="mt-2 text-xs text-muted-foreground">Prazo: {new Date(date + "T12:00:00").toLocaleDateString("pt-BR")}</p>}
+          </fieldset>
+
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-foreground">Quem contribui?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" aria-pressed={scope === "couple"} disabled={!hasPartner} onClick={() => setScope("couple")} className={"min-h-11 rounded-2xl font-semibold transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 " + (scope === "couple" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>Casal</button>
+              <button type="button" aria-pressed={scope === "individual"} onClick={() => setScope("individual")} className={"min-h-11 rounded-2xl font-semibold transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none " + (scope === "individual" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>Só eu</button>
+            </div>
+            {!hasPartner && <p className="mt-1.5 text-xs text-muted-foreground">Conecte seu parceiro para criar uma meta do casal.</p>}
+          </fieldset>
+
+          <section aria-live="polite" className="rounded-2xl bg-income-bg px-4 py-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-income-fg"><CircleDollarSign aria-hidden="true" className="size-4" /> Plano mensal</div>
+            <p className="mt-1 text-sm text-income-fg">{!target || current === null ? "Informe os valores da meta para ver o cálculo." : current > target ? "O valor já guardado não pode superar a meta." : !date ? "Escolha um prazo para calcular quanto guardar por mês." : !monthly ? "Objetivo já alcançado." : "Guardar " + brl(monthly) + "/mês por " + months + " meses."}</p>
+          </section>
+
+          <Button type="submit" disabled={pending || !name.trim() || !target || current === null || current > target || (!hasPartner && scope === "couple") || !!(date && date <= todayISO())} className="min-h-12 rounded-2xl bg-brand text-base font-bold text-primary-foreground hover:bg-brand">
+            {pending ? "Criando..." : "Criar objetivo"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ContributionForm({ goal, onOpenChange, pending, onContribute }: {
+  goal: GoalRow | null; onOpenChange: (open: boolean) => void; pending: boolean;
+  onContribute: (values: { goal: GoalRow; amount: number; note: string; date: string }) => void;
+}) {
+  const [amountInput, setAmountInput] = useState("");
+  const [note, setNote] = useState("");
+  const [date, setDate] = useState(todayISO());
+  const amount = parseMoney(amountInput);
+  const remaining = goal ? goal.target_cents - goal.current_cents : 0;
+  const reset = () => { setAmountInput(""); setNote(""); setDate(todayISO()); };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!goal || !amount || amount > remaining || !date) return;
+    onContribute({ goal, amount, note: note.trim(), date });
+    reset();
+  };
+  return (
+    <Dialog open={!!goal} onOpenChange={(open) => { if (!open) reset(); onOpenChange(open); }}>
+      <DialogContent className="rounded-3xl bg-cream sm:max-w-[420px]">
+        <DialogHeader className="pr-8 text-left">
+          <DialogTitle className="font-serif text-2xl font-normal text-brand">Guardar para o sonho</DialogTitle>
+          <DialogDescription>{goal ? goal.name + " · faltam " + brl(remaining) : "Registre um novo aporte."}</DialogDescription>
+        </DialogHeader>
+        {goal && <form onSubmit={submit} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+            Valor do aporte
+            <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input required autoFocus inputMode="decimal" value={amountInput} onChange={(event) => setAmountInput(event.target.value)} placeholder="0,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
+            {amount && amount > remaining && <span className="text-xs font-normal text-expense-fg">O aporte máximo é {brl(remaining)}.</span>}
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+            Data
+            <input type="date" required max={todayISO()} value={date} onChange={(event) => setDate(event.target.value)} className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal" />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+            Observação <span className="font-normal text-muted-foreground">(opcional)</span>
+            <input maxLength={160} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ex.: bônus do trabalho" className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
+          </label>
+          <Button type="submit" disabled={pending || !amount || amount > remaining || !date} className="mt-1 min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground hover:bg-brand">
+            {pending ? "Guardando..." : "Confirmar aporte"}
+          </Button>
+        </form>}
+      </DialogContent>
+    </Dialog>
+  );
+}
