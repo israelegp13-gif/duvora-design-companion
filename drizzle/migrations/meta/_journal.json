@@ -43,6 +43,13 @@
       "when": 1796688712346,
       "tag": "0005_transaction_status_notes_installments",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796708557000,
+      "tag": "0006_goals_and_contributions",
+      "breakpoints": true
     }
   ]
 }
