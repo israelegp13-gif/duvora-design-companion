@@ -14,7 +14,7 @@ import { addDays, addMonths, brl, fromISO, periodRange, statusLabel, todayISO, t
 
 export const Route = createFileRoute("/_authenticated/movimentacoes")({
   head: () => ({ meta: [{ title: "Movimentações — Duvora" }, { name: "description", content: "Histórico de receitas e despesas do casal." }, { property: "og:title", content: "Movimentações — Duvora" }, { property: "og:description", content: "Histórico de receitas e despesas do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
-  component: HistoryPage,
+  component: History,
 });
 
 type Kind = "all" | "expense" | "income";
@@ -25,15 +25,7 @@ type HistoryEntry =
   | { kind: "installments"; id: string; sortDate: string; visible: Transaction[]; all: Transaction[]; totalCount: number; totalCents: number; paidCount: number; description: string; type: Transaction["type"] };
 const sel = "min-h-11 rounded-2xl bg-cream px-3 text-sm text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40";
 
-function HistoryPage() {
-  return (
-    <main className="bg-cream">
-      <TransactionHistory />
-    </div>
-  );
-}
-
-export function TransactionHistory({ embedded = false }: { embedded?: boolean }) {
+function History() {
   const { data: couple } = useCouple();
   const { data: cats = [] } = useCategories();
   const { data: txs = [], isLoading } = useTransactions(couple?.coupleId);
@@ -201,13 +193,9 @@ export function TransactionHistory({ embedded = false }: { embedded?: boolean })
   };
 
   return (
-    <div className={embedded ? "w-full pb-5" : "mx-auto w-full max-w-[480px] pb-5"}>
-      {embedded ? (
-        <h2 className="mx-5 mt-6 mb-3 font-serif text-2xl text-brand">Movimentações</h2>
-      ) : (
-        <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
-      )}
-      <section aria-label="Navegação por mês" className={"mx-5 flex min-h-12 items-center justify-between rounded-2xl bg-brand px-2 text-primary-foreground shadow-(--shadow-float) " + (embedded ? "mt-2" : "-mt-5")}>
+    <main className="mx-auto w-full max-w-[480px] pb-5">
+      <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
+      <section aria-label="Navegação por mês" className="mx-5 -mt-5 flex min-h-12 items-center justify-between rounded-2xl bg-brand px-2 text-primary-foreground shadow-(--shadow-float)">
         <button type="button" aria-label="Mês anterior" onClick={() => changeMonth(-1)} className="flex size-10 items-center justify-center rounded-xl transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
           <ChevronLeft aria-hidden="true" className="size-5" />
         </button>
