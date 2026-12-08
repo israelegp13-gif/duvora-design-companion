@@ -1,16 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { Home, Settings, TrendingUp } from "lucide-react";
+import { Home, Settings, Target, TrendingUp } from "lucide-react";
 
 const ITEMS = [
   { to: "/inicio", label: "Início", Icon: Home },
   { to: "/previsao", label: "Previsão", Icon: TrendingUp },
+  { to: "/objetivos", label: "Objetivos", Icon: Target },
   { to: "/configuracoes", label: "Configurações", Icon: Settings },
 ] as const;
 
 export function BottomNav() {
   return (
     <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-track bg-card pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid max-w-[480px] grid-cols-3">
+      <ul className="mx-auto grid max-w-[480px] grid-cols-4">
         {ITEMS.map(({ to, label, Icon }) => (
           <li key={to}>
             <Link
