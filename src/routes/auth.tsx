@@ -12,7 +12,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Entrar — Duvora" },
-      { name: "description", content: "Entre no Duvora e organize as finanças do casal." }, { property: "og:title", content: "Entrar — Duvora" }, { property: "og:description", content: "Entre no Duvora e organize as finanças do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+      { name: "description", content: "Duas vidas. Um caminho em comum. Organize as finanças do casal com mais clareza." }, { property: "og:title", content: "Entrar — Duvora" }, { property: "og:description", content: "Duas vidas. Um caminho em comum. Organize as finanças do casal com mais clareza." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AuthPage,
@@ -112,6 +112,7 @@ function AuthPage() {
           <Logo size={72} className="text-cream animate-pop" />
           <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft animate-rise">FINANÇAS A DOIS</span>
           <h1 className="font-serif text-[52px] leading-none text-cream animate-rise [animation-delay:150ms]">Duvora</h1>
+          <p className="font-semibold text-cream">Duas vidas. Um caminho em comum.</p>
           <p className="max-w-[300px] text-brand-soft">Organizem receitas e despesas juntos e vejam quanto vai sobrar nos próximos dias.</p>
         </header>
         <section className="mx-5 -mt-10 flex flex-col gap-4 rounded-3xl bg-card px-5 py-6 shadow-(--shadow-float) animate-rise [animation-delay:300ms]">
@@ -126,7 +127,7 @@ function AuthPage() {
             {busy ? "Abrindo o Google..." : "Continuar com Google"}
           </button>
           {err && <p role="alert" className="text-center text-sm font-semibold text-expense-fg">{err}</p>}
-          <p className="text-center text-xs text-muted-foreground">Cada casal tem um espaço privado. Só vocês dois veem seus dados.</p>
+          <p className="text-center text-xs text-muted-foreground">Ao se conectar, vocês compartilham o mesmo ambiente financeiro.</p>
         </section>
       </div>
     </main>
