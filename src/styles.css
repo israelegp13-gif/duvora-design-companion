@@ -306,171 +306,128 @@
   }
 }
 
-.invite-scene {
-  --invite-gold: oklch(0.76 0.15 72);
-  --invite-gold-light: oklch(0.86 0.11 82);
-  --invite-gold-deep: oklch(0.62 0.14 58);
-  position: relative;
-  isolation: isolate;
-  display: grid;
+
+.duvora-invite-button {
+  --invite-paper: oklch(0.97 0.018 88);
+  --invite-ink: oklch(0.28 0.035 165);
+  display: block;
   width: 100%;
   max-width: 360px;
-  height: 220px;
-  place-items: end center;
   overflow: hidden;
-  border-radius: 1.5rem;
-  background:
-    radial-gradient(ellipse at 50% 86%, color-mix(in oklch, var(--brand-soft) 24%, transparent), transparent 55%),
-    var(--brand);
-}
-.invite-scene__eyebrow {
-  position: absolute;
-  top: 18px;
-  left: 0;
-  width: 100%;
-  color: var(--brand-soft);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-align: center;
-}
-.invite-scene__spark {
-  position: absolute;
-  color: var(--invite-gold-light);
-  opacity: 0;
-  animation: invite-sparkle 1.6s 0.65s ease-out both;
-}
-.invite-scene__spark--one {
-  top: 58px;
-  left: calc(50% - 104px);
-  font-size: 21px;
-}
-.invite-scene__spark--two {
-  top: 77px;
-  right: calc(50% - 106px);
-  font-size: 17px;
-  animation-delay: 0.9s;
-}
-.invite-envelope {
-  position: relative;
-  width: 196px;
-  height: 132px;
-  margin-bottom: 22px;
-  filter: drop-shadow(0 13px 12px color-mix(in oklch, oklch(0 0 0) 22%, transparent));
-  perspective: 700px;
-  animation: invite-arrive 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.invite-envelope__back {
-  position: absolute;
-  inset: 0;
-  border-radius: 9px 9px 5px 5px;
-  background: linear-gradient(145deg, var(--invite-gold-deep), var(--invite-gold));
-}
-.invite-envelope__letter {
-  position: absolute;
-  z-index: 1;
-  right: 12%;
-  bottom: 26px;
-  left: 12%;
-  display: flex;
-  height: 96px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border-radius: 5px 5px 2px 2px;
-  background: var(--card);
-  box-shadow: 0 3px 9px color-mix(in oklch, oklch(0 0 0) 12%, transparent);
-  color: var(--brand);
-  animation: invite-letter-rise 0.85s 0.48s cubic-bezier(0.18, 0.82, 0.25, 1) both;
-}
-.invite-envelope__title {
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-}
-.invite-envelope__from {
-  max-width: 92%;
-  overflow: hidden;
-  color: var(--muted-foreground);
-  font-size: 10px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.invite-envelope__fold {
-  position: absolute;
-  inset: 0;
-}
-.invite-envelope__fold--left {
-  z-index: 3;
-  background: color-mix(in oklch, var(--invite-gold) 88%, oklch(1 0 0));
-  clip-path: polygon(0 0, 51% 51%, 0 100%);
-}
-.invite-envelope__fold--right {
-  z-index: 3;
-  background: color-mix(in oklch, var(--invite-gold) 84%, oklch(0 0 0));
-  clip-path: polygon(100% 0, 49% 51%, 100% 100%);
-}
-.invite-envelope__fold--bottom {
-  z-index: 4;
-  background: linear-gradient(155deg, var(--invite-gold-light), var(--invite-gold));
-  clip-path: polygon(0 100%, 50% 47%, 100% 100%);
-}
-.invite-envelope__flap {
-  position: absolute;
-  z-index: 5;
-  inset: 0 0 auto;
-  height: 67%;
-  background: linear-gradient(160deg, var(--invite-gold), var(--invite-gold-deep));
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  transform: rotateX(0);
-  transform-origin: 50% 0;
-  animation: invite-flap-open 0.72s 0.55s cubic-bezier(0.3, 0.7, 0.2, 1) both;
-}
-.invite-envelope__seal {
-  position: absolute;
-  z-index: 6;
-  bottom: 39px;
-  left: 50%;
-  display: grid;
-  width: 27px;
-  height: 27px;
-  place-items: center;
-  transform: translateX(-50%);
-  border: 1px solid color-mix(in oklch, oklch(1 0 0) 38%, transparent);
-  border-radius: 999px;
+  padding: 0;
+  border: 0;
+  border-radius: 1.25rem;
   background: var(--brand);
-  color: var(--brand-soft);
-  box-shadow: 0 2px 7px color-mix(in oklch, oklch(0 0 0) 18%, transparent);
-  animation: invite-seal 0.42s 0.82s cubic-bezier(0.2, 0.8, 0.2, 1.3) both;
+  box-shadow: 0 14px 32px color-mix(in oklch, var(--brand) 22%, transparent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-@keyframes invite-arrive {
-  from { opacity: 0; transform: translateY(14px) scale(0.94); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+.dark .duvora-invite-button {
+  --invite-paper: oklch(0.93 0.018 88);
+  --invite-ink: oklch(0.28 0.035 165);
 }
-@keyframes invite-letter-rise {
-  from { transform: translateY(30px) rotate(-2deg); }
-  to { transform: translateY(-6px) rotate(0); }
+.duvora-invite-button:focus-visible {
+  outline: 3px solid var(--brand-mint);
+  outline-offset: 4px;
 }
-@keyframes invite-flap-open {
-  0% { transform: rotateX(0); }
-  100% { transform: rotateX(165deg); }
+.duvora-invite-art {
+  display: block;
+  width: 100%;
+  height: auto;
 }
-@keyframes invite-seal {
-  from { opacity: 0; scale: 0.7; }
-  to { opacity: 1; scale: 1; }
+.duvora-invite-art .invite-envelope-back {
+  opacity: 0;
+  transition: opacity 0.5s ease 0.5s;
 }
-@keyframes invite-sparkle {
-  0% { opacity: 0; scale: 0.65; }
-  35% { opacity: 0.9; scale: 1; }
-  100% { opacity: 0; scale: 1.3; }
+.duvora-invite-art .invite-letter {
+  transform: translateY(190px);
+  transition: transform 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s;
 }
-@media (max-width: 380px) {
-  .invite-scene { height: 204px; }
+.duvora-invite-art .invite-flap,
+.duvora-invite-art .invite-seal {
+  transform-box: fill-box;
 }
-
-
+.duvora-invite-art .invite-flap {
+  transform-origin: top center;
+  transition: transform 0.7s ease 0.1s, opacity 0.2s ease 0.75s;
+}
+.duvora-invite-art .invite-seal {
+  transform-origin: center;
+  transition: transform 0.4s ease, opacity 0.4s ease;
+}
+.duvora-invite-art .invite-closed-label {
+  transition: opacity 0.4s ease;
+}
+.duvora-invite-art .invite-reveal {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.duvora-invite-art .invite-hint {
+  animation: invite-hint-pulse 1.8s ease-in-out infinite;
+}
+.duvora-invite-art .invite-twinkle {
+  animation: invite-star-twinkle 2.6s ease-in-out infinite;
+}
+.duvora-invite-art .invite-burst circle {
+  opacity: 0;
+}
+.duvora-invite-art.open .invite-envelope-back {
+  opacity: 1;
+}
+.duvora-invite-art.open .invite-letter {
+  transform: translateY(0);
+}
+.duvora-invite-art.open .invite-flap {
+  transform: scaleY(0);
+  opacity: 0;
+}
+.duvora-invite-art.open .invite-seal {
+  transform: scale(1.8);
+  opacity: 0;
+}
+.duvora-invite-art.open .invite-closed-label {
+  opacity: 0;
+}
+.duvora-invite-art.open .invite-reveal {
+  opacity: 1;
+}
+.duvora-invite-art.open .invite-reveal--main {
+  transition-delay: 1.8s;
+}
+.duvora-invite-art.open .invite-reveal--tagline {
+  transition-delay: 2.2s;
+}
+.duvora-invite-art.open .invite-burst circle {
+  animation: invite-burst 1s ease-out 0.35s both;
+}
+@keyframes invite-star-twinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+@keyframes invite-hint-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+@keyframes invite-burst {
+  0% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duvora-invite-art .invite-letter,
+  .duvora-invite-art .invite-flap,
+  .duvora-invite-art .invite-seal,
+  .duvora-invite-art .invite-envelope-back,
+  .duvora-invite-art .invite-closed-label,
+  .duvora-invite-art .invite-reveal {
+    transition-duration: 0.01ms;
+    transition-delay: 0s !important;
+  }
+  .duvora-invite-art .invite-hint,
+  .duvora-invite-art .invite-twinkle,
+  .duvora-invite-art.open .invite-burst circle {
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
