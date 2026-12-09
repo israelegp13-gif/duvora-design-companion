@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
@@ -23,7 +24,7 @@ type StatusFilter = "all" | "pending" | "paid";
 type HistoryEntry =
   | { kind: "single"; id: string; sortDate: string; tx: Transaction }
   | { kind: "installments"; id: string; sortDate: string; visible: Transaction[]; all: Transaction[]; totalCount: number; totalCents: number; paidCount: number; description: string; type: Transaction["type"] };
-const sel = "min-h-11 rounded-2xl bg-cream px-3 text-sm text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40";
+const sel = "min-h-11 w-full min-w-0 rounded-2xl bg-cream px-2.5 text-xs text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 sm:px-3 sm:text-sm";
 
 function History() {
   const { data: couple } = useCouple();
@@ -144,19 +145,19 @@ function History() {
   const transactionCard = (t: Transaction) => {
     const c = catOf(t.category_id);
     return (
-      <button type="button" onClick={() => setDetail(t)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[18px] bg-card px-3 py-2.5 text-left transition-transform active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
+      <button type="button" onClick={() => setDetail(t)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-[18px] bg-card px-2.5 py-2.5 text-left transition-transform active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 sm:gap-3 sm:px-3">
         <CategoryIcon color={c?.color ?? "#7A7468"} path={c?.icon ?? ""} />
         <span className="min-w-0">
-          <span className="block truncate text-base font-semibold text-foreground">{t.description || c?.name}</span>
-          <span className="block truncate text-[13px] text-muted-foreground">
+          <span title={t.description || c?.name} className="block truncate text-sm font-semibold text-foreground sm:text-base">{t.description || c?.name}</span>
+          <span className="block truncate text-[11px] text-muted-foreground sm:text-[13px]">
             {dateLabel(t.transaction_date)} · {c?.name} · {nameOf(t.user_id)}
             {t.is_recurring ? " · ↻ Fixo" : ""}
             {t.installment_total ? " · Parcela " + t.installment_number + "/" + t.installment_total : ""}
             {t.transaction_date > today ? " · programada" : ""}
           </span>
-          <span className={"mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold " + (t.paid ? "bg-income-bg text-income-fg" : "bg-cream text-muted-foreground")}>{statusLabel(t.type, t.paid)}</span>
+          <span className={"mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold sm:text-[11px] " + (t.paid ? "bg-income-bg text-income-fg" : "bg-cream text-muted-foreground")}>{statusLabel(t.type, t.paid)}</span>
         </span>
-        <span className={"rounded-[10px] px-2.5 py-1.5 text-[15px] font-bold " + (t.type === "expense" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg")}>
+        <span className={"whitespace-nowrap rounded-[10px] px-2 py-1.5 text-[13px] font-bold tabular-nums sm:px-2.5 sm:text-[15px] " + (t.type === "expense" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg")}>
           {t.type === "expense" ? "−" : "+"}{brl(t.amount_cents)}
         </span>
       </button>
@@ -193,13 +194,13 @@ function History() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[480px] pb-5">
+    <main className="mx-auto w-full max-w-[480px] pb-24">
       <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
       <section aria-label="Navegação por mês" className="mx-5 -mt-5 flex min-h-12 items-center justify-between rounded-2xl bg-brand px-2 text-primary-foreground shadow-(--shadow-float)">
         <button type="button" aria-label="Mês anterior" onClick={() => changeMonth(-1)} className="flex size-10 items-center justify-center rounded-xl transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
           <ChevronLeft aria-hidden="true" className="size-5" />
         </button>
-        <p aria-live="polite" className="font-semibold capitalize">{selectedMonthLabel}</p>
+        <p aria-live="polite" className="min-w-0 truncate px-1 text-sm font-semibold capitalize sm:text-base">{selectedMonthLabel}</p>
         <div className="flex items-center">
           <button type="button" aria-label="Próximo mês" onClick={() => changeMonth(1)} className="flex size-10 items-center justify-center rounded-xl transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
             <ChevronRight aria-hidden="true" className="size-5" />
@@ -219,7 +220,7 @@ function History() {
         </div>
         <label className="relative block">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input aria-label="Buscar movimentações" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por descrição ou observação" className="min-h-11 w-full rounded-2xl bg-cream pl-10 pr-3 text-sm text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-brand/40" />
+          <input aria-label="Buscar movimentações" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar movimentação" className="min-h-11 w-full min-w-0 rounded-2xl bg-cream pl-10 pr-3 text-sm text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-brand/40" />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <select aria-label="Período" value={per} onChange={(e) => setPer(e.target.value as Per)} className={sel}>
@@ -249,9 +250,16 @@ function History() {
         </div>
       </section>
       <section aria-label="Resumo do mês" className="mx-5 mt-2 flex items-center justify-between rounded-2xl bg-card px-4 py-3 shadow-(--shadow-soft)">
-        <span className="text-sm font-semibold text-foreground">Saldo acumulado</span>
-        <span className={"text-base font-bold tabular-nums " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
+        <span className="min-w-0 text-xs font-semibold text-foreground sm:text-sm">Saldo acumulado</span>
+        <span className={"shrink-0 text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
       </section>
+
+      {!isLoading && months.length > 0 && (
+        <div className="mx-5 mt-3 flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground" aria-live="polite">
+          <span>{entries.length} {entries.length === 1 ? "item encontrado" : "itens encontrados"}</span>
+          {hasFilters && <button type="button" onClick={clearFilters} className="min-h-9 shrink-0 rounded-lg px-2 font-semibold text-brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">Limpar filtros</button>}
+        </div>
+      )}
 
       <div className="touch-pan-y" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onClickCapture={(event) => {
         if (!ignoreSwipeClick.current) return;
@@ -309,21 +317,21 @@ function History() {
       </div>
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="rounded-3xl bg-cream sm:max-w-[420px]">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl bg-cream p-4 sm:max-w-[420px] sm:p-6">
           {detail && (
             <>
               <DialogHeader>
                 <DialogTitle className="font-serif text-2xl font-normal text-brand">{detail.description || catOf(detail.category_id)?.name}</DialogTitle>
                 <DialogDescription>{detail.type === "expense" ? "Despesa" : "Receita"}</DialogDescription>
               </DialogHeader>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-2xl bg-card p-4 text-[15px]">
-                <dt className="text-muted-foreground">Valor</dt><dd className="font-bold text-foreground">{brl(detail.amount_cents)}</dd>
-                <dt className="text-muted-foreground">Categoria</dt><dd className="text-foreground">{catOf(detail.category_id)?.name}</dd>
-                <dt className="text-muted-foreground">Data</dt><dd className="text-foreground">{fromISO(detail.transaction_date).toLocaleDateString("pt-BR")}</dd>
-                <dt className="text-muted-foreground">Repetição</dt><dd className="text-foreground">{detail.installment_total ? "Parcela " + detail.installment_number + "/" + detail.installment_total : detail.recurrence_type === "weekly" ? "Fixo · toda semana" : detail.recurrence_type === "monthly" ? "Fixo · todo mês" : "Não repete"}</dd>
-                <dt className="text-muted-foreground">Status</dt><dd className="font-semibold text-foreground">{statusLabel(detail.type, detail.paid)}</dd>
-                {detail.notes && (<><dt className="text-muted-foreground">Observações</dt><dd className="whitespace-pre-wrap break-words text-foreground">{detail.notes}</dd></>)}
-                <dt className="text-muted-foreground">Lançado por</dt><dd className="text-foreground">{nameOf(detail.user_id)}</dd>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-2xl bg-card p-3 text-sm sm:gap-x-4 sm:p-4 sm:text-[15px]">
+                <dt className="text-muted-foreground">Valor</dt><dd className="min-w-0 break-words font-bold text-foreground">{brl(detail.amount_cents)}</dd>
+                <dt className="text-muted-foreground">Categoria</dt><dd className="min-w-0 break-words text-foreground">{catOf(detail.category_id)?.name}</dd>
+                <dt className="text-muted-foreground">Data</dt><dd className="min-w-0 break-words text-foreground">{fromISO(detail.transaction_date).toLocaleDateString("pt-BR")}</dd>
+                <dt className="text-muted-foreground">Repetição</dt><dd className="min-w-0 break-words text-foreground">{detail.installment_total ? "Parcela " + detail.installment_number + "/" + detail.installment_total : detail.recurrence_type === "weekly" ? "Fixo · toda semana" : detail.recurrence_type === "monthly" ? "Fixo · todo mês" : "Não repete"}</dd>
+                <dt className="text-muted-foreground">Status</dt><dd className="min-w-0 break-words font-semibold text-foreground">{statusLabel(detail.type, detail.paid)}</dd>
+                {detail.notes && (<><dt className="text-muted-foreground">Observações</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{detail.notes}</dd></>)}
+                <dt className="text-muted-foreground">Lançado por</dt><dd className="min-w-0 break-words text-foreground">{nameOf(detail.user_id)}</dd>
               </dl>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border-2 border-expense-fg font-bold text-expense-fg">Excluir</button>
@@ -334,7 +342,27 @@ function History() {
         </DialogContent>
       </Dialog>
 
-      <TransactionDialog open={editOpen} onOpenChange={setEditOpen} editing={editing} />
+      {createPortal(
+        <div
+          className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
+          style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
+        >
+          <button
+            type="button"
+            aria-label="Novo lançamento"
+            aria-haspopup="dialog"
+            aria-expanded={editOpen && !editing}
+            title="Novo lançamento"
+            onClick={() => { setEditing(null); setEditOpen(true); }}
+            className="pointer-events-auto ml-auto flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-mint text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:scale-[1.02] active:scale-[0.96] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+          >
+            <Plus aria-hidden="true" className="size-6" strokeWidth={2.5} />
+          </button>
+        </div>,
+        document.body,
+      )}
+
+      <TransactionDialog open={editOpen} onOpenChange={setEditOpen} initialType={kind === "income" ? "income" : "expense"} editing={editing} />
 
       <AlertDialog open={!!del} onOpenChange={(o) => !o && setDel(null)}>
         <AlertDialogContent className="rounded-3xl">
