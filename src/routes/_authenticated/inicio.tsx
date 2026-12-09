@@ -200,7 +200,7 @@ function Index() {
           </div>
 
           <div className="flex h-9 shrink-0 items-center justify-center">
-            {monthOffset !== 0 && (
+            {monthOffset !== 0 ? (
               <button
                 type="button"
                 onClick={() => goToMonth(0)}
@@ -212,6 +212,8 @@ function Index() {
                 </svg>
                 Voltar ao mês atual
               </button>
+            ) : (
+              <span className="text-[10px] font-semibold uppercase tracking-[1.7px] text-muted-foreground/75">Destaque do período</span>
             )}
           </div>
 
@@ -220,7 +222,28 @@ function Index() {
               <p className="w-full rounded-xl bg-income-bg px-3 py-2 text-center text-xs leading-relaxed text-income-fg">
                 Previsão baseada em lançamentos programados e recorrentes.
               </p>
-            ) : <span aria-hidden="true" className="invisible">Previsão mensal</span>}
+            ) : (
+              (() => {
+                const highlight = rows.reduce<(typeof rows)[number] | null>(
+                  (best, row) => !best || row.cents > best.cents ? row : best,
+                  null,
+                );
+                return highlight ? (
+                  <div className="flex w-full items-center gap-2.5 rounded-xl border border-border/70 bg-secondary/35 px-3 py-2">
+                    <span className="size-2.5 shrink-0 rounded-full ring-4 ring-white/70" style={{ backgroundColor: highlight.color }} aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
+                      {highlight.name}
+                      <span className="ml-1.5 text-[10px]">· {total > 0 ? Math.round((highlight.cents / total) * 100) : 0}%</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">{brl(highlight.cents)}</span>
+                  </div>
+                ) : (
+                  <p className="w-full rounded-xl bg-secondary/60 px-3 py-2 text-center text-xs text-muted-foreground">
+                    Seu resumo do mês aparece aqui.
+                  </p>
+                );
+              })()
+            )}
           </div>
 
           <div className="flex flex-col items-center pt-1">
