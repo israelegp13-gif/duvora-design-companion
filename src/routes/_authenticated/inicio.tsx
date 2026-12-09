@@ -103,6 +103,11 @@ function Index() {
   }
 
   function handleTouchStart(event: TouchEvent<HTMLElement>) {
+    const target = event.target;
+    if (target instanceof Element && target.closest("[data-category-carousel]")) {
+      touchStartX.current = null;
+      return;
+    }
     touchStartX.current = event.changedTouches[0]?.clientX ?? null;
   }
 
@@ -157,7 +162,7 @@ function Index() {
         </header>
 
         <section
-          className="relative mx-5 -mt-10 flex flex-col gap-3 rounded-3xl bg-card px-4 pt-4 pb-4 shadow-(--shadow-float) touch-pan-y"
+          className="relative mx-5 -mt-10 flex h-[488px] flex-col gap-3 overflow-hidden rounded-3xl bg-card px-4 pt-4 pb-4 shadow-(--shadow-float) touch-pan-y"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           onTouchCancel={() => { touchStartX.current = null; }}
@@ -194,24 +199,32 @@ function Index() {
             </button>
           </div>
 
-          {monthOffset !== 0 && (
-            <button
-              type="button"
-              onClick={() => goToMonth(0)}
-              className="min-h-9 self-center rounded-full px-3 text-xs font-semibold text-brand transition-colors duration-150 hover:bg-brand/10 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
-            >
-              Voltar ao mês atual
-            </button>
-          )}
+          <div className="flex h-9 shrink-0 items-center justify-center">
+            {monthOffset !== 0 && (
+              <button
+                type="button"
+                onClick={() => goToMonth(0)}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-brand/10 bg-brand/[0.06] px-3 text-xs font-semibold text-brand shadow-sm transition-[background-color,transform] duration-150 hover:bg-brand/10 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+              >
+                <svg viewBox="0 0 20 20" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 10a6 6 0 1 0 1.76-4.24L4 7.5" />
+                  <path d="M4 3.8v3.7h3.7" />
+                </svg>
+                Voltar ao mês atual
+              </button>
+            )}
+          </div>
 
-          {isForecast && (
-            <p className="rounded-xl bg-income-bg px-3 py-2 text-center text-xs leading-relaxed text-income-fg">
-              Previsão baseada apenas em lançamentos programados e recorrentes.
-            </p>
-          )}
+          <div className="flex h-10 shrink-0 items-center">
+            {isForecast ? (
+              <p className="w-full rounded-xl bg-income-bg px-3 py-2 text-center text-xs leading-relaxed text-income-fg">
+                Previsão baseada em lançamentos programados e recorrentes.
+              </p>
+            ) : <span aria-hidden="true" className="invisible">Previsão mensal</span>}
+          </div>
 
           <div className="flex flex-col items-center pt-1">
-            <div className="relative mx-auto aspect-square w-full max-w-[196px]">
+            <div className="relative mx-auto aspect-square h-[196px] w-[196px] shrink-0">
               <svg
                 className="size-full"
                 viewBox="0 0 160 160"
@@ -245,39 +258,45 @@ function Index() {
             </div>
           </div>
 
-          {isLoading ? (
-            <p className="py-3 text-center text-sm text-muted-foreground" role="status">Carregando dados do mês…</p>
-          ) : isError ? (
-            <p className="rounded-xl bg-expense-bg px-3 py-3 text-center text-sm text-expense-fg" role="alert">
-              Não foi possível carregar os dados. Tente novamente em instantes.
-            </p>
-          ) : rows.length === 0 ? (
-            <p className="rounded-xl bg-secondary/60 px-3 py-3 text-center text-sm text-muted-foreground">{emptyMessage}</p>
-          ) : (
-            <ul className="flex flex-col gap-1" aria-label="Categorias e valores">
-              {rows.map((row) => {
-                const percent = total > 0 ? Math.round((row.cents / total) * 100) : 0;
-                const selected = selectedCategoryId === row.category_id;
-                return (
-                  <li key={row.category_id}>
-                    <button
-                      type="button"
-                      aria-label={row.name + ", " + brl(row.cents) + ", " + percent + "% do total"}
-                      aria-pressed={selected}
-                      onClick={() => setSelectedCategoryId(selected ? null : row.category_id)}
-                      className={"grid min-h-12 w-full grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl px-2 text-left transition-colors duration-150 hover:bg-secondary/70 active:bg-secondary motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 " +
-                        (selected ? "bg-secondary" : "")}
-                    >
-                      <span aria-hidden="true" className="size-2.5 rounded-[3px]" style={{ backgroundColor: row.color }} />
-                      <span className="min-w-0 truncate text-sm font-medium text-foreground">{row.name}</span>
-                      <span className="text-xs tabular-nums text-muted-foreground">{percent}%</span>
-                      <span className="text-right text-sm font-semibold tabular-nums text-foreground">{brl(row.cents)}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <div className="h-[72px] shrink-0 overflow-hidden" aria-live="polite">
+            {isLoading ? (
+              <p className="flex h-full items-center justify-center text-center text-xs text-muted-foreground" role="status">Carregando categorias…</p>
+            ) : isError ? (
+              <p className="flex h-full items-center justify-center rounded-xl bg-expense-bg px-3 text-center text-xs text-expense-fg" role="alert">
+                Não foi possível carregar os dados. Tente novamente em instantes.
+              </p>
+            ) : rows.length === 0 ? (
+              <p className="flex h-full items-center justify-center rounded-xl bg-secondary/60 px-3 text-center text-xs text-muted-foreground">{emptyMessage}</p>
+            ) : (
+              <ul data-category-carousel className="flex h-full snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Categorias e valores">
+                {rows.map((row) => {
+                  const percent = total > 0 ? Math.round((row.cents / total) * 100) : 0;
+                  const selected = selectedCategoryId === row.category_id;
+                  return (
+                    <li key={row.category_id} className="h-full w-[154px] shrink-0 snap-start">
+                      <button
+                        type="button"
+                        aria-label={row.name + ", " + brl(row.cents) + ", " + percent + "% do total"}
+                        aria-pressed={selected}
+                        onClick={() => setSelectedCategoryId(selected ? null : row.category_id)}
+                        className={"group flex h-full w-full items-center gap-2 rounded-2xl border px-3 text-left transition-[background-color,border-color,transform] duration-200 hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 " +
+                          (selected ? "border-brand/20 bg-brand/10 shadow-sm" : "border-border/70 bg-secondary/35 hover:bg-secondary/70")}
+                      >
+                        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full ring-4 ring-white/70" style={{ backgroundColor: row.color }} />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="truncate text-xs font-semibold text-foreground">{row.name}</span>
+                          <span className="mt-1 truncate text-[11px] tabular-nums text-muted-foreground">{brl(row.cents)} · {percent}%</span>
+                        </span>
+                        <span aria-hidden="true" className={"size-4 shrink-0 rounded-full border transition-colors " + (selected ? "border-brand bg-brand" : "border-muted-foreground/30 bg-transparent")}>
+                          {selected && <svg viewBox="0 0 16 16" className="size-full p-0.5 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 8 3 3 7-7" /></svg>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </section>
 
         <SharedGoalsCarousel />
