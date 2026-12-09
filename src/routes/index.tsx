@@ -1,16 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
   Bell,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Heart,
-  Menu,
   PiggyBank,
   ReceiptText,
   ShieldCheck,
@@ -37,8 +34,6 @@ export const Route = createFileRoute("/")({
 });
 
 type DemoType = "expense" | "income";
-type DemoCategory = { name: string; cents: number; color: string };
-
 const demoMonths = [
   {
     expense: [
@@ -139,12 +134,12 @@ function ProductPreview() {
               <Logo size={30} className="text-cream" />
               <div>
                 <p className="text-[10px] font-semibold tracking-[0.17em] text-brand-soft">FINANÇAS A DOIS</p>
-                <p className="mt-0.5 text-sm font-semibold">Nosso mês</p>
+                <p className="mt-0.5 text-sm font-semibold">Nosso mês</p><p className="mt-0.5 text-[9px] leading-none text-brand-soft">Prévia ilustrativa · valores fictícios</p>
               </div>
             </div>
-            <button aria-label="Notificações de demonstração" className="flex size-9 items-center justify-center rounded-full bg-white/10 text-cream" type="button">
+            <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-white/10 text-cream">
               <Bell size={17} />
-            </button>
+            </span>
           </div>
           <div className="p-5">
             <div className="flex items-center justify-between">
@@ -177,7 +172,7 @@ function ProductPreview() {
                   ["Lazer", 41800, "#7b9e8d"],
                 ].map(([name, cents, color]) => (
                   <div key={String(name)} className="flex items-center justify-between gap-2 text-xs">
-                    <span className="flex min-w-0 items-center gap-2 text-muted-foreground"><i className="size-2 shrink-0 rounded-full" style={{ backgroundColor: String(color) }} /> <span className="truncate">{String(name)}</span></span>
+                    <span className="flex min-w-0 items-center gap-2 text-muted-foreground"><i aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: String(color) }} /> <span className="truncate">{String(name)}</span></span>
                     <span className="shrink-0 font-semibold tabular-nums text-foreground">{money(Number(cents))}</span>
                   </div>
                 ))}
@@ -290,7 +285,7 @@ function InteractiveDemo() {
             return (
               <li key={category.name}>
                 <button type="button" aria-pressed={active} onClick={() => setSelected(active ? null : category.name)} className={"flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left transition-colors hover:bg-[#f4f2eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand " + (active ? "bg-[#f4f2eb]" : "bg-transparent")}>
-                  <span className="flex min-w-0 items-center gap-3"><i className="size-3 shrink-0 rounded-full" style={{ backgroundColor: category.color }} /><span className="truncate text-sm font-medium text-foreground">{category.name}</span></span>
+                  <span className="flex min-w-0 items-center gap-3"><i aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ backgroundColor: category.color }} /><span className="truncate text-sm font-medium text-foreground">{category.name}</span></span>
                   <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{money(category.cents)}</span>
                 </button>
               </li>
