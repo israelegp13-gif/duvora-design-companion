@@ -325,27 +325,79 @@ function History() {
       </div>
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl bg-cream p-4 sm:max-w-[420px] sm:p-6">
+        <DialogContent className="max-h-[92dvh] overflow-hidden rounded-[28px] border-0 bg-brand/10 p-3 pt-10 shadow-(--shadow-float) sm:max-w-[430px] sm:p-4 sm:pt-10">
           {detail && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="font-serif text-2xl font-normal text-brand">{detail.description || catOf(detail.category_id)?.name}</DialogTitle>
-                <DialogDescription>{detail.type === "expense" ? "Despesa" : "Receita"}</DialogDescription>
-              </DialogHeader>
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-2xl bg-card p-3 text-sm sm:gap-x-4 sm:p-4 sm:text-[15px]">
-                <dt className="text-muted-foreground">Valor</dt><dd className="min-w-0 break-words font-bold text-foreground">{brl(detail.amount_cents)}</dd>
-                <dt className="text-muted-foreground">Categoria</dt><dd className="min-w-0 break-words text-foreground">{catOf(detail.category_id)?.name}</dd>
-                <dt className="text-muted-foreground">Data</dt><dd className="min-w-0 break-words text-foreground">{fromISO(detail.transaction_date).toLocaleDateString("pt-BR")}</dd>
-                <dt className="text-muted-foreground">Repetição</dt><dd className="min-w-0 break-words text-foreground">{detail.installment_total ? "Parcela " + detail.installment_number + "/" + detail.installment_total : detail.recurrence_type === "weekly" ? "Fixo · toda semana" : detail.recurrence_type === "monthly" ? "Fixo · todo mês" : "Não repete"}</dd>
-                <dt className="text-muted-foreground">Status</dt><dd className="min-w-0 break-words font-semibold text-foreground">{statusLabel(detail.type, detail.paid)}</dd>
-                {detail.notes && (<><dt className="text-muted-foreground">Observações</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">{detail.notes}</dd></>)}
-                <dt className="text-muted-foreground">Lançado por</dt><dd className="min-w-0 break-words text-foreground">{nameOf(detail.user_id)}</dd>
-              </dl>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border-2 border-expense-fg font-bold text-expense-fg">Excluir</button>
-                <button type="button" onClick={() => { setEditing(detail); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground">Editar</button>
+            <div className="max-h-[calc(92dvh-56px)] overflow-y-auto">
+              <div className="overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)">
+                <svg aria-hidden="true" viewBox="0 0 240 12" preserveAspectRatio="none" className="block h-3 w-full text-card">
+                  <path d="M0 12 L12 0 L24 12 L36 0 L48 12 L60 0 L72 12 L84 0 L96 12 L108 0 L120 12 L132 0 L144 12 L156 0 L168 12 L180 0 L192 12 L204 0 L216 12 L228 0 L240 12 L240 12 H0 Z" fill="currentColor" />
+                </svg>
+                <div className="px-5 pb-4 pt-3">
+                  <DialogHeader className="items-center space-y-1 text-center">
+                    <span className="text-[10px] font-bold tracking-[3px] text-brand">DUVORA</span>
+                    <DialogTitle className="font-serif text-[25px] font-normal tracking-[3px] text-foreground">COMPROVANTE</DialogTitle>
+                    <DialogDescription className="text-xs font-medium uppercase tracking-[1.5px]">
+                      {detail.type === "expense" ? "Despesa registrada" : "Receita registrada"}
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  <div className="mt-4 flex flex-col items-center text-center">
+                    <CategoryIcon color={catOf(detail.category_id)?.color ?? "#7A7468"} path={catOf(detail.category_id)?.icon ?? ""} />
+                    <p className="mt-2 max-w-full break-words font-serif text-xl text-foreground">
+                      {detail.description || catOf(detail.category_id)?.name || "Lançamento"}
+                    </p>
+                    <span className={"mt-2 rounded-full px-3 py-1 text-xs font-bold " + (detail.paid ? "bg-income-bg text-income-fg" : "bg-cream text-muted-foreground")}>
+                      {statusLabel(detail.type, detail.paid)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mx-5 border-t-2 border-dashed border-track" />
+
+                <dl className="flex flex-col gap-3 px-5 py-4 text-sm">
+                  {[
+                    ["Data", fromISO(detail.transaction_date).toLocaleDateString("pt-BR")],
+                    ["Categoria", catOf(detail.category_id)?.name ?? "Outros"],
+                    ["Tipo", detail.installment_total ? "Parcela " + detail.installment_number + "/" + detail.installment_total : detail.recurrence_type === "weekly" ? "Fixo · toda semana" : detail.recurrence_type === "monthly" ? "Fixo · todo mês" : "Único"],
+                    ["Lançado por", nameOf(detail.user_id)],
+                  ].map(([label, value]) => (
+                    <div key={label} className="grid grid-cols-[minmax(74px,0.7fr)_minmax(0,1fr)] gap-3">
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="min-w-0 break-words text-right font-medium text-foreground">{value}</dd>
+                    </div>
+                  ))}
+                  {detail.notes && (
+                    <div className="border-t border-dashed border-track pt-3">
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Observações</dt>
+                      <dd className="mt-1 min-w-0 whitespace-pre-wrap break-words text-foreground">{detail.notes}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                <div className="mx-5 border-t-2 border-dashed border-track" />
+                <div className="flex items-end justify-between gap-3 px-5 py-4">
+                  <div>
+                    <p className="text-[10px] font-bold tracking-[2px] text-muted-foreground">TOTAL</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Valor do lançamento</p>
+                  </div>
+                  <p className={"whitespace-nowrap font-serif text-2xl tabular-nums " + (detail.type === "expense" ? "text-expense-fg" : "text-income-fg")}>
+                    {detail.type === "expense" ? "−" : "+"}{brl(detail.amount_cents)}
+                  </p>
+                </div>
+                <svg aria-hidden="true" viewBox="0 0 240 12" preserveAspectRatio="none" className="block h-3 w-full text-card">
+                  <path d="M0 0 L12 12 L24 0 L36 12 L48 0 L60 12 L72 0 L84 12 L96 0 L108 12 L120 0 L132 12 L144 0 L156 12 L168 0 L180 12 L192 0 L204 12 L216 0 L228 12 L240 0 L240 0 H0 Z" fill="currentColor" />
+                </svg>
               </div>
-            </>
+
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                  Excluir
+                </button>
+                <button type="button" onClick={() => { setEditing(detail); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                  Editar
+                </button>
+              </div>
+            </div>
           )}
         </DialogContent>
       </Dialog>
