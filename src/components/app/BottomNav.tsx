@@ -17,11 +17,17 @@ export function BottomNav() {
           <li key={to}>
             <Link
               to={to}
-              className="flex min-h-[60px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-muted-foreground"
-              activeProps={{ className: "text-brand", "aria-current": "page" }}
+              className="relative flex min-h-[64px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-muted-foreground transition-colors duration-200 motion-reduce:transition-none"
+              activeProps={{
+                className: "text-brand [&>span:first-child]:scale-105 [&>span:first-child]:bg-brand/10 [&>span:first-child]:text-brand [&>span:last-child]:opacity-100",
+                "aria-current": "page",
+              }}
             >
-              <Icon className="size-[22px]" />
-              {label}
+              <span className="grid size-8 place-items-center rounded-full text-current transition-[background-color,transform,color] duration-200 motion-reduce:transition-none">
+                <Icon className="size-[21px] transition-transform duration-200 motion-reduce:transition-none" />
+              </span>
+              <span>{label}</span>
+              <span aria-hidden="true" className="absolute bottom-1 size-1 rounded-full bg-brand opacity-0 transition-opacity duration-200 motion-reduce:transition-none" />
             </Link>
           </li>
         ))}
