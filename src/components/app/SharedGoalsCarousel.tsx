@@ -110,12 +110,11 @@ export function SharedGoalsCarousel() {
 
   return (
     <section aria-labelledby="shared-goals-title" className="mt-5 overflow-hidden">
-      <div className="mx-5 flex items-center justify-between gap-3 px-1">
+      <div className="mx-5 flex items-center gap-3 px-1">
         <div>
           <p className="text-xs font-semibold tracking-wide text-muted-foreground">PLANOS A DOIS</p>
           <h2 id="shared-goals-title" className="font-serif text-xl text-brand">Objetivos compartilhados</h2>
         </div>
-        <span className="shrink-0 rounded-full bg-brand/10 px-2.5 py-1.5 text-[10px] font-bold text-brand">Com espiada · Peek</span>
       </div>
       <p className="mx-6 mt-2 text-xs leading-relaxed text-muted-foreground">
         Arraste para o lado e mantenha o próximo plano à vista.
@@ -133,7 +132,7 @@ export function SharedGoalsCarousel() {
           onWheel={handleWheel}
           className={"flex snap-x snap-mandatory select-none gap-3 overflow-x-auto px-5 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden " + (dragging ? "cursor-grabbing" : "cursor-grab")}
           style={{ touchAction: "pan-x pan-y" }}
-          aria-label="Carrossel de objetivos compartilhados, modo Com espiada"
+          aria-label="Carrossel de objetivos compartilhados"
         >
           {sharedGoals.length > 0 ? (
             <>
