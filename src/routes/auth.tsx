@@ -22,30 +22,59 @@ function AuthPage() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [intro, setIntro] = useState(() => !localStorage.getItem(INTRO_KEY));
 
   useEffect(() => {
-    let done = false;
+    let active = true;
+    let requestId = 0;
+
     const route = async () => {
-      if (done) return;
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) return;
-      done = true;
-      const invite = takePendingInvite();
-      if (invite) return navigate({ to: "/convite/$code", params: { code: invite }, replace: true });
+      const currentRequest = ++requestId;
+      setCheckingSession(true);
+
       try {
-        const c = await loadCouple();
-        if (!c.partner && !localStorage.getItem(WELCOMED_KEY)) return navigate({ to: "/boas-vindas", replace: true });
+        const { data } = await supabase.auth.getSession();
+        if (!active || currentRequest !== requestId) return;
+        if (!data.session?.user) {
+          setCheckingSession(false);
+          return;
+        }
+
+        const invite = takePendingInvite();
+        if (invite) {
+          void navigate({ to: "/convite/$code", params: { code: invite }, replace: true });
+          return;
+        }
+
+        try {
+          const c = await loadCouple();
+          if (!active || currentRequest !== requestId) return;
+          if (!c.partner && !localStorage.getItem(WELCOMED_KEY)) {
+            void navigate({ to: "/boas-vindas", replace: true });
+            return;
+          }
+        } catch {
+          /* fall through */
+        }
+
+        if (!active || currentRequest !== requestId) return;
+        void navigate({ to: "/inicio", replace: true });
       } catch {
-        /* fall through */
+        if (active && currentRequest === requestId) setCheckingSession(false);
       }
-      navigate({ to: "/inicio", replace: true });
     };
-    void route();
-    const { data } = supabase.auth.onAuthStateChange((e) => {
-      if (e === "SIGNED_IN") void route();
+
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") void route();
     });
-    return () => data.subscription.unsubscribe();
+    void route();
+
+    return () => {
+      active = false;
+      requestId += 1;
+      data.subscription.unsubscribe();
+    };
   }, [navigate]);
 
   const google = async () => {
@@ -57,6 +86,22 @@ function AuthPage() {
       setBusy(false);
     }
   };
+
+  if (checkingSession) {
+    return (
+      <main
+        className="flex min-h-screen flex-col items-center justify-center gap-5 bg-brand text-cream"
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <span className="sr-only">Preparando seu espaço no Duvora.</span>
+        <Logo size={120} className="animate-pop" />
+        <h1 className="font-serif text-[44px] leading-none animate-rise [animation-delay:350ms]">Duvora</h1>
+        <p className="text-sm tracking-[3px] text-brand-soft animate-rise [animation-delay:600ms]">FINANÇAS A DOIS</p>
+      </main>
+    );
+  }
 
   if (intro) return <Intro onDone={() => setIntro(false)} />;
 
