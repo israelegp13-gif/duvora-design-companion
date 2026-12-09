@@ -11,7 +11,11 @@ import { useCouple } from "@/lib/data";
 import { addDays, addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
-  validateSearch: (search: Record<string, unknown>) => ({ novo: search.novo === true, ideia: typeof search.ideia === "string" ? search.ideia.slice(0, 80) : undefined, icone: ["plane", "home", "car", "wallet", "shield", "sparkles", "target"].includes(String(search.icone)) ? (search.icone as IconName) : undefined }),
+  validateSearch: (search: Record<string, unknown>) => ({
+    ...(search.novo === true || search.novo === "true" ? { novo: true as const } : {}),
+    ...(typeof search.ideia === "string" ? { ideia: search.ideia.slice(0, 80) } : {}),
+    ...(["plane", "home", "car", "wallet", "shield", "sparkles", "target"].includes(String(search.icone)) ? { icone: search.icone as IconName } : {}),
+  }),
   head: () => ({ meta: [{ title: "Objetivos — Duvora" }, { name: "description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:title", content: "Objetivos — Duvora" }, { property: "og:description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: GoalsPage,
 });
@@ -329,6 +333,7 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
             <p className="mt-1 text-sm text-income-fg">{!target || current === null ? "Informe os valores da meta para ver o cálculo." : current > target ? "O valor já guardado não pode superar a meta." : !date ? "Escolha um prazo para calcular quanto guardar por mês." : !monthly ? "Objetivo já alcançado." : "Guardar " + brl(monthly) + "/mês por " + months + " meses."}</p>
           </section>
 
+          <p className="text-xs text-muted-foreground">{!target ? "Informe um valor para liberar a criação do objetivo." : current === null || current > target ? "Revise o valor já guardado antes de continuar." : !hasPartner && scope === "couple" ? "Conecte seu parceiro para criar uma meta compartilhada." : date && date <= todayISO() ? "Escolha um prazo futuro." : "Você já pode criar este objetivo."}</p>
           <Button type="submit" disabled={pending || !name.trim() || !target || current === null || current > target || (!hasPartner && scope === "couple") || !!(date && date <= todayISO())} className="min-h-12 rounded-2xl bg-brand text-base font-bold text-primary-foreground hover:bg-brand">
             {pending ? "Criando..." : "Criar objetivo"}
           </Button>
