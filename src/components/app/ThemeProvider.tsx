@@ -27,7 +27,7 @@ function applyTheme(theme: AppTheme, animate: boolean, timer: { current: number 
 
 export function ThemeProvider({ children }: PropsWithChildren) {
   const [theme, setThemeState] = useState<AppTheme>(readTheme);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
   const setTheme = useCallback((next: AppTheme) => {
     applyTheme(next, true, timer);
     try {
