@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, CircleDollarSign, ShieldCheck, Target, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/app/Logo";
@@ -43,6 +43,44 @@ const VALUE_CARDS = [
     Icon: TrendingUp,
   },
 ];
+
+function ScrollReveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [revealed, setRevealed] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setReduceMotion(true);
+      setRevealed(true);
+      return;
+    }
+    if (!("IntersectionObserver" in window)) {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setRevealed(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.14, rootMargin: "0px 0px -36px 0px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={className + (revealed && !reduceMotion ? " animate-rise" : "")}
+      style={delay && !reduceMotion ? { animationDelay: delay + "ms" } : undefined}
+    >
+      {children}
+    </div>
+  );
+}
 
 function Invite() {
   const { code } = Route.useParams();
@@ -246,42 +284,46 @@ function Invite() {
       </section>
 
       <section id="como-funciona" className="mx-auto max-w-[1160px] px-5 py-14 lg:px-10 lg:py-20">
-        <div className="max-w-[680px] animate-rise">
+        <ScrollReveal className="max-w-[680px]">
           <p className="text-[11px] font-bold tracking-[2.5px] text-brand">NA PRÁTICA</p>
           <h2 className="mt-3 font-serif text-3xl leading-tight text-foreground sm:text-4xl">Mais clareza no dia a dia. Mais intenção nos planos.</h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
             O Duvora ajuda vocês a ver a mesma realidade financeira e a combinar o próximo passo com mais tranquilidade.
           </p>
-        </div>
+        </ScrollReveal>
         <div className="mt-7 grid gap-3 md:grid-cols-3">
           {VALUE_CARDS.map(({ title, description, Icon }, index) => (
-            <article key={title} className="animate-rise rounded-3xl border border-track bg-card p-5 shadow-(--shadow-soft)" style={{ animationDelay: (80 + index * 70) + "ms" }}>
-              <div className="flex size-11 items-center justify-center rounded-2xl bg-income-bg text-income-fg">
-                <Icon aria-hidden="true" className="size-5" />
-              </div>
-              <h3 className="mt-5 font-serif text-xl text-foreground">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
-            </article>
+            <ScrollReveal key={title} delay={index * 70} className="h-full">
+              <article className="h-full rounded-3xl border border-track bg-card p-5 shadow-(--shadow-soft)">
+                <div className="flex size-11 items-center justify-center rounded-2xl bg-income-bg text-income-fg">
+                  <Icon aria-hidden="true" className="size-5" />
+                </div>
+                <h3 className="mt-5 font-serif text-xl text-foreground">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+              </article>
+            </ScrollReveal>
           ))}
         </div>
-        <div className="mt-5 flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-(--shadow-soft) sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex items-start gap-3">
-            <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand" />
-            <div>
-              <p className="text-sm font-bold text-foreground">A experiência começa com vocês dois.</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Movimentações, objetivos e relatórios ficam no espaço privado do casal.</p>
+        <ScrollReveal className="mt-5">
+          <div className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-(--shadow-soft) sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex items-start gap-3">
+              <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand" />
+              <div>
+                <p className="text-sm font-bold text-foreground">A experiência começa com vocês dois.</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Movimentações, objetivos e relatórios ficam no espaço privado do casal.</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={continueInvite}
+              disabled={loading || busy}
+              className="flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-brand px-5 text-sm font-bold text-primary-foreground transition-transform duration-150 active:scale-[0.98] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
+            >
+              {busy ? "Conectando..." : loading ? "Preparando..." : session.data ? "Aceitar o convite" : "Quero começar a dois"}
+              {!busy && !loading && <ArrowRight aria-hidden="true" className="size-4" />}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={continueInvite}
-            disabled={loading || busy}
-            className="flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-brand px-5 text-sm font-bold text-primary-foreground transition-transform duration-150 active:scale-[0.98] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
-          >
-            {busy ? "Conectando..." : loading ? "Preparando..." : session.data ? "Aceitar o convite" : "Quero começar a dois"}
-            {!busy && !loading && <ArrowRight aria-hidden="true" className="size-4" />}
-          </button>
-        </div>
+        </ScrollReveal>
       </section>
     </main>
   );
