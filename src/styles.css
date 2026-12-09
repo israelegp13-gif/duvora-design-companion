@@ -370,10 +370,10 @@
   position: absolute;
   z-index: 1;
   right: 12%;
-  bottom: 28px;
+  bottom: 26px;
   left: 12%;
   display: flex;
-  height: 112px;
+  height: 96px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -450,8 +450,8 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes invite-letter-rise {
-  from { transform: translateY(42px) rotate(-2deg); }
-  to { transform: translateY(-18px) rotate(0); }
+  from { transform: translateY(30px) rotate(-2deg); }
+  to { transform: translateY(-6px) rotate(0); }
 }
 @keyframes invite-flap-open {
   0% { transform: rotateX(0); }
