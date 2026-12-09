@@ -177,7 +177,43 @@
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
+  --background: oklch(0.18 0.018 165);
+  --foreground: oklch(0.94 0.012 90);
+  --card: oklch(0.235 0.024 165);
+  --card-foreground: oklch(0.94 0.012 90);
+  --popover: oklch(0.235 0.024 165);
+  --popover-foreground: oklch(0.94 0.012 90);
+  --primary: oklch(0.39 0.055 165);
+  --primary-foreground: oklch(0.96 0.012 90);
+  --secondary: oklch(0.29 0.022 165);
+  --secondary-foreground: oklch(0.94 0.012 90);
+  --muted: oklch(0.29 0.022 165);
+  --muted-foreground: oklch(0.72 0.018 150);
+  --accent: oklch(0.31 0.03 165);
+  --accent-foreground: oklch(0.94 0.012 90);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.66 0.065 160);
+  --brand: oklch(0.37 0.045 165);
+  --brand-soft: oklch(0.7 0.035 145);
+  --brand-mint: oklch(0.76 0.06 150);
+  --cream: oklch(0.18 0.018 165);
+  --track: oklch(0.31 0.025 160);
+  --terracotta: oklch(0.7 0.082 47.5);
+  --ok: oklch(0.65 0.08 158);
+  --warn: oklch(0.8 0.12 82);
+  --warn-bg: oklch(0.31 0.055 78);
+  --warn-fg: oklch(0.84 0.1 78);
+  --expense-bg: oklch(0.31 0.06 38);
+  --expense-fg: oklch(0.82 0.09 48);
+  --income-bg: oklch(0.29 0.04 155);
+  --income-fg: oklch(0.79 0.08 155);
+  --chart-1: oklch(0.68 0.16 44);
+  --chart-2: oklch(0.72 0.11 160);
+  --chart-3: oklch(0.7 0.09 220);
+  --chart-4: oklch(0.78 0.13 85);
+  --chart-5: oklch(0.72 0.13 310);
+  --sidebar: oklch(0.22 0.025 165);
   --sidebar-foreground: oklch(0.984 0.003 247.858);
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
@@ -185,6 +221,23 @@
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
+}
+
+.theme-transition,
+.theme-transition * ,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, box-shadow !important;
+  transition-duration: 420ms !important;
+  transition-timing-function: cubic-bezier(0.22, 0.68, 0, 1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-transition,
+  .theme-transition *,
+  .theme-transition *::before,
+  .theme-transition *::after {
+    transition-duration: 1ms !important;
+  }
 }
 
 @layer base {
