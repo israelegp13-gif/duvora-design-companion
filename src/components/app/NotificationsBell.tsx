@@ -43,39 +43,39 @@ export function NotificationsBell() {
         </div>
         <ul className="flex flex-col gap-2 overflow-y-auto px-4 pb-6">
           {data.length === 0 && <li className="rounded-[18px] bg-card p-4 text-center text-muted-foreground">Nenhuma notificação por enquanto.</li>}
-          {data.map((n) => (
-            <li key={n.id}>
-              <button type="button" onClick={() => markOne(n.id)} className={`flex w-full items-start gap-3 rounded-[18px] bg-card px-4 py-3 text-left transition-colors hover:bg-card/80 ${n.is_read ? "opacity-75" : ""}`}>
-                {(() => {
-                  const sender = n.sender_id === couple?.partner?.id
-                    ? couple.partner
-                    : n.sender_id === couple?.me.id
-                      ? couple.me
-                      : null;
-                  return sender ? (
+          {data.map((n) => {
+            const sender = n.sender_id && couple
+              ? n.sender_id === couple.partner?.id
+                ? couple.partner
+                : n.sender_id === couple.me.id
+                  ? couple.me
+                  : null
+              : null;
+            return (
+              <li key={n.id}>
+                <button type="button" onClick={() => markOne(n.id)} className={`flex w-full items-start gap-3 rounded-[18px] bg-card px-4 py-3 text-left transition-colors hover:bg-card/80 ${n.is_read ? "opacity-75" : ""}`}>
+                  {sender ? (
                     <PersonAvatar name={sender.name} url={sender.avatar_url} size={40} />
                   ) : (
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand" aria-label="Notificação do Duvora">
                       <BellRing className="size-5" aria-hidden="true" />
                     </span>
-                  );
-                })()}
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-start gap-2">
-                    {!n.is_read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-expense-fg" aria-label="Não lida" />}
-                    <span className="font-semibold text-foreground">{n.title}</span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-start gap-2">
+                      {!n.is_read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-expense-fg" aria-label="Não lida" />}
+                      <span className="font-semibold text-foreground">{n.title}</span>
+                    </span>
+                    <span className="mt-0.5 block text-[15px] text-foreground">{n.message}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {sender && <span>{sender.name} · </span>}
+                      {new Date(n.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+                    </span>
                   </span>
-                  <span className="mt-0.5 block text-[15px] text-foreground">{n.message}</span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    {n.sender_id && (
-                      <span>{n.sender_id === couple?.partner?.id ? couple.partner.name : couple?.me.name} · </span>
-                    )}
-                    {new Date(n.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </SheetContent>
     </Sheet>
