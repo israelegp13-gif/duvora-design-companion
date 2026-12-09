@@ -18,8 +18,8 @@ import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authen
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedLimitesRouteImport } from './routes/_authenticated/limites'
 import { Route as AuthenticatedMovimentacoesRouteImport } from './routes/_authenticated/movimentacoes'
-import { Route as AuthenticatedPrevisaoRouteImport } from './routes/_authenticated/previsao'
 import { Route as AuthenticatedObjetivosRouteImport } from './routes/_authenticated/objetivos'
+import { Route as AuthenticatedPrevisaoRouteImport } from './routes/_authenticated/previsao'
 import { Route as ConviteCodeRouteImport } from './routes/convite.$code'
 
 const IndexRoute = IndexRouteImport.update({
@@ -68,14 +68,14 @@ const AuthenticatedMovimentacoesRoute =
     path: '/movimentacoes',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedPrevisaoRoute = AuthenticatedPrevisaoRouteImport.update({
-  id: '/previsao',
-  path: '/previsao',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedObjetivosRoute = AuthenticatedObjetivosRouteImport.update({
   id: '/objetivos',
   path: '/objetivos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPrevisaoRoute = AuthenticatedPrevisaoRouteImport.update({
+  id: '/previsao',
+  path: '/previsao',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ConviteCodeRoute = ConviteCodeRouteImport.update({
@@ -93,8 +93,8 @@ export interface FileRoutesByFullPath {
   '/inicio': typeof AuthenticatedInicioRoute
   '/limites': typeof AuthenticatedLimitesRoute
   '/movimentacoes': typeof AuthenticatedMovimentacoesRoute
-  '/previsao': typeof AuthenticatedPrevisaoRoute
   '/objetivos': typeof AuthenticatedObjetivosRoute
+  '/previsao': typeof AuthenticatedPrevisaoRoute
   '/convite/$code': typeof ConviteCodeRoute
 }
 export interface FileRoutesByTo {
@@ -106,6 +106,7 @@ export interface FileRoutesByTo {
   '/inicio': typeof AuthenticatedInicioRoute
   '/limites': typeof AuthenticatedLimitesRoute
   '/movimentacoes': typeof AuthenticatedMovimentacoesRoute
+  '/objetivos': typeof AuthenticatedObjetivosRoute
   '/previsao': typeof AuthenticatedPrevisaoRoute
   '/convite/$code': typeof ConviteCodeRoute
 }
@@ -120,8 +121,8 @@ export interface FileRoutesById {
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/limites': typeof AuthenticatedLimitesRoute
   '/_authenticated/movimentacoes': typeof AuthenticatedMovimentacoesRoute
-  '/_authenticated/previsao': typeof AuthenticatedPrevisaoRoute
   '/_authenticated/objetivos': typeof AuthenticatedObjetivosRoute
+  '/_authenticated/previsao': typeof AuthenticatedPrevisaoRoute
   '/convite/$code': typeof ConviteCodeRoute
 }
 export interface FileRouteTypes {
@@ -135,8 +136,8 @@ export interface FileRouteTypes {
     | '/inicio'
     | '/limites'
     | '/movimentacoes'
-    | '/previsao'
     | '/objetivos'
+    | '/previsao'
     | '/convite/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -148,6 +149,7 @@ export interface FileRouteTypes {
     | '/inicio'
     | '/limites'
     | '/movimentacoes'
+    | '/objetivos'
     | '/previsao'
     | '/convite/$code'
   id:
@@ -161,6 +163,7 @@ export interface FileRouteTypes {
     | '/_authenticated/inicio'
     | '/_authenticated/limites'
     | '/_authenticated/movimentacoes'
+    | '/_authenticated/objetivos'
     | '/_authenticated/previsao'
     | '/convite/$code'
   fileRoutesById: FileRoutesById
@@ -268,8 +271,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedLimitesRoute: typeof AuthenticatedLimitesRoute
   AuthenticatedMovimentacoesRoute: typeof AuthenticatedMovimentacoesRoute
-  AuthenticatedPrevisaoRoute: typeof AuthenticatedPrevisaoRoute
   AuthenticatedObjetivosRoute: typeof AuthenticatedObjetivosRoute
+  AuthenticatedPrevisaoRoute: typeof AuthenticatedPrevisaoRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -279,8 +282,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedLimitesRoute: AuthenticatedLimitesRoute,
   AuthenticatedMovimentacoesRoute: AuthenticatedMovimentacoesRoute,
-  AuthenticatedPrevisaoRoute: AuthenticatedPrevisaoRoute,
   AuthenticatedObjetivosRoute: AuthenticatedObjetivosRoute,
+  AuthenticatedPrevisaoRoute: AuthenticatedPrevisaoRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
