@@ -12,9 +12,9 @@ export const Route = createFileRoute("/convite/$code")({
   head: () => ({
     meta: [
       { title: "Um convite para vocês — Duvora" },
-      { name: "description", content: "Um espaço compartilhado para organizar receitas, despesas e planos a dois." },
+      { name: "description", content: "Duas vidas. Um caminho em comum. Conheça o ambiente financeiro compartilhado da Duvora." },
       { property: "og:title", content: "Um convite para vocês — Duvora" },
-      { property: "og:description", content: "Um espaço compartilhado para organizar receitas, despesas e planos a dois." },
+      { property: "og:description", content: "Duas vidas. Um caminho em comum. Conheça o ambiente financeiro compartilhado da Duvora." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -152,10 +152,10 @@ function Invite() {
           </div>
           <p className="animate-rise text-[11px] font-bold tracking-[3px] text-brand">CONEXÃO CRIADA</p>
           <h1 className="mt-3 animate-rise font-serif text-4xl leading-tight text-foreground [animation-delay:80ms] sm:text-5xl">
-            Agora, o Duvora é de vocês.
+            Vocês deram um passo em comum.
           </h1>
           <p className="mt-4 max-w-[390px] animate-rise text-base leading-relaxed text-muted-foreground [animation-delay:140ms]">
-            O espaço compartilhado está pronto. Vamos começar pela visão geral das finanças de vocês.
+            A partir de agora, vocês podem organizar as finanças compartilhadas com mais clareza e no ritmo de vocês.
           </p>
           <div className="mt-8 grid w-full gap-2 text-left sm:grid-cols-3">
             {VALUE_CARDS.map(({ title, short, Icon }, index) => (
@@ -214,7 +214,7 @@ function Invite() {
             <span className="font-serif text-xl tracking-wide text-cream">Duvora</span>
           </div>
           <span className="rounded-full border border-brand-soft/25 px-3 py-2 text-[10px] font-bold tracking-[1.5px] text-brand-soft sm:text-[11px]">
-            UM CONVITE PARTICULAR
+            CONVITE PARA CONECTAR
           </span>
         </header>
 
@@ -248,7 +248,7 @@ function Invite() {
               </a>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-brand-soft">
-              {session.data ? "Ao aceitar, as duas contas passam a compartilhar o espaço financeiro do casal." : "Você entrará com sua conta Google para confirmar o convite."}
+              {session.data ? "Ao aceitar, você se conecta ao mesmo ambiente financeiro. As informações registradas nele ficam disponíveis para ambos. Você pode escolher não aceitar." : "Entre com sua conta Google para revisar o convite. Você decide se quer se conectar depois de entender o que será compartilhado."}
             </p>
           </div>
 
@@ -277,7 +277,7 @@ function Invite() {
             </div>
             <div className="mt-3 flex items-start gap-3 rounded-2xl bg-primary-foreground/[0.07] p-4">
               <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-mint" />
-              <p className="text-xs leading-relaxed text-brand-soft">Um espaço privado para vocês dois: as finanças do casal não ficam públicas.</p>
+              <p className="text-xs leading-relaxed text-brand-soft">Ao se conectarem, vocês dois poderão ver as informações financeiras registradas nesse ambiente.</p>
             </div>
           </aside>
         </div>
@@ -309,8 +309,8 @@ function Invite() {
             <div className="flex items-start gap-3">
               <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand" />
               <div>
-                <p className="text-sm font-bold text-foreground">A experiência começa com vocês dois.</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Movimentações, objetivos e relatórios ficam no espaço privado do casal.</p>
+                <p className="text-sm font-bold text-foreground">Vocês decidem se querem dar esse passo.</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Ao aceitar, movimentações, objetivos e relatórios desse ambiente serão compartilhados com ambos.</p>
               </div>
             </div>
             <button
