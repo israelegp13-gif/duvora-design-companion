@@ -161,7 +161,7 @@ function ProductPreview() {
                 </svg>
                 <div className="text-center">
                   <span className="block text-[9px] uppercase tracking-wider text-muted-foreground">despesas</span>
-                  <span className="mt-1 block text-sm font-bold tabular-nums text-brand">{money(400900)}</span>
+                  <span className="mt-1 block text-[11px] font-bold tabular-nums text-brand">{money(389900)}</span>
                 </div>
               </div>
               <div className="space-y-3">
@@ -330,7 +330,7 @@ function LandingPage() {
               <h1 className="mt-6 max-w-[680px] font-serif text-[clamp(2.8rem,7vw,5.2rem)] font-medium leading-[1.02] tracking-[-0.045em] text-balance">O dinheiro fica mais leve quando o plano é de vocês.</h1>
               <p className="mt-6 max-w-xl text-base leading-relaxed text-brand-soft sm:text-lg">Juntem receitas, despesas e objetivos em um só lugar — e encontrem mais clareza para decidir o próximo passo, lado a lado.</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link to="/auth" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-brand-mint px-6 text-sm font-bold text-brand shadow-lg transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-brand">Começar a organizar juntos <ArrowRight size={17} /></Link>
+                <Link to="/auth" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-brand-mint px-6 text-sm font-bold text-brand shadow-lg transition-[box-shadow] duration-150 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-brand">Começar a organizar juntos <ArrowRight size={17} /></Link>
                 <a href="#demonstracao" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-white/25 px-6 text-sm font-semibold text-cream transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream">Ver como funciona <ChevronDown size={16} /></a>
               </div>
               <p className="mt-5 flex items-center gap-2 text-xs text-brand-soft"><ShieldCheck size={15} /> Um espaço compartilhado para acompanhar a vida financeira do casal.</p>
@@ -373,7 +373,7 @@ function LandingPage() {
                 const Icon = item.icon;
                 return (
                   <Reveal key={item.title} className="h-full">
-                    <article className="h-full rounded-3xl border border-brand/[0.08] bg-card p-6 transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-(--shadow-float) motion-reduce:transform-none motion-reduce:transition-none">
+                    <article className="h-full rounded-3xl border border-brand/[0.08] bg-card p-6 transition-[box-shadow] duration-200 hover:shadow-(--shadow-float) motion-reduce:transform-none motion-reduce:transition-none">
                       <span className={"flex size-12 items-center justify-center rounded-2xl text-brand " + item.tone}><Icon size={22} strokeWidth={1.8} /></span>
                       <h3 className="mt-5 font-serif text-xl font-semibold text-brand">{item.title}</h3>
                       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
@@ -422,7 +422,7 @@ function LandingPage() {
                 <p className="text-xs font-bold tracking-[0.18em] text-brand-soft">DÚVIDAS FREQUENTES</p>
                 <h2 className="mt-4 font-serif text-3xl leading-tight text-balance sm:text-5xl">Comecem com tranquilidade.</h2>
                 <p className="mt-5 max-w-md text-sm leading-relaxed text-brand-soft">Veja como o Duvora organiza a rotina financeira compartilhada.</p>
-                <Link to="/auth" className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-mint px-5 text-sm font-bold text-brand transition-[transform] duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream">Conhecer o Duvora <ArrowRight size={16} /></Link>
+                <Link to="/auth" className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-mint px-5 text-sm font-bold text-brand transition-colors duration-150 hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream">Conhecer o Duvora <ArrowRight size={16} /></Link>
               </div>
             </Reveal>
             <div className="space-y-3">
@@ -450,7 +450,7 @@ function LandingPage() {
               <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-brand text-brand-mint"><Sparkles size={22} /></span>
               <h2 className="mx-auto mt-5 max-w-3xl font-serif text-3xl leading-tight text-brand text-balance sm:text-5xl">Um caminho em comum começa com uma conversa.</h2>
               <p className="mx-auto mt-4 max-w-xl leading-relaxed text-muted-foreground">Deem o primeiro passo para enxergar as finanças do casal com mais clareza.</p>
-              <Link to="/auth" className="mt-7 inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-brand px-6 text-sm font-bold text-cream shadow-sm transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Começar a organizar juntos <ArrowRight size={17} /></Link>
+              <Link to="/auth" className="mt-7 inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-brand px-6 text-sm font-bold text-cream shadow-sm transition-[box-shadow] duration-150 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Começar a organizar juntos <ArrowRight size={17} /></Link>
             </div>
           </Reveal>
         </section>
