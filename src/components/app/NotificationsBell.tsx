@@ -1,11 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell } from "lucide-react";
+import { Bell, BellRing } from "lucide-react";
+import { PersonAvatar } from "@/components/app/Avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
-import { keys, useNotifications } from "@/lib/data";
+import { keys, useCouple, useNotifications } from "@/lib/data";
 
 export function NotificationsBell() {
   const { data = [] } = useNotifications();
+  const { data: couple } = useCouple();
   const qc = useQueryClient();
   const unread = data.filter((n) => !n.is_read).length;
 
@@ -43,13 +45,34 @@ export function NotificationsBell() {
           {data.length === 0 && <li className="rounded-[18px] bg-card p-4 text-center text-muted-foreground">Nenhuma notificação por enquanto.</li>}
           {data.map((n) => (
             <li key={n.id}>
-              <button type="button" onClick={() => markOne(n.id)} className={`w-full rounded-[18px] bg-card px-4 py-3 text-left ${n.is_read ? "opacity-70" : ""}`}>
-                <div className="flex items-center gap-2">
-                  {!n.is_read && <span className="size-2 shrink-0 rounded-full bg-expense-fg" aria-label="Não lida" />}
-                  <span className="font-semibold text-foreground">{n.title}</span>
-                </div>
-                <p className="mt-0.5 text-[15px] text-foreground">{n.message}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{new Date(n.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</p>
+              <button type="button" onClick={() => markOne(n.id)} className={`flex w-full items-start gap-3 rounded-[18px] bg-card px-4 py-3 text-left transition-colors hover:bg-card/80 ${n.is_read ? "opacity-75" : ""}`}>
+                {(() => {
+                  const sender = n.sender_id === couple?.partner?.id
+                    ? couple.partner
+                    : n.sender_id === couple?.me.id
+                      ? couple.me
+                      : null;
+                  return sender ? (
+                    <PersonAvatar name={sender.name} url={sender.avatar_url} size={40} />
+                  ) : (
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand" aria-label="Notificação do Duvora">
+                      <BellRing className="size-5" aria-hidden="true" />
+                    </span>
+                  );
+                })()}
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-start gap-2">
+                    {!n.is_read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-expense-fg" aria-label="Não lida" />}
+                    <span className="font-semibold text-foreground">{n.title}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[15px] text-foreground">{n.message}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {n.sender_id && (
+                      <span>{n.sender_id === couple?.partner?.id ? couple.partner.name : couple?.me.name} · </span>
+                    )}
+                    {new Date(n.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+                  </span>
+                </span>
               </button>
             </li>
           ))}
