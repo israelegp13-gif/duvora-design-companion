@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, Trash2, Plus, Pencil, Check } from "lucide-react";
 import { toast } from "sonner";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
@@ -97,9 +98,28 @@ function LimitsPage() {
       </ul>
 
       {!pendingCats && !catsError && rows.length === 0 && <p className="px-5 py-6 text-center text-muted-foreground">Nenhuma categoria de despesa ainda.</p>}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[480px] px-4">
-        <Button type="button" variant="ghost" size="icon" aria-label="Nova categoria" title="Nova categoria" aria-haspopup="dialog" aria-expanded={creating} disabled={!couple} onClick={() => setCreating(true)} className="pointer-events-auto ml-auto flex size-14 rounded-full bg-brand-mint text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:bg-brand-mint hover:scale-[1.02] active:scale-[0.96] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"><Plus className="size-[22px]" /></Button>
-      </div>
+      {createPortal(
+        <div
+          className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
+          style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
+        >
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Nova categoria"
+            title="Nova categoria"
+            aria-haspopup="dialog"
+            aria-expanded={creating}
+            disabled={!couple}
+            onClick={() => setCreating(true)}
+            className="pointer-events-auto ml-auto flex size-14 rounded-full bg-brand-mint text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:bg-brand-mint hover:scale-[1.02] active:scale-[0.96] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
+          >
+            <Plus className="size-[22px]" />
+          </Button>
+        </div>,
+        document.body,
+      )}
       <CreateCategorySheet open={creating} onOpenChange={setCreating} coupleId={couple?.coupleId} />
 
       <LimitSheet row={editing} coupleId={couple?.coupleId} today={today} onClose={() => setEditing(null)} />
