@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Moon } from "lucide-react";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/app/Avatar";
 import { Confirm } from "@/components/app/Confirm";
@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { firstName, keys, useCouple } from "@/lib/data";
+import { useAppTheme } from "@/components/app/ThemeProvider";
 
 export const Route = createFileRoute("/_authenticated/configuracoes")({
   head: () => ({ meta: [{ title: "Configurações — Duvora" }, { name: "description", content: "Perfil, casal e preferências." }, { property: "og:title", content: "Configurações — Duvora" }, { property: "og:description", content: "Perfil, casal e preferências." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -21,6 +22,7 @@ function Settings() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const del = useServerFn(deleteMyAccount);
+  const { theme, setTheme } = useAppTheme();
 
   const signOut = async () => {
     await qc.cancelQueries();
@@ -82,6 +84,16 @@ function Settings() {
           </span>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
         </Link>
+        <label className={row}>
+          <span className="flex min-w-0 items-center gap-3">
+            <Moon className="size-5 shrink-0 text-brand" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block font-semibold text-foreground">Tema escuro</span>
+              <span className="block text-sm text-muted-foreground">{theme === "dark" ? "Ativado neste dispositivo" : "Desativado"}</span>
+            </span>
+          </span>
+          <Switch checked={theme === "dark"} onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")} aria-label="Ativar tema escuro" />
+        </label>
         <label className={row}>
           <span>
             <span className="block font-semibold text-foreground">Notificações</span>
