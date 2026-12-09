@@ -59,7 +59,8 @@ function Invite() {
           {(session.isLoading || !session.data || inv.isLoading || inv.data?.valid) && (
             <InviteEnvelope
               inviterName={inv.data?.valid ? inv.data.inviter_name : undefined}
-              inviterAvatar={inv.data?.valid ? inv.data.inviter_avatar : undefined}
+              open={envelopeOpen}
+              onOpen={() => setEnvelopeOpen(true)}
             />
           )}
           {session.isLoading || (session.data && inv.isLoading) ? (
