@@ -252,100 +252,6 @@ export type Database = {
         }
         Relationships: []
       }
-      goals: {
-        Row: {
-          completed_at: string | null
-          couple_id: string
-          created_at: string
-          created_by: string
-          current_cents: number
-          icon: string
-          id: string
-          name: string
-          owner_id: string | null
-          scope: string
-          target_cents: number
-          target_date: string | null
-          updated_at: string
-        }
-        Insert: {
-          completed_at?: string | null
-          couple_id: string
-          created_at?: string
-          created_by: string
-          current_cents?: number
-          icon?: string
-          id?: string
-          name: string
-          owner_id?: string | null
-          scope: string
-          target_cents: number
-          target_date?: string | null
-          updated_at?: string
-        }
-        Update: {
-          completed_at?: string | null
-          couple_id?: string
-          created_at?: string
-          created_by?: string
-          current_cents?: number
-          icon?: string
-          id?: string
-          name?: string
-          owner_id?: string | null
-          scope?: string
-          target_cents?: number
-          target_date?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "goals_couple_id_fkey"
-            columns: ["couple_id"]
-            isOneToOne: false
-            referencedRelation: "couples"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      goal_contributions: {
-        Row: {
-          amount_cents: number
-          created_at: string
-          goal_id: string
-          id: string
-          note: string | null
-          user_id: string
-          contribution_date: string
-        }
-        Insert: {
-          amount_cents: number
-          created_at?: string
-          goal_id: string
-          id?: string
-          note?: string | null
-          user_id: string
-          contribution_date?: string
-        }
-        Update: {
-          amount_cents?: number
-          created_at?: string
-          goal_id?: string
-          id?: string
-          note?: string | null
-          user_id?: string
-          contribution_date?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "goal_contributions_goal_id_fkey"
-            columns: ["goal_id"]
-            isOneToOne: false
-            referencedRelation: "goals"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       transactions: {
         Row: {
           amount_cents: number
@@ -428,29 +334,6 @@ export type Database = {
     }
     Functions: {
       accept_invitation: { Args: { _code: string }; Returns: string }
-      contribute_to_goal: {
-        Args: {
-          p_amount_cents: number
-          p_contribution_date?: string
-          p_goal_id: string
-          p_note?: string | null
-        }
-        Returns: {
-          completed_at: string | null
-          couple_id: string
-          created_at: string
-          created_by: string
-          current_cents: number
-          icon: string
-          id: string
-          name: string
-          owner_id: string | null
-          scope: string
-          target_cents: number
-          target_date: string | null
-          updated_at: string
-        }
-      }
       create_invitation: { Args: Record<PropertyKey, never>; Returns: string }
       disconnect_partner: {
         Args: Record<PropertyKey, never>
