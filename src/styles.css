@@ -438,7 +438,7 @@
   height: 27px;
   place-items: center;
   transform: translateX(-50%);
-  border: 1px solid color-mix(in oklch, white 38%, transparent);
+  border: 1px solid color-mix(in oklch, oklch(1 0 0) 38%, transparent);
   border-radius: 999px;
   background: var(--brand);
   color: var(--brand-soft);
