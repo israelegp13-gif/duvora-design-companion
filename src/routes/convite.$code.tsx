@@ -56,6 +56,12 @@ function Invite() {
           <h1 className="font-serif text-[36px] text-primary-foreground">Duvora a dois</h1>
         </header>
         <section className="mx-5 -mt-10 flex flex-col items-center gap-4 rounded-3xl bg-card px-5 py-6 text-center shadow-(--shadow-float)">
+          {(session.isLoading || !session.data || inv.isLoading || inv.data?.valid) && (
+            <InviteEnvelope
+              inviterName={inv.data?.valid ? inv.data.inviter_name : undefined}
+              inviterAvatar={inv.data?.valid ? inv.data.inviter_avatar : undefined}
+            />
+          )}
           {session.isLoading || (session.data && inv.isLoading) ? (
             <p className="text-muted-foreground">Carregando convite...</p>
           ) : !session.data ? (
@@ -71,12 +77,11 @@ function Invite() {
             </>
           ) : (
             <>
-              <PersonAvatar name={inv.data.inviter_name} url={inv.data.inviter_avatar} size={72} />
               <p className="text-lg text-foreground">
                 <strong>{inv.data.inviter_name}</strong> convidou você para compartilhar o mesmo ambiente financeiro.
               </p>
               <p className="text-sm text-muted-foreground">Vocês dois verão e poderão registrar as mesmas receitas e despesas.</p>
-              <button type="button" onClick={accept} disabled={busy} className="min-h-12 w-full rounded-2xl bg-brand font-bold text-primary-foreground disabled:opacity-60">
+              <button type="button" onClick={accept} disabled={busy} className="min-h-12 w-full rounded-2xl bg-brand font-bold text-primary-foreground transition-transform duration-200 hover:-translate-y-0.5 disabled:opacity-60 active:scale-[0.98] motion-reduce:transition-none">
                 {busy ? "Conectando..." : "Aceitar e entrar"}
               </button>
               <Link to="/inicio" className="text-sm font-semibold text-muted-foreground">Agora não</Link>
