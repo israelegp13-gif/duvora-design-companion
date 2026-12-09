@@ -73,7 +73,7 @@ function Invite() {
                 <p className="text-foreground">Você recebeu um convite para compartilhar as finanças no Duvora. Entre com sua conta Google para continuar.</p>
                 <button type="button" onClick={login} className="min-h-12 w-full rounded-2xl bg-brand font-bold text-primary-foreground transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transition-none">Entrar para aceitar</button>
               </>
-            ) : <p className="text-sm font-medium text-muted-foreground">Toque no envelope para abrir seu convite.</p>
+            ) : null
           ) : !inv.data || !inv.data.valid ? (
             <>
               <p className="font-semibold text-expense-fg">{inv.data?.reason ?? "Convite inválido"}</p>
@@ -140,7 +140,7 @@ function InviteEnvelope({ inviterName, open, onOpen, onReveal }: { inviterName?:
       type="button"
       className="duvora-invite-button"
       onClick={onOpen}
-      aria-label={open ? "Convite aberto" : "Toque para abrir o convite"}
+      aria-label={open ? "Convite aberto" : `Toque para abrir o convite de ${displayName}`}
       aria-expanded={open}
     >
       <svg
