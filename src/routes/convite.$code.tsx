@@ -226,10 +226,13 @@ function Invite() {
             </h1>
             <p className="mt-5 max-w-[580px] text-base leading-relaxed text-brand-soft sm:text-lg">
               {inviterName ? (
-                <><strong className="font-semibold text-cream">{inviterName}</strong> convidou você para organizar receitas, despesas e planos no mesmo lugar — com uma visão compartilhada para decidir juntos.</>
+                <><strong className="font-semibold text-cream">{inviterName}</strong> convidou você para construir uma visão financeira compartilhada e decidir os próximos passos em conjunto.</>
               ) : (
-                "A pessoa que enviou este convite quer compartilhar com você um espaço para organizar receitas, despesas e planos — com mais clareza para conversar e decidir juntos."
+                "A pessoa que enviou este convite quer construir uma visão financeira compartilhada e decidir os próximos passos em conjunto."
               )}
+            </p>
+            <p className="mt-4 max-w-[580px] rounded-2xl border border-brand-soft/20 bg-primary-foreground/[0.06] p-4 text-sm leading-relaxed text-cream">
+              Ao aceitar, você se conecta ao mesmo ambiente financeiro. As informações financeiras registradas nele ficam disponíveis para ambos. Você pode escolher não aceitar.
             </p>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -240,16 +243,13 @@ function Invite() {
                 aria-busy={loading || busy}
                 className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-cream px-6 text-sm font-bold text-brand shadow-(--shadow-soft) transition-transform duration-150 active:scale-[0.98] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint"
               >
-                {busy ? "Conectando vocês..." : loading ? "Preparando o convite..." : session.data ? "Aceitar convite e entrar" : "Aceitar convite"}
+                {busy ? "Conectando vocês..." : loading ? "Preparando o convite..." : session.data ? "Aceitar convite e entrar" : "Entrar para revisar convite"}
                 {!busy && !loading && <ArrowRight aria-hidden="true" className="size-4" />}
               </button>
               <a href="#como-funciona" className="flex min-h-12 items-center justify-center px-4 text-sm font-semibold text-brand-soft underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint">
                 Entender como funciona
               </a>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-brand-soft">
-              {session.data ? "Ao aceitar, você se conecta ao mesmo ambiente financeiro. As informações registradas nele ficam disponíveis para ambos. Você pode escolher não aceitar." : "Entre com sua conta Google para revisar o convite. Você decide se quer se conectar depois de entender o que será compartilhado."}
-            </p>
           </div>
 
           <aside className="animate-rise rounded-[28px] border border-primary-foreground/10 bg-primary-foreground/[0.06] p-5 shadow-(--shadow-float) backdrop-blur-sm [animation-delay:120ms] sm:p-7">
