@@ -23,6 +23,7 @@ function Invite() {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [envelopeOpen, setEnvelopeOpen] = useState(false);
+  const [envelopeRevealed, setEnvelopeRevealed] = useState(false);
   const session = useQuery({ queryKey: ["session-user"], queryFn: async () => (await supabase.auth.getUser()).data.user ?? null });
   const inv = useQuery({
     queryKey: ["invite", code],
@@ -61,12 +62,13 @@ function Invite() {
               inviterName={inv.data?.valid ? inv.data.inviter_name : undefined}
               open={envelopeOpen}
               onOpen={() => setEnvelopeOpen(true)}
+              onReveal={() => setEnvelopeRevealed(true)}
             />
           )}
           {session.isLoading || (session.data && inv.isLoading) ? (
             <p className="text-muted-foreground">Carregando convite...</p>
           ) : !session.data ? (
-            envelopeOpen ? (
+            envelopeRevealed ? (
               <>
                 <p className="text-foreground">Você recebeu um convite para compartilhar as finanças no Duvora. Entre com sua conta Google para continuar.</p>
                 <button type="button" onClick={login} className="min-h-12 w-full rounded-2xl bg-brand font-bold text-primary-foreground transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transition-none">Entrar para aceitar</button>
@@ -78,7 +80,7 @@ function Invite() {
               <p className="text-sm text-muted-foreground">Peça um novo convite ao seu parceiro.</p>
               <Link to="/inicio" className="min-h-12 w-full rounded-2xl border-2 border-brand py-3 font-bold text-brand">Ir para o início</Link>
             </>
-          ) : envelopeOpen ? (
+          ) : envelopeRevealed ? (
             <>
               <p className="text-lg text-foreground">
                 <strong>{inv.data.inviter_name}</strong> convidou você para compartilhar o mesmo ambiente financeiro.
@@ -98,7 +100,7 @@ function Invite() {
   );
 }
 
-function InviteEnvelope({ inviterName, open, onOpen }: { inviterName?: string; open: boolean; onOpen: () => void }) {
+function InviteEnvelope({ inviterName, open, onOpen, onReveal }: { inviterName?: string; open: boolean; onOpen: () => void; onReveal: () => void }) {
   const displayName = inviterName?.trim() || "SEU PARCEIRO";
   const nameLine = displayName.toLocaleUpperCase("pt-BR").slice(0, 26);
   const rand = (i: number) => {
@@ -141,7 +143,15 @@ function InviteEnvelope({ inviterName, open, onOpen }: { inviterName?: string; o
       aria-label={open ? "Convite aberto" : "Toque para abrir o convite"}
       aria-expanded={open}
     >
-      <svg className={artworkClass} viewBox="0 0 360 504" aria-hidden="true">
+      <svg
+        className={artworkClass}
+        viewBox="0 0 360 504"
+        aria-hidden="true"
+        onTransitionEnd={(event) => {
+          const target = event.target;
+          if (open && target instanceof SVGElement && target.classList.contains("invite-letter") && event.propertyName === "transform") onReveal();
+        }}
+      >
         <defs>
           <linearGradient id="invite-background" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="var(--brand)" />
