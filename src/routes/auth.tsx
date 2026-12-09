@@ -105,7 +105,10 @@ function AuthPage() {
         aria-busy="true"
       >
         <span className="sr-only">Preparando seu espaço no Duvora.</span>
-        <Logo size={120} className="animate-pop" />
+        <div className="relative h-40 w-56" aria-hidden="true">
+          <span className="absolute left-4 top-4 size-32 rounded-full border-[6px] border-cream animate-float" />
+          <span className="absolute right-4 top-4 size-32 rounded-full border-[6px] border-brand-mint animate-float [animation-delay:400ms]" />
+        </div>
         <h1 className="font-serif text-[44px] leading-none animate-rise [animation-delay:350ms]">Duvora</h1>
         <p className="text-sm tracking-[3px] text-brand-soft animate-rise [animation-delay:600ms]">FINANÇAS A DOIS</p>
       </main>
