@@ -51,7 +51,14 @@ function History() {
   const currentMonth = today.slice(0, 7);
   const selectedMonthStart = selectedMonth + "-01";
   const selectedMonthEnd = addDays(addMonths(selectedMonthStart, 1), -1);
-  const selectedMonthLabel = fromISO(selectedMonthStart).toLocaleDateString("pt-BR", { month: "long" }) + " · " + selectedMonth.slice(0, 4);
+  const rawSelectedMonthLabel = fromISO(selectedMonthStart).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const selectedMonthLabel = rawSelectedMonthLabel.charAt(0).toLocaleUpperCase("pt-BR") + rawSelectedMonthLabel.slice(1);
+  const selectedMonthStatus = selectedMonth === currentMonth ? "Mês atual" : selectedMonth < currentMonth ? "Histórico" : "Próximo mês";
+  const selectedMonthStatusClass = selectedMonth === currentMonth
+    ? "bg-brand/10 text-brand"
+    : selectedMonth < currentMonth
+      ? "bg-secondary text-muted-foreground"
+      : "bg-income-bg text-income-fg";
   const monthBalance = txs.filter((t) => t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd).reduce((sum, t) => sum + (t.type === "income" ? t.amount_cents : -t.amount_cents), 0);
 
   const nameOf = (uid: string) => (uid === couple?.userId ? "Você" : uid === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
@@ -196,20 +203,27 @@ function History() {
   return (
     <main className="mx-auto w-full max-w-[480px] pb-24">
       <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
-      <section aria-label="Navegação por mês" className="mx-5 -mt-5 flex min-h-12 items-center justify-between rounded-2xl bg-brand px-2 text-primary-foreground shadow-(--shadow-float)">
-        <button type="button" aria-label="Mês anterior" onClick={() => changeMonth(-1)} className="flex size-10 items-center justify-center rounded-xl transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
+      <section aria-label="Navegação por mês" className="mx-5 -mt-5 flex min-h-[72px] items-center justify-between gap-2 rounded-3xl bg-card px-2 py-2 shadow-(--shadow-float)">
+        <button type="button" aria-label="Mês anterior" onClick={() => changeMonth(-1)} className="flex size-11 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150 hover:bg-brand/10 active:bg-brand/15 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
           <ChevronLeft aria-hidden="true" className="size-5" />
         </button>
-        <p aria-live="polite" className="min-w-0 truncate px-1 text-sm font-semibold capitalize sm:text-base">{selectedMonthLabel}</p>
-        <div className="flex items-center">
-          <button type="button" aria-label="Próximo mês" onClick={() => changeMonth(1)} className="flex size-10 items-center justify-center rounded-xl transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
-            <ChevronRight aria-hidden="true" className="size-5" />
-          </button>
-          <button type="button" aria-label={showFilters ? "Ocultar filtros" : "Mostrar filtros"} aria-expanded={showFilters} aria-controls="history-filters" onClick={() => setShowFilters((shown) => !shown)} className="flex size-10 items-center justify-center rounded-xl transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100">
-            <SlidersHorizontal aria-hidden="true" className="size-4" />
-          </button>
+        <div className="min-w-0 flex-1 text-center">
+          <p aria-live="polite" aria-atomic="true" className="truncate text-[15px] font-semibold text-foreground">{selectedMonthLabel}</p>
+          <span className={"mt-1 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold " + selectedMonthStatusClass}>
+            {selectedMonthStatus}
+          </span>
         </div>
+        <button type="button" aria-label="Próximo mês" onClick={() => changeMonth(1)} className="flex size-11 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150 hover:bg-brand/10 active:bg-brand/15 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+          <ChevronRight aria-hidden="true" className="size-5" />
+        </button>
       </section>
+      <div className="mx-5 mt-2 flex justify-end">
+        <button type="button" aria-label={showFilters ? "Ocultar filtros" : "Mostrar filtros"} aria-expanded={showFilters} aria-controls="history-filters" onClick={() => setShowFilters((shown) => !shown)} className="flex min-h-10 items-center gap-2 rounded-full bg-card px-3 text-xs font-semibold text-brand shadow-(--shadow-soft) transition-colors hover:bg-brand/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+          <SlidersHorizontal aria-hidden="true" className="size-4" />
+          <span>{showFilters ? "Ocultar filtros" : "Filtros"}</span>
+          {hasFilters && <span aria-label="filtros ativos" className="size-2 rounded-full bg-brand-mint" />}
+        </button>
+      </div>
       <section id="history-filters" aria-label="Filtros de movimentações" hidden={!showFilters} className="mx-5 mt-2 flex flex-col gap-2 rounded-3xl bg-card p-3 shadow-(--shadow-float)">
         <div className="flex rounded-2xl bg-cream p-1">
           {([["all", "Todas"], ["expense", "Despesas"], ["income", "Receitas"]] as [Kind, string][]).map(([k, label]) => (
