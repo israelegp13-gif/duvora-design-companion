@@ -34,7 +34,6 @@ function History() {
   const [kind, setKind] = useState<Kind>("all");
   const [per, setPer] = useState<Per>("m");
   const [selectedMonth, setSelectedMonth] = useState(() => todayISO().slice(0, 7));
-  const [showFilters, setShowFilters] = useState(false);
   const [cat, setCat] = useState("");
   const [who, setWho] = useState("");
   const [query, setQuery] = useState("");
@@ -203,7 +202,11 @@ function History() {
   return (
     <main className="mx-auto w-full max-w-[480px] pb-24">
       <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
-      <section aria-label="Navegação por mês" className="mx-5 -mt-5 flex min-h-[72px] items-center justify-between gap-2 rounded-3xl bg-card px-2 py-2 shadow-(--shadow-float)">
+      <section aria-label="Resumo do mês" className="mx-5 mt-2 flex items-center justify-between rounded-2xl bg-card px-4 py-3 shadow-(--shadow-soft)">
+        <span className="min-w-0 text-xs font-semibold text-foreground sm:text-sm">Saldo acumulado</span>
+        <span className={"shrink-0 text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
+      </section>
+      <section aria-label="Navegação por mês" className="mx-5 mt-2 flex min-h-[72px] items-center justify-between gap-2 rounded-3xl bg-card px-2 py-2 shadow-(--shadow-float)">
         <button type="button" aria-label="Mês anterior" onClick={() => changeMonth(-1)} className="flex size-11 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150 hover:bg-brand/10 active:bg-brand/15 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
           <ChevronLeft aria-hidden="true" className="size-5" />
         </button>
@@ -217,14 +220,12 @@ function History() {
           <ChevronRight aria-hidden="true" className="size-5" />
         </button>
       </section>
-      <div className="mx-5 mt-2 flex justify-end">
-        <button type="button" aria-label={showFilters ? "Ocultar filtros" : "Mostrar filtros"} aria-expanded={showFilters} aria-controls="history-filters" onClick={() => setShowFilters((shown) => !shown)} className="flex min-h-10 items-center gap-2 rounded-full bg-card px-3 text-xs font-semibold text-brand shadow-(--shadow-soft) transition-colors hover:bg-brand/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
-          <SlidersHorizontal aria-hidden="true" className="size-4" />
-          <span>{showFilters ? "Ocultar filtros" : "Filtros"}</span>
-          {hasFilters && <span aria-label="filtros ativos" className="size-2 rounded-full bg-brand-mint" />}
-        </button>
-      </div>
-      <section id="history-filters" aria-label="Filtros de movimentações" hidden={!showFilters} className="mx-5 mt-2 flex flex-col gap-2 rounded-3xl bg-card p-3 shadow-(--shadow-float)">
+
+      <section id="history-filters" aria-label="Filtros de movimentações" className="mx-5 mt-2 flex flex-col gap-2 rounded-3xl bg-card p-3 shadow-(--shadow-float)">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground"><SlidersHorizontal aria-hidden="true" className="size-4 text-brand" />Filtros</h2>
+          {hasFilters && <button type="button" onClick={clearFilters} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">Limpar</button>}
+        </div>
         <div className="flex rounded-2xl bg-cream p-1">
           {([["all", "Todas"], ["expense", "Despesas"], ["income", "Receitas"]] as [Kind, string][]).map(([k, label]) => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={"min-h-10 flex-1 rounded-xl text-[15px] font-semibold " + (kind === k ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
@@ -263,15 +264,12 @@ function History() {
           </select>
         </div>
       </section>
-      <section aria-label="Resumo do mês" className="mx-5 mt-2 flex items-center justify-between rounded-2xl bg-card px-4 py-3 shadow-(--shadow-soft)">
-        <span className="min-w-0 text-xs font-semibold text-foreground sm:text-sm">Saldo acumulado</span>
-        <span className={"shrink-0 text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
-      </section>
+
+
 
       {!isLoading && months.length > 0 && (
         <div className="mx-5 mt-3 flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground" aria-live="polite">
           <span>{entries.length} {entries.length === 1 ? "item encontrado" : "itens encontrados"}</span>
-          {hasFilters && <button type="button" onClick={clearFilters} className="min-h-9 shrink-0 rounded-lg px-2 font-semibold text-brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">Limpar filtros</button>}
         </div>
       )}
 
