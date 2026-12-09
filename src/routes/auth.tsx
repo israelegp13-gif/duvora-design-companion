@@ -7,6 +7,8 @@ import { Intro, INTRO_KEY } from "@/components/app/Intro";
 import { Logo } from "@/components/app/Logo";
 import { takePendingInvite, WELCOMED_KEY } from "@/lib/pending-invite";
 
+const HOME_SPLASH_DURATION_MS = 5_000;
+
 export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
@@ -28,6 +30,7 @@ function AuthPage() {
   useEffect(() => {
     let active = true;
     let requestId = 0;
+    let splashStartedAt: number | null = null;
 
     const route = async () => {
       const currentRequest = ++requestId;
@@ -40,6 +43,7 @@ function AuthPage() {
           setCheckingSession(false);
           return;
         }
+        const sessionStartedAt = (splashStartedAt ??= Date.now());
 
         const invite = takePendingInvite();
         if (invite) {
@@ -56,6 +60,11 @@ function AuthPage() {
           }
         } catch {
           /* fall through */
+        }
+
+        const remainingSplashMs = HOME_SPLASH_DURATION_MS - (Date.now() - sessionStartedAt);
+        if (remainingSplashMs > 0) {
+          await new Promise<void>((resolve) => window.setTimeout(resolve, remainingSplashMs));
         }
 
         if (!active || currentRequest !== requestId) return;
