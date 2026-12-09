@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
@@ -222,10 +222,6 @@ function History() {
       </section>
 
       <section id="history-filters" aria-label="Filtros de movimentações" className="mx-5 mt-2 flex flex-col gap-2 rounded-3xl bg-card p-3 shadow-(--shadow-float)">
-        <div className="flex items-center justify-between gap-2 px-1">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground"><SlidersHorizontal aria-hidden="true" className="size-4 text-brand" />Filtros</h2>
-          {hasFilters && <button type="button" onClick={clearFilters} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">Limpar</button>}
-        </div>
         <div className="flex rounded-2xl bg-cream p-1">
           {([["all", "Todas"], ["expense", "Despesas"], ["income", "Receitas"]] as [Kind, string][]).map(([k, label]) => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={"min-h-10 min-w-0 flex-1 rounded-xl px-1 text-xs font-semibold sm:text-[15px] " + (kind === k ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
