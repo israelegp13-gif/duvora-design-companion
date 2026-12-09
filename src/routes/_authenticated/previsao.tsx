@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { CalendarDays, CircleDollarSign, TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleDollarSign, TrendingDown, TrendingUp } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { useCategories, useCouple, useTransactions, type Transaction } from "@/lib/data";
 import { addDays, addMonths, byCategory, brl, forecast, fromISO, toISO, todayISO, totals } from "@/lib/finance";
@@ -27,19 +28,30 @@ const PACE_OPTIONS: { value: SpendingPace; label: string; Icon: typeof TrendingU
 ];
 const CIRCUMFERENCE = 2 * Math.PI * 58;
 
-function periodRange(period: ReportPeriod, today: string): [string, string, string] {
-  const date = fromISO(today);
+function periodRange(period: ReportPeriod, today: string, offset: number): [string, string, string] {
+  const monthsPerStep = period === "month" ? 1 : period === "quarter" ? 3 : 12;
+  const date = fromISO(addMonths(today, Math.min(0, offset) * monthsPerStep));
+  let from: string;
+  let end: string;
+  let label: string;
+
   if (period === "month") {
-    const from = toISO(new Date(date.getFullYear(), date.getMonth(), 1));
-    const label = date.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-    return [from, today, label.charAt(0).toLocaleUpperCase("pt-BR") + label.slice(1)];
-  }
-  if (period === "quarter") {
+    from = toISO(new Date(date.getFullYear(), date.getMonth(), 1));
+    end = toISO(new Date(date.getFullYear(), date.getMonth() + 1, 0));
+    label = date.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    label = label.charAt(0).toLocaleUpperCase("pt-BR") + label.slice(1);
+  } else if (period === "quarter") {
     const quarter = Math.floor(date.getMonth() / 3);
-    const from = toISO(new Date(date.getFullYear(), quarter * 3, 1));
-    return [from, today, (quarter + 1) + "º trimestre de " + date.getFullYear()];
+    from = toISO(new Date(date.getFullYear(), quarter * 3, 1));
+    end = toISO(new Date(date.getFullYear(), quarter * 3 + 3, 0));
+    label = (quarter + 1) + "º trimestre de " + date.getFullYear();
+  } else {
+    from = date.getFullYear() + "-01-01";
+    end = date.getFullYear() + "-12-31";
+    label = String(date.getFullYear());
   }
-  return [date.getFullYear() + "-01-01", today, String(date.getFullYear())];
+
+  return [from, offset >= 0 ? today : end, label];
 }
 
 function chartGeometry(values: number[]) {
@@ -79,6 +91,7 @@ function Reports() {
   const { data: txs = [], isLoading, isError } = useTransactions(couple?.coupleId);
   const [view, setView] = useState<View>("general");
   const [period, setPeriod] = useState<ReportPeriod>("month");
+  const [periodOffset, setPeriodOffset] = useState(0);
   const [categoryType, setCategoryType] = useState<"expense" | "income">("expense");
   const [pace, setPace] = useState<SpendingPace>("current");
   const [horizon, setHorizon] = useState<Horizon>(6);
@@ -86,7 +99,7 @@ function Reports() {
   const today = todayISO();
 
   const summary = useMemo(() => {
-    const [from, to, label] = periodRange(period, today);
+    const [from, to, label] = periodRange(period, today, periodOffset);
     const list = txs.filter((tx) => tx.transaction_date >= from && tx.transaction_date <= to);
     const amounts = totals(list);
     const categoryTotal = categoryType === "expense" ? amounts.expense : amounts.income;
@@ -96,21 +109,23 @@ function Reports() {
       rows: getCategoryRows(list, categoryType, categories, categoryTotal),
       categoryTotal,
     };
-  }, [txs, categories, period, today, categoryType]);
+  }, [txs, categories, period, periodOffset, today, categoryType]);
 
-  const averageMonthlyExpense = useMemo(() => {
+  const spendingHistory = useMemo(() => {
     const monthStart = today.slice(0, 7) + "-01";
     const historyStart = addMonths(monthStart, -3);
     const historyEnd = addDays(monthStart, -1);
-    const expenses = txs.reduce((sum, tx) => sum + (tx.type === "expense" && tx.transaction_date >= historyStart && tx.transaction_date <= historyEnd ? tx.amount_cents : 0), 0);
-    return expenses / 3;
+    const history = txs.filter((tx) => tx.transaction_date >= historyStart && tx.transaction_date <= historyEnd);
+    const observedMonths = new Set(history.map((tx) => tx.transaction_date.slice(0, 7))).size;
+    const expenses = history.reduce((sum, tx) => sum + (tx.type === "expense" ? tx.amount_cents : 0), 0);
+    return { monthlyAverage: expenses / Math.max(1, observedMonths), observedMonths };
   }, [txs, today]);
 
   const projection = useMemo(() => {
     const endDate = addMonths(today, horizon);
     const daysToEnd = Math.round((fromISO(endDate).getTime() - fromISO(today).getTime()) / 86_400_000);
     const overall = forecast(txs, today, daysToEnd);
-    const monthlyChange = pace === "less" ? averageMonthlyExpense * 0.1 : pace === "more" ? -averageMonthlyExpense * 0.1 : 0;
+    const monthlyChange = pace === "less" ? spendingHistory.monthlyAverage * 0.1 : pace === "more" ? -spendingHistory.monthlyAverage * 0.1 : 0;
     const points = Array.from({ length: horizon + 1 }, (_, month) => {
       const pointDate = addMonths(today, month);
       const days = Math.round((fromISO(pointDate).getTime() - fromISO(today).getTime()) / 86_400_000);
@@ -124,7 +139,7 @@ function Reports() {
       endDate,
       points,
     };
-  }, [txs, today, horizon, pace, averageMonthlyExpense]);
+  }, [txs, today, horizon, pace, spendingHistory]);
 
   const geometry = useMemo(() => chartGeometry(projection.points.map((point) => point.balance)), [projection.points]);
   const menuMonth = fromISO(projection.endDate).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -132,9 +147,11 @@ function Reports() {
 
   return (
     <main className="mx-auto w-full max-w-[480px] pb-5">
-      <h1 className="px-6 pt-6 pb-4 font-serif text-3xl text-brand">Relatórios</h1>
+      <PageHeader eyebrow="PLANEJAMENTO" title="Relatórios">
+        <p className="text-sm text-brand-soft">Resultados do período e próximos passos.</p>
+      </PageHeader>
 
-      <div role="tablist" aria-label="Tipo de relatório" className="relative mx-5 grid grid-cols-2 rounded-2xl bg-card p-1 shadow-(--shadow-soft)">
+      <div role="tablist" aria-label="Tipo de relatório" className="relative mx-5 -mt-5 grid grid-cols-2 rounded-2xl bg-card p-1 shadow-(--shadow-float)">
         <div aria-hidden="true" className={"absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-xl bg-brand transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none " + (view === "projection" ? "translate-x-full" : "")} />
         <button type="button" role="tab" aria-selected={view === "general"} onClick={() => setView("general")} className={"relative z-10 min-h-11 rounded-xl text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (view === "general" ? "text-primary-foreground" : "text-foreground")}>Geral</button>
         <button type="button" role="tab" aria-selected={view === "projection"} onClick={() => setView("projection")} className={"relative z-10 min-h-11 rounded-xl text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (view === "projection" ? "text-primary-foreground" : "text-foreground")}>Projeção</button>
@@ -145,17 +162,27 @@ function Reports() {
       ) : isError ? (
         <p role="alert" className="mx-5 mt-5 rounded-2xl bg-expense-bg p-4 text-sm text-expense-fg">Não foi possível carregar os dados do relatório.</p>
       ) : view === "general" ? (
-        <section role="tabpanel" aria-label="Relatório geral" className="mt-4">
-          <div role="group" aria-label="Período do relatório" className="flex gap-2 px-5">
-            {PERIODS.map((item) => (
-              <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (period === item.value ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
-                {item.label}
-              </button>
-            ))}
-          </div>
+        <section role="tabpanel" aria-label="Relatório geral" className="mt-3">
+          <section aria-label="Período do relatório" className="mx-5 rounded-3xl bg-card p-3 shadow-(--shadow-soft)">
+            <div role="group" aria-label="Escolher mês, trimestre ou ano" className="grid grid-cols-3 gap-1 rounded-2xl bg-cream p-1">
+              {PERIODS.map((item) => (
+                <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => { setPeriod(item.value); setPeriodOffset(0); }} className={"min-h-10 rounded-xl px-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (period === item.value ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </section>
 
           <section aria-label="Resumo do período" className="mx-5 mt-3 rounded-3xl bg-card p-4 shadow-(--shadow-soft)">
-            <p className="mb-3 text-xs text-muted-foreground">{summary.label}</p>
+            <div className="mb-3 grid grid-cols-[40px_minmax(0,1fr)_40px] items-center">
+              <button type="button" aria-label={period === "month" ? "Mês anterior" : period === "quarter" ? "Trimestre anterior" : "Ano anterior"} onClick={() => setPeriodOffset((offset) => offset - 1)} className="flex size-10 items-center justify-center rounded-xl text-brand transition-transform duration-150 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+                <ChevronLeft aria-hidden="true" className="size-5" />
+              </button>
+              <p aria-live="polite" className="text-center text-sm font-semibold text-foreground">{summary.label}</p>
+              <button type="button" aria-label={period === "month" ? "Próximo mês" : period === "quarter" ? "Próximo trimestre" : "Próximo ano"} disabled={periodOffset >= 0} onClick={() => setPeriodOffset((offset) => Math.min(0, offset + 1))} className="flex size-10 items-center justify-center rounded-xl text-brand transition-transform duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+                <ChevronRight aria-hidden="true" className="size-5" />
+              </button>
+            </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-3">
               <div>
                 <p className="text-xs text-muted-foreground">Receitas</p>
@@ -224,7 +251,7 @@ function Reports() {
           </section>
         </section>
       ) : (
-        <section role="tabpanel" aria-label="Projeção" className="mt-4 flex flex-col gap-3 px-5">
+        <section role="tabpanel" aria-label="Projeção" className="mt-3 flex flex-col gap-3 px-5">
           <section aria-label="Saldo projetado" className="rounded-3xl bg-brand p-4 text-primary-foreground shadow-(--shadow-soft)">
             <p className="text-xs text-brand-soft">Saldo hoje</p>
             <p className="mt-1 font-serif text-[30px] leading-tight">{brl(projection.current)}</p>
@@ -235,7 +262,7 @@ function Reports() {
             <legend className="mb-2 text-xs font-semibold text-muted-foreground">Ritmo de gastos</legend>
             <div className="flex flex-wrap gap-2">
               {PACE_OPTIONS.map(({ value, label, Icon }) => (
-                <button key={value} type="button" aria-pressed={pace === value} onClick={() => setPace(value)} className={"flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (pace === value ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
+                <button key={value} type="button" aria-pressed={pace === value} disabled={value !== "current" && spendingHistory.observedMonths === 0} onClick={() => setPace(value)} className={"flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (pace === value ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
                   <Icon aria-hidden="true" className="size-3.5" />{label}
                 </button>
               ))}
@@ -275,7 +302,7 @@ function Reports() {
             </div>
           </figure>
 
-          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">Estimativa baseada nos lançamentos futuros e na média de despesas dos últimos três meses. “Gastar 10% menos/mais” ajusta essa média.</p>
+          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">{spendingHistory.observedMonths === 0 ? "Ainda não há histórico nos últimos três meses; a projeção considera os lançamentos futuros cadastrados. As opções de ritmo ficam disponíveis quando houver movimentações." : "Projeção com lançamentos futuros e média de despesas de " + spendingHistory.observedMonths + (spendingHistory.observedMonths === 1 ? " mês recente." : " meses recentes.") + " O cenário ajusta essa média."}</p>
 
           <section aria-label="Lançamentos previstos" className="rounded-3xl bg-card p-4 shadow-(--shadow-soft)">
             <h2 className="mb-3 font-serif text-lg text-brand">Lançamentos previstos</h2>
