@@ -92,3 +92,30 @@ function Invite() {
     </main>
   );
 }
+
+function InviteEnvelope({ inviterName, inviterAvatar }: { inviterName?: string; inviterAvatar?: string | null }) {
+  return (
+    <div className="invite-scene" aria-hidden="true">
+      <span className="invite-scene__eyebrow">DUVORA A DOIS</span>
+      <span className="invite-scene__spark invite-scene__spark--one">✦</span>
+      <span className="invite-scene__spark invite-scene__spark--two">✧</span>
+      <div className="invite-envelope">
+        <div className="invite-envelope__back" />
+        <div className="invite-envelope__letter">
+          {inviterName && <PersonAvatar name={inviterName} url={inviterAvatar} size={32} />}
+          <span className="invite-envelope__title">CONVITE</span>
+          <span className="invite-envelope__from">{inviterName ? `De ${inviterName}` : "Para vocês dois"}</span>
+        </div>
+        <div className="invite-envelope__fold invite-envelope__fold--left" />
+        <div className="invite-envelope__fold invite-envelope__fold--right" />
+        <div className="invite-envelope__fold invite-envelope__fold--bottom" />
+        <div className="invite-envelope__flap" />
+        <span className="invite-envelope__seal">
+          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+          </svg>
+        </span>
+      </div>
+    </div>
+  );
+}
