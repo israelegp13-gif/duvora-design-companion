@@ -228,7 +228,7 @@ function History() {
         </div>
         <div className="flex rounded-2xl bg-cream p-1">
           {([["all", "Todas"], ["expense", "Despesas"], ["income", "Receitas"]] as [Kind, string][]).map(([k, label]) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={"min-h-10 flex-1 rounded-xl text-[15px] font-semibold " + (kind === k ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={"min-h-10 min-w-0 flex-1 rounded-xl px-1 text-xs font-semibold sm:text-[15px] " + (kind === k ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
               {label}
             </button>
           ))}
