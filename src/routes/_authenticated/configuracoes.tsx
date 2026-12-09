@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronRight, Moon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronRight, Maximize, Moon } from "lucide-react";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/app/Avatar";
 import { Confirm } from "@/components/app/Confirm";
@@ -23,6 +24,14 @@ function Settings() {
   const navigate = useNavigate();
   const del = useServerFn(deleteMyAccount);
   const { theme, setTheme } = useAppTheme();
+  const [fullscreen, setFullscreen] = useState(false);
+
+  useEffect(() => {
+    const syncFullscreen = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    syncFullscreen();
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
 
   const signOut = async () => {
     await qc.cancelQueries();
@@ -36,6 +45,22 @@ function Settings() {
     if (error) { toast.error("Não foi possível salvar"); return; }
     qc.invalidateQueries({ queryKey: keys.couple });
   };
+  const toggleFullscreen = async (enabled: boolean) => {
+    try {
+      if (enabled) {
+        if (!document.fullscreenEnabled) {
+          toast.error("Tela cheia não está disponível neste dispositivo.");
+          return;
+        }
+        await document.documentElement.requestFullscreen();
+      } else if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      toast.error("Não foi possível alterar a tela cheia.");
+    }
+  };
+
   const deleteAccount = async () => {
     try {
       await del();
@@ -93,6 +118,16 @@ function Settings() {
             </span>
           </span>
           <Switch checked={theme === "dark"} onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")} aria-label="Ativar tema escuro" />
+        </label>
+        <label className={row}>
+          <span className="flex min-w-0 items-center gap-3">
+            <Maximize className="size-5 shrink-0 text-brand" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block font-semibold text-foreground">Tela cheia</span>
+              <span className="block text-sm text-muted-foreground">{fullscreen ? "Ativada neste dispositivo" : "Desativada"}</span>
+            </span>
+          </span>
+          <Switch checked={fullscreen} onCheckedChange={toggleFullscreen} aria-label="Ativar tela cheia" />
         </label>
         <label className={row}>
           <span>
