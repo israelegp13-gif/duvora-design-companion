@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, Trash2, Plus, Pencil, Check } from "lucide-react";
 import { toast } from "sonner";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
+import { CreateCategorySheet } from "@/components/app/CreateCategorySheet";
 import { LimitSlider, toneColor, useTween } from "@/components/app/LimitSlider";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -35,6 +36,7 @@ function LimitsPage() {
   const { data: txs = [], isPending: pendingTx, error: txError } = useTransactions(couple?.coupleId);
   const { data: limits = [], isPending: pendingLimits, error: limitsError } = useLimits(couple?.coupleId);
   const [editing, setEditing] = useState<Row | null>(null);
+  const [creating, setCreating] = useState(false);
   const today = todayISO();
   const m = monthInfo(today);
 
@@ -58,7 +60,7 @@ function LimitsPage() {
   const diag = set.length ? `${left} ${parts.join(parts.length > 2 ? ", " : " e ").replace(/, ([^,]*)$/, " e $1")}.` : `${left} Definam um teto para o Duvora avisar antes de passar.`;
 
   return (
-    <main className="mx-auto w-full max-w-[480px] pb-6">
+    <main className="mx-auto w-full max-w-[480px] pb-24">
       <PageHeader eyebrow="PREFERÊNCIAS" title="Limites por categoria">
         <Link to="/configuracoes" aria-label="Voltar para Configurações" className="absolute top-3 left-3 flex size-11 items-center justify-center rounded-full text-primary-foreground hover:bg-brand-soft/10">
           <ChevronLeft className="size-6" />
@@ -93,6 +95,12 @@ function LimitsPage() {
           </li>
         ))}
       </ul>
+
+      {!pendingCats && !catsError && rows.length === 0 && <p className="px-5 py-6 text-center text-muted-foreground">Nenhuma categoria de despesa ainda.</p>}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[480px] px-4">
+        <Button type="button" variant="ghost" size="icon" aria-label="Nova categoria" title="Nova categoria" aria-haspopup="dialog" aria-expanded={creating} disabled={!couple} onClick={() => setCreating(true)} className="pointer-events-auto ml-auto flex size-14 rounded-full bg-brand-mint text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:bg-brand-mint hover:scale-[1.02] active:scale-[0.96] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"><Plus className="size-[22px]" /></Button>
+      </div>
+      <CreateCategorySheet open={creating} onOpenChange={setCreating} coupleId={couple?.coupleId} />
 
       <LimitSheet row={editing} coupleId={couple?.coupleId} today={today} onClose={() => setEditing(null)} />
     </main>

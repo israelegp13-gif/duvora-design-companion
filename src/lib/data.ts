@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tx } from "@/lib/finance";
 
 export type Profile = { id: string; name: string; email: string | null; avatar_url: string | null; notify_enabled: boolean };
-export type Category = { id: string; name: string; type: "expense" | "income"; icon: string; color: string; sort: number };
+export type Category = { id: string; name: string; type: "expense" | "income"; icon: string; color: string; sort: number; couple_id: string | null };
 export type Transaction = Tx & {
   couple_id: string;
   user_id: string;
@@ -52,11 +52,14 @@ export function useCouple() {
 }
 
 export function useCategories() {
+  const { data: couple } = useCouple();
   return useQuery({
-    queryKey: keys.categories,
-    staleTime: Infinity,
+    queryKey: [...keys.categories, couple?.userId ?? "", couple?.coupleId ?? ""],
+    enabled: !!couple,
+    staleTime: 30_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("categories").select("id,name,type,icon,color,sort").order("sort");
+      if (!couple) return [];
+      const { data, error } = await supabase.from("categories").select("id,name,type,icon,color,sort,couple_id").or(`couple_id.is.null,couple_id.eq.${couple.coupleId}`).order("sort").order("name");
       if (error) throw error;
       return data as Category[];
     },
@@ -123,6 +126,7 @@ export function useLiveSync(coupleId: string | undefined, userId: string | undef
       qc.invalidateQueries({ queryKey: ["tx"] });
       qc.invalidateQueries({ queryKey: keys.notif });
       qc.invalidateQueries({ queryKey: ["limits"] });
+      qc.invalidateQueries({ queryKey: keys.categories });
       qc.invalidateQueries({ queryKey: keys.couple });
     };
     let t: ReturnType<typeof setTimeout> | undefined;

@@ -39,3 +39,5 @@ use the editor.
 
 - Category-limit math and adaptive slider mapping live in pure functions in src/lib/finance.ts; history-based pace is separate from the scheduled forecast. Why: testable budgets without changing the forecast formula.
 - Category limits are persistent monthly caps shared by couple; their UI lives at /limites under the authenticated layout and mutations invalidate the limits query. Why: both partners see the same budget.
+- Categories retain globally unique text IDs; NULL ownership means defaults, otherwise RLS scopes to the couple. Creation uses an invoker RPC with a stable request UUID and atomic optional limit; category-reference triggers prevent cross-couple links. Why: preserve historical foreign keys and make retries safe.
+- useCategories scopes its cache by user/couple and refetches on private category doorbells; all consumers use this hook. Why: shared selectors stay current without exposing another household's categories.

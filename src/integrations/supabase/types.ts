@@ -17,6 +17,7 @@ export type Database = {
       categories: {
         Row: {
           color: string
+          couple_id: string | null
           created_at: string
           icon: string
           id: string
@@ -27,6 +28,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           color: string
+          couple_id?: string | null
           created_at?: string
           icon: string
           id: string
@@ -36,6 +38,7 @@ export type Database = {
         }
         Update: {
           color?: string
+          couple_id?: string | null
           created_at?: string
           icon?: string
           id?: string
@@ -43,7 +46,15 @@ export type Database = {
           sort?: number
           type?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "categories_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       category_limits: {
         Row: {
@@ -455,6 +466,32 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "goals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_couple_category: {
+        Args: {
+          p_color: string
+          p_icon: string
+          p_id: string
+          p_limit_cents?: number
+          p_name: string
+          p_type: string
+        }
+        Returns: {
+          color: string
+          couple_id: string | null
+          created_at: string
+          icon: string
+          id: string
+          name: string
+          sort: number
+          type: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "categories"
           isOneToOne: true
           isSetofReturn: false
         }
