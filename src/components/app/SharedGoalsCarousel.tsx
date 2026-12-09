@@ -17,7 +17,7 @@ type Goal = {
   completed_at: string | null;
 };
 type Mode = "peek" | "paging" | "hero" | "free";
-type Suggestion = { title: string; subtitle: string; icon: LucideIcon; colors: string; idea: string; goalIcon: string };
+type Suggestion = { title: string; subtitle: string; icon: LucideIcon; colors: string; idea: string; goalIcon: "plane" | "home" | "car" | "wallet" | "shield" | "sparkles" | "target" };
 const SUGGESTIONS: Suggestion[] = [
   { title: "Finanças", subtitle: "Uma reserva para o futuro", icon: Wallet, colors: "from-[#315a4b] to-[#17392f]", idea: "Meus primeiros 10 mil", goalIcon: "wallet" },
   { title: "Viagens", subtitle: "O próximo destino de vocês", icon: Plane, colors: "from-[#476c9b] to-[#273e64]", idea: "Viagem", goalIcon: "plane" },

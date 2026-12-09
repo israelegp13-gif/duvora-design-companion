@@ -12,9 +12,9 @@ import { addDays, addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
   validateSearch: (search: Record<string, unknown>) => ({
-    ...(search.novo === true || search.novo === "true" ? { novo: true as const } : {}),
-    ...(typeof search.ideia === "string" ? { ideia: search.ideia.slice(0, 80) } : {}),
-    ...(["plane", "home", "car", "wallet", "shield", "sparkles", "target"].includes(String(search.icone)) ? { icone: search.icone as IconName } : {}),
+    ...(search["novo"] === true || search["novo"] === "true" ? { novo: true as const } : {}),
+    ...(typeof search["ideia"] === "string" ? { ideia: search["ideia"].slice(0, 80) } : {}),
+    ...(["plane", "home", "car", "wallet", "shield", "sparkles", "target"].includes(String(search["icone"])) ? { icone: search["icone"] as IconName } : {}),
   }),
   head: () => ({ meta: [{ title: "Objetivos — Duvora" }, { name: "description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:title", content: "Objetivos — Duvora" }, { property: "og:description", content: "Transforme os sonhos do casal em planos possíveis." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: GoalsPage,
@@ -114,7 +114,8 @@ function GoalsPage() {
   const contribute = useMutation({
     mutationFn: async (values: { goal: GoalRow; amount: number; note: string; date: string }) => {
       const { data, error } = await supabase.rpc("contribute_to_goal", {
-        p_goal_id: values.goal.id, p_amount_cents: values.amount, p_note: values.note || null, p_contribution_date: values.date,
+        p_goal_id: values.goal.id, p_amount_cents: values.amount, p_contribution_date: values.date,
+        ...(values.note ? { p_note: values.note } : {}),
       });
       if (error) throw error;
       return { before: values.goal, after: (Array.isArray(data) ? data[0] : data) as GoalRow };
@@ -225,7 +226,7 @@ function GoalsPage() {
 }
 
 function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initialIcon, onCreate }: {
-  open: boolean; onOpenChange: (open: boolean) => void; hasPartner: boolean; pending: boolean; initialIdea?: string; initialIcon?: IconName;
+  open: boolean; onOpenChange: (open: boolean) => void; hasPartner: boolean; pending: boolean; initialIdea?: string | undefined; initialIcon?: IconName | undefined;
   onCreate: (values: { name: string; target: number; current: number; icon: IconName; scope: Scope; date: string | null }) => void;
 }) {
   const [name, setName] = useState(initialIdea ?? "");

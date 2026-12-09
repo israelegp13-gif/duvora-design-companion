@@ -247,7 +247,7 @@ function Reports() {
             <div className="flex gap-2">
               {HORIZONS.map((months) => (
                 <button key={months} type="button" aria-pressed={horizon === months} onClick={() => setHorizon(months)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (horizon === months ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
-                  {months} {months === 1 ? "mês" : "meses"}
+                  {months} meses
                 </button>
               ))}
             </div>
