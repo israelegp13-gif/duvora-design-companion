@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
+import { ArrowRight, CircleDollarSign, ShieldCheck, Target, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
+import { Logo } from "@/components/app/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { savePendingInvite } from "@/lib/pending-invite";
 
@@ -9,22 +11,49 @@ export const Route = createFileRoute("/convite/$code")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Convite — Duvora" },
-      { name: "description", content: "Você foi convidado para organizar as finanças a dois no Duvora." }, { property: "og:title", content: "Convite — Duvora" }, { property: "og:description", content: "Você foi convidado para organizar as finanças a dois no Duvora." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+      { title: "Um convite para vocês — Duvora" },
+      { name: "description", content: "Um espaço compartilhado para organizar receitas, despesas e planos a dois." },
+      { property: "og:title", content: "Um convite para vocês — Duvora" },
+      { property: "og:description", content: "Um espaço compartilhado para organizar receitas, despesas e planos a dois." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: Invite,
 });
 
+const VALUE_CARDS = [
+  {
+    title: "Movimentações",
+    short: "Receitas e despesas no mesmo lugar.",
+    description: "Registrem e acompanhem juntos o que entra e sai, com categorias e contexto para cada decisão.",
+    Icon: CircleDollarSign,
+  },
+  {
+    title: "Objetivos",
+    short: "Planos compartilhados, passo a passo.",
+    description: "Transformem uma vontade em meta, acompanhem o progresso e combinem quanto guardar.",
+    Icon: Target,
+  },
+  {
+    title: "Relatórios e projeção",
+    short: "Mais clareza sobre os próximos passos.",
+    description: "Entendam os resultados do período e vejam como lançamentos futuros podem influenciar o saldo.",
+    Icon: TrendingUp,
+  },
+];
+
 function Invite() {
   const { code } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [envelopeOpen, setEnvelopeOpen] = useState(false);
-  const [envelopeRevealed, setEnvelopeRevealed] = useState(false);
-  const session = useQuery({ queryKey: ["session-user"], queryFn: async () => (await supabase.auth.getUser()).data.user ?? null });
+  const [accepted, setAccepted] = useState(false);
+  const session = useQuery({
+    queryKey: ["session-user"],
+    queryFn: async () => (await supabase.auth.getUser()).data.user ?? null,
+  });
   const inv = useQuery({
     queryKey: ["invite", code],
     enabled: !!session.data,
@@ -35,200 +64,225 @@ function Invite() {
     },
   });
 
+  const loading = session.isLoading || (!!session.data && inv.isLoading);
+  const inviterName = inv.data?.valid ? inv.data.inviter_name?.trim() : undefined;
+  const invalid = !!session.data && !inv.isLoading && (!inv.data?.valid || inv.isError);
+
   const login = () => {
     savePendingInvite(code);
     navigate({ to: "/auth" });
   };
+
   const accept = async () => {
+    if (!inv.data?.valid || busy) return;
     setBusy(true);
-    const { error } = await supabase.rpc("accept_invitation", { _code: code });
-    setBusy(false);
-    if (error) { toast.error(error.message); return; }
-    await qc.invalidateQueries();
-    toast.success("Pronto! Agora vocês compartilham as finanças.");
-    navigate({ to: "/inicio", replace: true });
+    try {
+      const { error } = await supabase.rpc("accept_invitation", { _code: code });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      await qc.invalidateQueries();
+      setAccepted(true);
+    } catch {
+      toast.error("Não foi possível confirmar o convite. Tente novamente.");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  return (
-    <main className="min-h-screen bg-cream">
-      <div className="mx-auto w-full max-w-[480px]">
-        <header className="flex flex-col items-center gap-2 rounded-b-[32px] bg-brand px-6 pt-12 pb-16 text-center">
-          <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft">CONVITE</span>
-          <h1 className="font-serif text-[36px] text-primary-foreground">Duvora a dois</h1>
-        </header>
-        <section className="mx-5 -mt-10 flex flex-col items-center gap-4 rounded-3xl bg-card px-5 py-6 text-center shadow-(--shadow-float)">
-          {(session.isLoading || !session.data || inv.isLoading || inv.data?.valid) && (
-            <InviteEnvelope
-              inviterName={inv.data?.valid ? inv.data.inviter_name : undefined}
-              open={envelopeOpen}
-              onOpen={() => setEnvelopeOpen(true)}
-              onReveal={() => setEnvelopeRevealed(true)}
-            />
-          )}
-          {session.isLoading || (session.data && inv.isLoading) ? (
-            <p className="text-muted-foreground">Carregando convite...</p>
-          ) : !session.data ? (
-            envelopeRevealed ? (
-              <>
-                <p className="text-foreground">Você recebeu um convite para compartilhar as finanças no Duvora. Entre com sua conta Google para continuar.</p>
-                <button type="button" onClick={login} className="min-h-12 w-full rounded-2xl bg-brand font-bold text-primary-foreground transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transition-none">Entrar para aceitar</button>
-              </>
-            ) : null
-          ) : !inv.data || !inv.data.valid ? (
-            <>
-              <p className="font-semibold text-expense-fg">{inv.data?.reason ?? "Convite inválido"}</p>
-              <p className="text-sm text-muted-foreground">Peça um novo convite ao seu parceiro.</p>
-              <Link to="/inicio" className="min-h-12 w-full rounded-2xl border-2 border-brand py-3 font-bold text-brand">Ir para o início</Link>
-            </>
-          ) : envelopeRevealed ? (
-            <>
-              <p className="text-lg text-foreground">
-                <strong>{inv.data.inviter_name}</strong> convidou você para compartilhar o mesmo ambiente financeiro.
-              </p>
-              <p className="text-sm text-muted-foreground">Vocês dois verão e poderão registrar as mesmas receitas e despesas.</p>
-              <button type="button" onClick={accept} disabled={busy} className="min-h-12 w-full rounded-2xl bg-brand font-bold text-primary-foreground transition-transform duration-200 hover:-translate-y-0.5 disabled:opacity-60 active:scale-[0.98] motion-reduce:transition-none">
-                {busy ? "Conectando..." : "Aceitar e entrar"}
-              </button>
-              <Link to="/inicio" className="text-sm font-semibold text-muted-foreground">Agora não</Link>
-            </>
-          ) : (
-            <p className="text-sm font-medium text-muted-foreground">Toque no envelope para abrir seu convite.</p>
-          )}
+  const enterDuvora = () => {
+    void navigate({ to: "/inicio", replace: true });
+  };
+
+  useEffect(() => {
+    if (!accepted) return;
+    const timer = window.setTimeout(() => {
+      void navigate({ to: "/inicio", replace: true });
+    }, 2300);
+    return () => window.clearTimeout(timer);
+  }, [accepted, navigate]);
+
+  if (accepted) {
+    return (
+      <main className="flex min-h-svh items-center justify-center overflow-hidden bg-cream px-5 py-10">
+        <section aria-live="polite" className="mx-auto flex w-full max-w-[560px] flex-col items-center text-center">
+          <div className="relative mb-7 flex size-36 items-center justify-center">
+            <span aria-hidden="true" className="absolute inset-0 rounded-full border border-brand/15 animate-pop" />
+            <span aria-hidden="true" className="absolute inset-4 rounded-full border border-brand/20 animate-pop [animation-delay:80ms]" />
+            <Logo size={86} className="text-brand animate-pop [animation-delay:140ms]" />
+          </div>
+          <p className="animate-rise text-[11px] font-bold tracking-[3px] text-brand">CONEXÃO CRIADA</p>
+          <h1 className="mt-3 animate-rise font-serif text-4xl leading-tight text-foreground [animation-delay:80ms] sm:text-5xl">
+            Agora, o Duvora é de vocês.
+          </h1>
+          <p className="mt-4 max-w-[390px] animate-rise text-base leading-relaxed text-muted-foreground [animation-delay:140ms]">
+            O espaço compartilhado está pronto. Vamos começar pela visão geral das finanças de vocês.
+          </p>
+          <div className="mt-8 grid w-full gap-2 text-left sm:grid-cols-3">
+            {VALUE_CARDS.map(({ title, short, Icon }, index) => (
+              <div key={title} className="animate-rise rounded-2xl border border-track bg-card p-3 shadow-(--shadow-soft)" style={{ animationDelay: (180 + index * 70) + "ms" }}>
+                <Icon aria-hidden="true" className="size-4 text-brand" />
+                <p className="mt-2 text-xs font-bold text-foreground">{title}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{short}</p>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={enterDuvora}
+            className="mt-8 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 text-sm font-bold text-primary-foreground transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 sm:w-auto sm:min-w-64"
+          >
+            Entrar no Duvora <ArrowRight aria-hidden="true" className="size-4" />
+          </button>
+          <p className="mt-3 text-xs text-muted-foreground">Abrindo a tela inicial em instantes.</p>
         </section>
-      </div>
-    </main>
-  );
-}
+      </main>
+    );
+  }
 
-function InviteEnvelope({ inviterName, open, onOpen, onReveal }: { inviterName?: string; open: boolean; onOpen: () => void; onReveal: () => void }) {
-  const displayName = inviterName?.trim() || "SEU PARCEIRO";
-  const nameLine = displayName.toLocaleUpperCase("pt-BR").slice(0, 26);
-  const rand = (i: number) => {
-    const value = Math.sin(i * 127.1) * 43758.5453;
-    return value - Math.floor(value);
+  if (invalid) {
+    return (
+      <main className="min-h-svh bg-cream">
+        <header className="flex flex-col items-center rounded-b-[32px] bg-brand px-6 pb-14 pt-10 text-center">
+          <Logo size={54} className="text-cream animate-pop" />
+          <span className="mt-3 animate-rise text-[11px] font-bold tracking-[3px] text-brand-soft">DUVORA A DOIS</span>
+        </header>
+        <section className="mx-auto -mt-8 flex w-[calc(100%-2.5rem)] max-w-[520px] flex-col items-center rounded-3xl bg-card px-6 py-8 text-center shadow-(--shadow-float) animate-rise">
+          <span className="flex size-12 items-center justify-center rounded-full bg-expense-bg text-expense-fg">!</span>
+          <h1 className="mt-4 font-serif text-2xl text-foreground">Este convite não está disponível</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{inv.data?.reason ?? "Peça um novo convite à pessoa que compartilhou o link com você."}</p>
+          <Link to="/inicio" className="mt-6 flex min-h-12 w-full items-center justify-center rounded-2xl bg-brand px-5 text-sm font-bold text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+            Ir para o início
+          </Link>
+        </section>
+      </main>
+    );
+  }
+
+  const continueInvite = () => {
+    if (session.data) void accept();
+    else login();
   };
-  const stars = Array.from({ length: 70 }, (_, i) => ({
-    x: rand(i) * 360,
-    y: rand(i + 99) * 430,
-    r: 0.5 + rand(i + 7) * 1.2,
-    twinkle: i % 3 === 0,
-    delay: rand(i + 3) * 2.6,
-    opacity: 0.35 + rand(i + 5) * 0.4,
-  }));
-  const glints = Array.from({ length: 28 }, (_, i) => ({
-    x: rand(i + 300) * 360,
-    y: 445 + rand(i + 400) * 59,
-    r: 0.6 + rand(i + 500) * 1.1,
-    opacity: 0.35 + rand(i + 600) * 0.5,
-  }));
-  const rays = Array.from({ length: 14 }, (_, i) => {
-    const angle = i * Math.PI * 2 / 14;
-    return {
-      dx: Math.cos(angle) * (60 + rand(i) * 40),
-      dy: Math.sin(angle) * (60 + rand(i + 9) * 40),
-    };
-  });
-  const starPoints = Array.from({ length: 24 }, (_, i) => {
-    const angle = i * Math.PI / 12 - Math.PI / 2;
-    const radius = i % 2 ? 13 : 36;
-    return `${(180 + radius * Math.cos(angle)).toFixed(1)},${(100 + radius * Math.sin(angle)).toFixed(1)}`;
-  }).join(" ");
-  const artworkClass = "duvora-invite-art" + (open ? " open" : "");
 
   return (
-    <button
-      type="button"
-      className="duvora-invite-button"
-      onClick={onOpen}
-      aria-label={open ? "Convite aberto" : `Toque para abrir o convite de ${displayName}`}
-      aria-expanded={open}
-    >
-      <svg
-        className={artworkClass}
-        viewBox="0 0 360 504"
-        aria-hidden="true"
-        onTransitionEnd={(event) => {
-          const target = event.target;
-          if (open && target instanceof SVGElement && target.classList.contains("invite-letter") && event.propertyName === "transform") onReveal();
-        }}
-      >
-        <defs>
-          <linearGradient id="invite-background" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--brand)" />
-            <stop offset="1" stopColor="var(--background)" />
-          </linearGradient>
-          <linearGradient id="invite-glow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--brand)" stopOpacity="0" />
-            <stop offset="1" stopColor="var(--brand-mint)" />
-          </linearGradient>
-          <linearGradient id="invite-seal-fill" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="var(--brand)" />
-            <stop offset="1" stopColor="var(--ok)" />
-          </linearGradient>
-          <clipPath id="invite-envelope-window">
-            <rect x="0" y="0" width="360" height="440" />
-          </clipPath>
-        </defs>
-        <rect width="360" height="504" fill="url(#invite-background)" />
-        <rect y="400" width="360" height="104" fill="url(#invite-glow)" />
-        <g className="invite-stars">
-          {stars.map((star, i) => (
-            <circle
-              key={i}
-              cx={star.x}
-              cy={star.y}
-              r={star.r}
-              fill="var(--primary-foreground)"
-              opacity={star.twinkle ? undefined : star.opacity}
-              className={star.twinkle ? "invite-twinkle" : undefined}
-              style={star.twinkle ? { animationDelay: `${star.delay}s` } : undefined}
-            />
+    <main className="min-h-svh overflow-hidden bg-cream text-foreground">
+      <section className="relative isolate overflow-hidden bg-brand text-primary-foreground">
+        <span aria-hidden="true" className="pointer-events-none absolute -right-28 -top-32 size-[420px] rounded-full border border-brand-soft/10" />
+        <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 size-[290px] rounded-full border border-brand-soft/10" />
+        <header className="relative z-10 mx-auto flex max-w-[1160px] items-center justify-between px-5 py-5 lg:px-10">
+          <div className="flex items-center gap-3">
+            <Logo size={42} className="text-cream animate-pop" />
+            <span className="font-serif text-xl tracking-wide text-cream">Duvora</span>
+          </div>
+          <span className="rounded-full border border-brand-soft/25 px-3 py-2 text-[10px] font-bold tracking-[1.5px] text-brand-soft sm:text-[11px]">
+            UM CONVITE PARTICULAR
+          </span>
+        </header>
+
+        <div className="relative z-10 mx-auto grid max-w-[1160px] gap-10 px-5 pb-14 pt-7 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-16 lg:px-10 lg:pb-24 lg:pt-10">
+          <div className="animate-rise">
+            <p className="text-[11px] font-bold tracking-[2.5px] text-brand-mint">FINANÇAS A DOIS, COM MAIS CLAREZA</p>
+            <h1 className="mt-5 max-w-[680px] font-serif text-[42px] leading-[1.08] text-cream sm:text-6xl lg:text-7xl">
+              Um espaço comum para cuidar do que vocês estão construindo.
+            </h1>
+            <p className="mt-5 max-w-[580px] text-base leading-relaxed text-brand-soft sm:text-lg">
+              {inviterName ? (
+                <><strong className="font-semibold text-cream">{inviterName}</strong> convidou você para organizar receitas, despesas e planos no mesmo lugar — com uma visão compartilhada para decidir juntos.</>
+              ) : (
+                "A pessoa que enviou este convite quer compartilhar com você um espaço para organizar receitas, despesas e planos — com mais clareza para conversar e decidir juntos."
+              )}
+            </p>
+
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                onClick={continueInvite}
+                disabled={loading || busy}
+                aria-busy={loading || busy}
+                className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-cream px-6 text-sm font-bold text-brand shadow-(--shadow-soft) transition-transform duration-150 active:scale-[0.98] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint"
+              >
+                {busy ? "Conectando vocês..." : loading ? "Preparando o convite..." : session.data ? "Aceitar convite e entrar" : "Aceitar convite"}
+                {!busy && !loading && <ArrowRight aria-hidden="true" className="size-4" />}
+              </button>
+              <a href="#como-funciona" className="flex min-h-12 items-center justify-center px-4 text-sm font-semibold text-brand-soft underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint">
+                Entender como funciona
+              </a>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-brand-soft">
+              {session.data ? "Ao aceitar, as duas contas passam a compartilhar o espaço financeiro do casal." : "Você entrará com sua conta Google para confirmar o convite."}
+            </p>
+          </div>
+
+          <aside className="animate-rise rounded-[28px] border border-primary-foreground/10 bg-primary-foreground/[0.06] p-5 shadow-(--shadow-float) backdrop-blur-sm [animation-delay:120ms] sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-bold tracking-[2px] text-brand-mint">O QUE VOCÊS GANHAM</p>
+                <h2 className="mt-2 font-serif text-2xl leading-tight text-cream sm:text-3xl">Uma visão. Dois caminhos. Planos em comum.</h2>
+              </div>
+              <div className="hidden size-14 shrink-0 items-center justify-center rounded-2xl bg-cream/10 sm:flex">
+                <Logo size={35} className="text-cream" />
+              </div>
+            </div>
+            <div className="mt-6 flex flex-col divide-y divide-primary-foreground/10">
+              {VALUE_CARDS.map(({ title, short, Icon }, index) => (
+                <div key={title} className="flex items-center gap-4 py-4 animate-rise" style={{ animationDelay: (150 + index * 70) + "ms" }}>
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-cream/10 text-brand-mint">
+                    <Icon aria-hidden="true" className="size-5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-cream">{title}</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-brand-soft">{short}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex items-start gap-3 rounded-2xl bg-primary-foreground/[0.07] p-4">
+              <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-mint" />
+              <p className="text-xs leading-relaxed text-brand-soft">Um espaço privado para vocês dois: as finanças do casal não ficam públicas.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="como-funciona" className="mx-auto max-w-[1160px] px-5 py-14 lg:px-10 lg:py-20">
+        <div className="max-w-[680px] animate-rise">
+          <p className="text-[11px] font-bold tracking-[2.5px] text-brand">NA PRÁTICA</p>
+          <h2 className="mt-3 font-serif text-3xl leading-tight text-foreground sm:text-4xl">Mais clareza no dia a dia. Mais intenção nos planos.</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+            O Duvora ajuda vocês a ver a mesma realidade financeira e a combinar o próximo passo com mais tranquilidade.
+          </p>
+        </div>
+        <div className="mt-7 grid gap-3 md:grid-cols-3">
+          {VALUE_CARDS.map(({ title, description, Icon }, index) => (
+            <article key={title} className="animate-rise rounded-3xl border border-track bg-card p-5 shadow-(--shadow-soft)" style={{ animationDelay: (80 + index * 70) + "ms" }}>
+              <div className="flex size-11 items-center justify-center rounded-2xl bg-income-bg text-income-fg">
+                <Icon aria-hidden="true" className="size-5" />
+              </div>
+              <h3 className="mt-5 font-serif text-xl text-foreground">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+            </article>
           ))}
-          {glints.map((glint, i) => (
-            <circle key={`g-${i}`} cx={glint.x} cy={glint.y} r={glint.r} fill={i % 2 ? "var(--brand-soft)" : "var(--primary-foreground)"} opacity={glint.opacity} />
-          ))}
-        </g>
-        <g clipPath="url(#invite-envelope-window)">
-          <polygon className="invite-envelope-back" points="40,240 180,150 320,240" fill="var(--ok)" />
-          <rect x="40" y="240" width="280" height="200" fill="var(--brand-mint)" />
-          <g className="invite-letter">
-            <rect x="85" y="50" width="190" height="300" rx="16" fill="var(--invite-paper)" />
-            <polygon points={starPoints} fill="var(--brand-soft)" />
-            <text x="180" y="176" textAnchor="middle" fontFamily="Georgia,serif" fontSize="29" fontWeight="700" fill="var(--invite-ink)" letterSpacing="-1.2">DUVORA</text>
-            <text x="180" y="207" textAnchor="middle" fontFamily="Georgia,serif" fontSize="22" fill="var(--invite-ink)" letterSpacing="1">A DOIS</text>
-            <g fontFamily="Arial,sans-serif" fontSize="10" fill="var(--invite-ink)" textAnchor="middle">
-              <text x="180" y="238">Receitas, despesas e planos</text>
-              <text x="180" y="253">para organizar em conjunto.</text>
-              <text x="180" y="285" fontWeight="700" letterSpacing="1.2">CONVITE DE</text>
-              <text x="180" y="305" fontWeight="700" fontSize="12" textLength="156" lengthAdjust="spacingAndGlyphs">{nameLine}</text>
-            </g>
-          </g>
-          <polygon points="40,240 180,345 320,240 320,440 40,440" fill="var(--brand-mint)" />
-          <polygon points="40,240 180,345 40,440" fill="var(--brand)" opacity=".08" />
-          <polygon points="320,240 180,345 320,440" fill="var(--brand)" opacity=".12" />
-          <polygon className="invite-flap" points="40,240 320,240 180,345" fill="var(--brand-soft)" />
-        </g>
-        <g className="invite-seal">
-          <circle cx="180" cy="335" r="17" fill="url(#invite-seal-fill)" />
-          <circle cx="180" cy="335" r="12" fill="none" stroke="var(--primary-foreground)" strokeOpacity=".55" strokeWidth="1" />
-          <text x="180" y="340" textAnchor="middle" fontFamily="Georgia,serif" fontSize="14" fontWeight="700" fill="var(--primary-foreground)">D</text>
-        </g>
-        <g className="invite-burst">
-          {rays.map((ray, i) => (
-            <circle key={i} cx="180" cy="335" r="2.2" fill="var(--brand-soft)" style={{ "--dx": `${ray.dx.toFixed(0)}px`, "--dy": `${ray.dy.toFixed(0)}px` } as CSSProperties} />
-          ))}
-        </g>
-        <g className="invite-closed-label" fontFamily="Georgia,serif" fill="var(--primary-foreground)" textAnchor="middle">
-          <text x="180" y="392" fontSize="12" letterSpacing="3" opacity=".85">CONVITE PARA</text>
-          <text x="180" y="414" fontSize="17" fontWeight="700" letterSpacing="2" textLength="250" lengthAdjust="spacingAndGlyphs">{nameLine}</text>
-          <text className="invite-hint" x="180" y="474" fontFamily="Arial,sans-serif" fontSize="11" letterSpacing="1">TOQUE PARA ABRIR</text>
-        </g>
-        <g className="invite-reveal invite-reveal--main" fontFamily="Georgia,serif" fontWeight="700" fill="var(--primary-foreground)" textAnchor="middle" letterSpacing="4">
-          <text x="180" y="388" fontSize="20">FINANÇAS</text>
-          <text x="180" y="414" fontSize="20">A DOIS</text>
-        </g>
-        <text className="invite-reveal invite-reveal--tagline" x="180" y="474" textAnchor="middle" fontFamily="Arial,sans-serif" fontWeight="600" fontSize="11" fill="var(--primary-foreground)">UM SÓ LUGAR PARA VOCÊS</text>
-      </svg>
-    </button>
+        </div>
+        <div className="mt-5 flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-(--shadow-soft) sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="flex items-start gap-3">
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand" />
+            <div>
+              <p className="text-sm font-bold text-foreground">A experiência começa com vocês dois.</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Movimentações, objetivos e relatórios ficam no espaço privado do casal.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={continueInvite}
+            disabled={loading || busy}
+            className="flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-brand px-5 text-sm font-bold text-primary-foreground transition-transform duration-150 active:scale-[0.98] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            {busy ? "Conectando..." : loading ? "Preparando..." : session.data ? "Aceitar o convite" : "Quero começar a dois"}
+            {!busy && !loading && <ArrowRight aria-hidden="true" className="size-4" />}
+          </button>
+        </div>
+      </section>
+    </main>
   );
 }
