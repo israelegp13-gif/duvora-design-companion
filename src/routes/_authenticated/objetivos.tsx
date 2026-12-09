@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -135,30 +136,27 @@ function GoalsPage() {
   const filtered = goals.filter((goal) => filter === "all" || goal.scope === filter);
 
   return (
-    <main className="mx-auto w-full max-w-[480px] pb-5">
-      <header className="relative overflow-hidden rounded-b-[32px] bg-brand px-6 pt-7 pb-12 text-primary-foreground">
+    <main className="mx-auto w-full max-w-[480px] pb-24">
+      <header className="relative overflow-hidden rounded-b-[32px] bg-brand px-5 pt-6 pb-10 text-primary-foreground sm:px-6 sm:pt-7 sm:pb-12">
         <div aria-hidden="true" className="pointer-events-none absolute -right-9 -top-8 size-40 rounded-full border border-white/10" />
         <div aria-hidden="true" className="pointer-events-none absolute -right-2 top-9 size-24 rounded-full border border-white/10" />
         <span className="text-xs font-semibold tracking-[3px] text-brand-soft">SONHOS DO CASAL</span>
-        <h1 className="mt-2 font-serif text-3xl">Objetivos</h1>
-        <p className="mt-1 max-w-xs text-sm text-brand-soft">Planos grandes começam com passos possíveis.</p>
-        <div className="mt-5 flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-sm text-primary-foreground">
+        <h1 className="mt-2 font-serif text-2xl sm:text-3xl">Objetivos</h1>
+        <p className="mt-1 max-w-xs text-sm leading-relaxed text-brand-soft">Planos que vocês constroem juntos.</p>
+        <div className="mt-4 flex min-w-0 items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-sm text-primary-foreground">
           <Target aria-hidden="true" className="size-4 text-brand-mint" />
-          <span>{goals.filter((goal) => goal.current_cents < goal.target_cents).length} {goals.filter((goal) => goal.current_cents < goal.target_cents).length === 1 ? "objetivo no caminho" : "objetivos no caminho"}</span>
+          <span className="min-w-0 break-words text-xs leading-snug sm:text-sm">{goals.filter((goal) => goal.current_cents < goal.target_cents).length} {goals.filter((goal) => goal.current_cents < goal.target_cents).length === 1 ? "objetivo no caminho" : "objetivos no caminho"}</span>
         </div>
       </header>
 
-      <div className="-mt-4 flex items-center justify-between gap-3 px-5">
-        <div role="group" aria-label="Filtrar objetivos" className="flex rounded-2xl bg-card p-1 shadow-(--shadow-float)">
+      <div className="-mt-4 px-5">
+        <div role="group" aria-label="Filtrar objetivos" className="flex w-full rounded-2xl bg-card p-1 shadow-(--shadow-float)">
           {([["all", "Todos"], ["couple", "Casal"], ["individual", "Só eu"]] as ["all" | Scope, string][]).map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={"min-h-10 rounded-xl px-3 text-sm font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 " + (filter === value ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
+            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={"min-h-10 min-w-0 flex-1 rounded-xl px-2 text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 " + (filter === value ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
               {label}
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setCreateOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-brand-mint px-3 font-bold text-brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100">
-          <Plus aria-hidden="true" className="size-4" /> <span className="hidden min-[360px]:inline">Novo objetivo</span><span className="min-[360px]:hidden">Novo</span>
-        </button>
       </div>
 
       {isLoading ? (
@@ -193,15 +191,15 @@ function GoalsPage() {
                     </div>
                   </div>
                 </div>
-                <div className="mt-4 flex items-end justify-between gap-3">
-                  <p className="font-serif text-2xl text-brand">{brl(goal.current_cents)}<span className="ml-1 font-sans text-sm text-muted-foreground">guardados</span></p>
-                  <p className="shrink-0 text-sm font-semibold text-foreground">{percent}% <span className="text-muted-foreground">de {brl(goal.target_cents)}</span></p>
+                <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+                  <p className="min-w-0 truncate font-serif text-xl text-brand sm:text-2xl">{brl(goal.current_cents)}<span className="ml-1 font-sans text-xs text-muted-foreground sm:text-sm">guardados</span></p>
+                  <p className="shrink-0 whitespace-nowrap text-xs font-semibold text-foreground sm:text-sm">{percent}% <span className="text-muted-foreground">de {brl(goal.target_cents)}</span></p>
                 </div>
                 <div role="progressbar" aria-label={"Progresso de " + goal.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-2 h-3 overflow-hidden rounded-full bg-track">
                   <div className="h-full origin-left rounded-full bg-brand-mint transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none" style={{ transform: "scaleX(" + (percent / 100) + ")" }} />
                 </div>
-                <p className={"mt-3 text-sm " + (done ? "font-semibold text-income-fg" : "text-muted-foreground")}>{effort(goal.target_cents, goal.current_cents, goal.target_date)}</p>
-                <div className="mt-4 flex items-center justify-between border-t border-track pt-3">
+                <p className={"mt-3 break-words text-sm leading-relaxed " + (done ? "font-semibold text-income-fg" : "text-muted-foreground")}>{effort(goal.target_cents, goal.current_cents, goal.target_date)}</p>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-track pt-3">
                   <span className="text-xs text-muted-foreground">{done ? "A meta virou conquista." : brl(remaining) + " para alcançar"}</span>
                   {!done && <button type="button" onClick={() => setContributeGoal(goal)} className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100">Guardar valor</button>}
                 </div>
@@ -212,6 +210,26 @@ function GoalsPage() {
       )}
 
       {couple && !couple.partner && <p className="mx-5 mt-4 rounded-2xl bg-income-bg px-4 py-3 text-sm text-income-fg">Conecte seu parceiro para criar objetivos compartilhados.</p>}
+
+      {createPortal(
+        <div
+          className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
+          style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
+        >
+          <button
+            type="button"
+            aria-label="Novo objetivo"
+            aria-haspopup="dialog"
+            aria-expanded={createOpen}
+            title="Novo objetivo"
+            onClick={() => setCreateOpen(true)}
+            className="pointer-events-auto ml-auto flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-mint text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:scale-[1.02] active:scale-[0.96] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+          >
+            <Plus aria-hidden="true" className="size-6" strokeWidth={2.5} />
+          </button>
+        </div>,
+        document.body,
+      )}
 
       <GoalForm
         open={createOpen} onOpenChange={setCreateOpen} hasPartner={!!couple?.partner} initialIdea={ideia} initialIcon={icone}
