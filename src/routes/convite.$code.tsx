@@ -5,7 +5,7 @@ import { ArrowRight, CircleDollarSign, ShieldCheck, Target, TrendingUp } from "l
 import { toast } from "sonner";
 import { Logo } from "@/components/app/Logo";
 import { supabase } from "@/integrations/supabase/client";
-import { savePendingInvite } from "@/lib/pending-invite";
+import { savePendingInvite, takePendingInvite, WELCOMED_KEY } from "@/lib/pending-invite";
 
 export const Route = createFileRoute("/convite/$code")({
   ssr: false,
@@ -133,6 +133,16 @@ function Invite() {
     void navigate({ to: "/inicio", replace: true });
   };
 
+  const exploreAlone = () => {
+    takePendingInvite();
+    localStorage.setItem(WELCOMED_KEY, "1");
+    if (session.data) {
+      void navigate({ to: "/inicio" });
+      return;
+    }
+    void navigate({ to: "/auth" });
+  };
+
   useEffect(() => {
     if (!accepted) return;
     const timer = window.setTimeout(() => {
@@ -246,10 +256,21 @@ function Invite() {
                 {busy ? "Conectando vocês..." : loading ? "Preparando o convite..." : session.data ? "Aceitar convite e entrar" : "Entrar para revisar convite"}
                 {!busy && !loading && <ArrowRight aria-hidden="true" className="size-4" />}
               </button>
+              <button
+                type="button"
+                onClick={exploreAlone}
+                disabled={loading || busy}
+                className="flex min-h-12 items-center justify-center rounded-2xl border border-brand-soft/25 px-5 text-sm font-semibold text-cream transition-colors hover:bg-primary-foreground/[0.06] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint"
+              >
+                Experimentar sozinho primeiro
+              </button>
               <a href="#como-funciona" className="flex min-h-12 items-center justify-center px-4 text-sm font-semibold text-brand-soft underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint">
                 Entender como funciona
               </a>
             </div>
+            <p className="mt-3 max-w-[580px] text-xs leading-relaxed text-brand-soft">
+              O convite continua pendente enquanto estiver válido. Você pode voltar a este link para aceitar depois. Se aceitar, os lançamentos e limites criados no espaço individual serão transferidos para o ambiente compartilhado e ficarão visíveis para ambos.
+            </p>
           </div>
 
           <aside className="animate-rise rounded-[28px] border border-primary-foreground/10 bg-primary-foreground/[0.06] p-5 shadow-(--shadow-float) backdrop-blur-sm [animation-delay:120ms] sm:p-7">
