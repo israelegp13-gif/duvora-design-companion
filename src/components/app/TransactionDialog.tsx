@@ -167,13 +167,13 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
           <span className="text-xs font-semibold tracking-[1px] text-muted-foreground uppercase">{mode === "installment" && !editing ? "Valor total da compra" : "Valor"}</span>
           <span className="flex items-baseline justify-center gap-1">
             <span className="font-serif text-2xl text-muted-foreground">R$</span>
-            <input inputMode="numeric" value={amount} onChange={(e) => setAmount(maskMoney(e.target.value))} placeholder="0,00" aria-label="Valor" className={`w-full min-w-0 max-w-[240px] bg-transparent text-center font-serif text-[40px] leading-tight outline-hidden ${type === "expense" ? "text-expense-fg" : "text-income-fg"}`} />
+            <input id="transaction-amount" name="amount" autoComplete="off" inputMode="numeric" value={amount} onChange={(e) => setAmount(maskMoney(e.target.value))} placeholder="0,00" aria-label="Valor" className={`w-full min-w-0 max-w-[240px] bg-transparent text-center font-serif text-[40px] leading-tight outline-hidden ${type === "expense" ? "text-expense-fg" : "text-income-fg"}`} />
           </span>
         </label>
 
         <label className="flex flex-col gap-1">
           <span className={label}>Descrição</span>
-          <input value={desc} maxLength={120} onChange={(e) => setDesc(e.target.value)} placeholder="Ex.: Feira da semana" className={field} />
+          <input id="transaction-description" name="description" autoComplete="off" value={desc} maxLength={120} onChange={(e) => setDesc(e.target.value)} placeholder="Ex.: Feira da semana" className={field} />
         </label>
 
         <fieldset className="flex flex-col gap-1">
@@ -190,7 +190,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
 
         <label className="flex flex-col gap-1">
           <span className={label}>{mode === "installment" && !editing ? "Data da 1ª parcela" : "Data"}</span>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} px-3`} />
+          <input id="transaction-date" name="transaction_date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} px-3`} />
         </label>
 
         <fieldset className="flex flex-col gap-2 rounded-3xl bg-card p-3">
@@ -219,7 +219,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
             <div className="flex flex-col gap-2">
               <label className="flex items-center justify-between gap-3">
                 <span className="text-[14px] font-semibold text-foreground">Parcelas</span>
-                <select value={count} onChange={(e) => setCount(Number(e.target.value))} className="min-h-10 rounded-xl bg-cream px-3 text-foreground outline-hidden">
+                <select id="installment-count" name="installment_count" value={count} onChange={(e) => setCount(Number(e.target.value))} className="min-h-10 rounded-xl bg-cream px-3 text-foreground outline-hidden">
                   {Array.from({ length: 59 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>{n}x</option>)}
                 </select>
               </label>
@@ -242,9 +242,9 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
         {!(mode === "installment" && !editing) && (
           <fieldset className="flex flex-col gap-1">
             <legend className={`mb-1 ${label}`}>Status</legend>
-            <div className="flex rounded-2xl bg-card p-1" role="radiogroup" aria-label="Status">
+            <div className="flex rounded-2xl bg-card p-1" role="group" aria-label="Status do lançamento">
               {statusOpts.map(([v, l]) => (
-                <button key={l} type="button" role="radio" aria-checked={paid === v} onClick={() => setPaid(v)} className={`min-h-11 flex-1 rounded-xl text-[15px] font-semibold transition-colors ${paid === v ? (v ? "bg-income-bg text-income-fg" : "bg-brand text-primary-foreground") : "text-muted-foreground"}`}>
+                <button key={l} type="button" aria-pressed={paid === v} onClick={() => setPaid(v)} className={`min-h-11 flex-1 rounded-xl text-[15px] font-semibold transition-colors ${paid === v ? (v ? "bg-income-bg text-income-fg" : "bg-brand text-primary-foreground") : "text-muted-foreground"}`}>
                   {v ? "✓ " : ""}{l}
                 </button>
               ))}
@@ -254,7 +254,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
 
         <label className="flex flex-col gap-1">
           <span className={label}>Observações <span className="font-normal text-muted-foreground">(opcional)</span></span>
-          <textarea value={notes} maxLength={500} rows={3} onChange={(e) => setNotes(e.target.value)} placeholder="Detalhes, combinados, forma de pagamento..." className={`${field} resize-none py-3`} />
+          <textarea id="transaction-notes" name="notes" value={notes} maxLength={500} rows={3} onChange={(e) => setNotes(e.target.value)} placeholder="Detalhes, combinados, forma de pagamento..." className={`${field} resize-none py-3`} />
           <span className="self-end text-[12px] text-muted-foreground">{notes.length}/500</span>
         </label>
 

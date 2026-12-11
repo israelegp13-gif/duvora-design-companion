@@ -18,16 +18,16 @@ export function BottomNav() {
             <Link
               to={to}
               aria-label={label}
-              className="relative flex min-h-[64px] items-center justify-center text-muted-foreground transition-colors duration-200 motion-reduce:transition-none"
+              className="relative flex min-h-[64px] flex-col items-center justify-center gap-0.5 px-1 py-2 text-muted-foreground transition-colors duration-200 motion-reduce:transition-none"
               activeProps={{
-                className: "text-brand [&>span:first-child]:scale-105 [&>span:first-child]:bg-brand/10 [&>span:first-child]:text-brand [&>span:last-child]:opacity-100",
+                className: "text-brand [&>span:first-child]:bg-brand/10 [&>span:first-child]:text-brand [&>span:last-child]:font-semibold",
                 "aria-current": "page",
               }}
             >
-              <span className="grid size-8 place-items-center rounded-full text-current transition-[background-color,transform,color] duration-200 motion-reduce:transition-none">
-                <Icon aria-hidden="true" className="size-[21px] transition-transform duration-200 motion-reduce:transition-none" />
+              <span className="grid size-8 place-items-center rounded-full text-current transition-[background-color,color] duration-200 motion-reduce:transition-none">
+                <Icon aria-hidden="true" className="size-[21px]" />
               </span>
-              <span aria-hidden="true" className="absolute bottom-1 size-1 rounded-full bg-brand opacity-0 transition-opacity duration-200 motion-reduce:transition-none" />
+              <span className="max-w-full text-center text-[10px] leading-tight">{label}</span>
             </Link>
           </li>
         ))}

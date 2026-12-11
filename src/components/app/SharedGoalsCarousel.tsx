@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type WheelEvent as ReactWheelEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type WheelEvent as ReactWheelEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BadgePercent, CarFront, HeartPulse, House, Laptop, Music2, Plane, Plus, ShieldCheck, Sparkles, Target, Wallet, type LucideIcon } from "lucide-react";
@@ -107,6 +107,15 @@ export function SharedGoalsCarousel() {
     event.currentTarget.scrollLeft += event.deltaY;
     event.preventDefault();
   };
+  const handleRailKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    event.currentTarget.scrollBy({
+      left: (event.key === "ArrowRight" ? 1 : -1) * event.currentTarget.clientWidth * 0.8,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  };
 
   return (
     <section aria-labelledby="shared-goals-title" className="mt-5 overflow-hidden">
@@ -116,8 +125,8 @@ export function SharedGoalsCarousel() {
           <h2 id="shared-goals-title" className="font-serif text-xl text-brand">Objetivos compartilhados</h2>
         </div>
       </div>
-      <p className="mx-6 mt-2 text-xs leading-relaxed text-muted-foreground">
-        Arraste para o lado e mantenha o próximo plano à vista.
+      <p id="shared-goals-help" className="mx-6 mt-2 text-xs leading-relaxed text-muted-foreground">
+        Deslize para explorar. No computador, foque esta área e use as setas esquerda e direita.
       </p>
 
       {isLoading ? (
@@ -130,9 +139,13 @@ export function SharedGoalsCarousel() {
           onMouseDown={startDrag}
           onClickCapture={preventDraggedClick}
           onWheel={handleWheel}
-          className={"flex snap-x snap-mandatory select-none gap-3 overflow-x-auto px-5 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden " + (dragging ? "cursor-grabbing" : "cursor-grab")}
+          onKeyDown={handleRailKeyDown}
+          tabIndex={0}
+          role="region"
+          aria-labelledby="shared-goals-title"
+          aria-describedby="shared-goals-help"
+          className={"flex snap-x snap-mandatory select-none gap-3 overflow-x-auto px-5 pb-3 pt-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden " + (dragging ? "cursor-grabbing" : "cursor-grab")}
           style={{ touchAction: "pan-x pan-y" }}
-          aria-label="Carrossel de objetivos compartilhados"
         >
           {sharedGoals.length > 0 ? (
             <>
