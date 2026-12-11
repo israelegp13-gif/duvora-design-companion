@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, BellRing } from "lucide-react";
+import { toast } from "sonner";
 import { PersonAvatar } from "@/components/app/Avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,11 +15,19 @@ export function NotificationsBell() {
   const markAll = async () => {
     const ids = data.filter((n) => !n.is_read).map((n) => n.id);
     if (!ids.length) return;
-    await supabase.from("notifications").update({ is_read: true }).in("id", ids);
+    const { error } = await supabase.from("notifications").update({ is_read: true }).in("id", ids);
+    if (error) {
+      toast.error("Não foi possível atualizar as notificações. Tente novamente.");
+      return;
+    }
     qc.invalidateQueries({ queryKey: keys.notif });
   };
   const markOne = async (id: string) => {
-    await supabase.from("notifications").update({ is_read: true }).eq("id", id);
+    const { error } = await supabase.from("notifications").update({ is_read: true }).eq("id", id);
+    if (error) {
+      toast.error("Não foi possível atualizar esta notificação. Tente novamente.");
+      return;
+    }
     qc.invalidateQueries({ queryKey: keys.notif });
   };
 
