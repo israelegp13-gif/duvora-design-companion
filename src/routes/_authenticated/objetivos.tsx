@@ -295,18 +295,18 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
 
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
             Nome do objetivo
-            <input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Carro novo" className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
+            <input name="goalName" autoComplete="off" required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Carro novo" className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
           </label>
 
           <div className="grid grid-cols-2 gap-3">
             <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
               Valor da meta
-              <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input required inputMode="decimal" value={targetInput} onChange={(event) => setTargetInput(event.target.value)} placeholder="10.000,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
+              <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input name="targetAmount" autoComplete="off" required inputMode="decimal" value={targetInput} onChange={(event) => setTargetInput(event.target.value)} placeholder="10.000,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
               {targetInput && !target && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
             </label>
             <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
               Já tenho <span className="font-normal text-muted-foreground">(opcional)</span>
-              <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input inputMode="decimal" value={currentInput} onChange={(event) => setCurrentInput(event.target.value)} placeholder="0,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
+              <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input name="currentAmount" autoComplete="off" inputMode="decimal" value={currentInput} onChange={(event) => setCurrentInput(event.target.value)} placeholder="0,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
               {current !== null && target && current > target && <span className="text-xs font-normal text-expense-fg">Esse valor não pode superar a meta.</span>}
               {currentInput && current === null && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
             </label>
@@ -332,7 +332,7 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
               })}
               <label className={"relative flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold focus-within:ring-2 focus-within:ring-brand/40 " + (dateChoice === "custom" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>
                 <CalendarDays aria-hidden="true" className="size-3.5" /> Escolher data
-                <input type="date" min={addDays(todayISO(), 1)} value={date} onChange={(event) => { setDate(event.target.value); setDateChoice("custom"); }} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Escolher data do objetivo" />
+                <input name="targetDate" autoComplete="off" type="date" min={addDays(todayISO(), 1)} value={date} onChange={(event) => { setDate(event.target.value); setDateChoice("custom"); }} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Escolher data do objetivo" />
               </label>
             </div>
             {date && <p className="mt-2 text-xs text-muted-foreground">Prazo: {new Date(date + "T12:00:00").toLocaleDateString("pt-BR")}</p>}
@@ -388,16 +388,16 @@ function ContributionForm({ goal, onOpenChange, pending, onContribute }: {
         {goal && <form onSubmit={submit} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
             Valor do aporte
-            <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input required autoFocus inputMode="decimal" value={amountInput} onChange={(event) => setAmountInput(event.target.value)} placeholder="0,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
+            <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input name="contributionAmount" autoComplete="off" required autoFocus inputMode="decimal" value={amountInput} onChange={(event) => setAmountInput(event.target.value)} placeholder="0,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
             {amount && amount > remaining && <span className="text-xs font-normal text-expense-fg">O aporte máximo é {brl(remaining)}.</span>}
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
             Data
-            <input type="date" required max={todayISO()} value={date} onChange={(event) => setDate(event.target.value)} className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal" />
+            <input name="contributionDate" autoComplete="off" type="date" required max={todayISO()} value={date} onChange={(event) => setDate(event.target.value)} className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal" />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
             Observação <span className="font-normal text-muted-foreground">(opcional)</span>
-            <input maxLength={160} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ex.: bônus do trabalho" className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
+            <input name="contributionNote" autoComplete="off" maxLength={160} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ex.: bônus do trabalho" className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
           </label>
           <Button type="submit" disabled={pending || !amount || amount > remaining || !date} className="mt-1 min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground hover:bg-brand">
             {pending ? "Guardando..." : "Confirmar aporte"}
