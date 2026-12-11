@@ -10,7 +10,7 @@ import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { firstName, useCategories, useCouple, useTransactions, type Transaction } from "@/lib/data";
+import { firstName, useAccounts, useCategories, useCouple, useTransactions, type Transaction } from "@/lib/data";
 import { addDays, addMonths, brl, fromISO, periodRange, statusLabel, todayISO, type Period } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/movimentacoes")({
@@ -60,6 +60,8 @@ function History() {
       : "bg-income-bg text-income-fg";
   const monthBalance = txs.filter((t) => t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd).reduce((sum, t) => sum + (t.type === "income" ? t.amount_cents : -t.amount_cents), 0);
 
+  const { data: accData } = useAccounts(couple?.coupleId);
+  const accountName = (id: string | null) => { const a = id ? accData?.accounts.find((x) => x.id === id) : undefined; return a ? `${a.bank} · ${a.name}` : "Não informada"; };
   const nameOf = (uid: string) => (uid === couple?.userId ? "Você" : uid === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
   const catOf = (id: string) => cats.find((c) => c.id === id);
   const dateLabel = (iso: string) => {
@@ -359,6 +361,7 @@ function History() {
                     ["Data", fromISO(detail.transaction_date).toLocaleDateString("pt-BR")],
                     ["Categoria", catOf(detail.category_id)?.name ?? "Outros"],
                     ["Tipo", detail.installment_total ? "Parcela " + detail.installment_number + "/" + detail.installment_total : detail.recurrence_type === "weekly" ? "Fixo · toda semana" : detail.recurrence_type === "monthly" ? "Fixo · todo mês" : "Único"],
+                    ["Conta", accountName(detail.account_id)],
                     ["Lançado por", nameOf(detail.user_id)],
                   ].map(([label, value]) => (
                     <div key={label} className="grid grid-cols-[minmax(74px,0.7fr)_minmax(0,1fr)] gap-3">

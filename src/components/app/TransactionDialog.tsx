@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { useCategories, useCouple, type Transaction } from "@/lib/data";
+import { useAccounts, useCategories, useCouple, type Transaction } from "@/lib/data";
 import { brl, buildInstallments, maskMoney, parseMoney, splitCents, statusLabel, todayISO, type TxType } from "@/lib/finance";
 import { CategoryIcon } from "./CategoryIcon";
 
@@ -23,7 +23,9 @@ const label = "text-sm font-semibold text-foreground";
 export function TransactionDialog({ open, onOpenChange, initialType = "expense", editing }: Props) {
   const { data: couple } = useCouple();
   const { data: cats = [] } = useCategories();
+  const { data: accData } = useAccounts(couple?.coupleId);
   const qc = useQueryClient();
+  const [account, setAccount] = useState("");
   const [type, setType] = useState<TxType>(initialType);
   const [amount, setAmount] = useState("");
   const [desc, setDesc] = useState("");
@@ -52,6 +54,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
       setFreq(editing.recurrence_type === "weekly" ? "weekly" : "monthly");
       setCount(editing.installment_total ?? 2);
       setPaid(editing.paid);
+      setAccount(editing.account_id ?? "");
     } else {
       setType(initialType);
       setAmount("");
@@ -63,9 +66,11 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
       setFreq("monthly");
       setCount(2);
       setPaid(false);
+      setAccount("");
     }
   }, [open, editing, initialType]);
 
+  const accountOpts = (accData?.accounts ?? []).filter((a) => !a.archived_at || a.id === editing?.account_id);
   const list = cats.filter((c) => c.type === type);
   const isInstallmentEdit = !!editing?.installment_total;
   const cents = parseMoney(amount);
@@ -87,7 +92,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
     if (!couple) return;
     busy.current = true;
     setSaving(true);
-    const common = { type, category_id: cat, notes: notes.trim().slice(0, 500) };
+    const common = { type, category_id: cat, notes: notes.trim().slice(0, 500), account_id: account || null };
     let error: unknown = null;
     if (editing) {
       // Editing touches only this row; other installments stay unchanged.
@@ -187,6 +192,15 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
             ))}
           </div>
         </fieldset>
+
+        <label className="flex flex-col gap-1">
+          <span className={label}>{type === "expense" ? "Conta de saída" : "Conta de entrada"} <span className="font-normal text-muted-foreground">(opcional)</span></span>
+          <select id="transaction-account" name="account_id" value={account} onChange={(e) => setAccount(e.target.value)} className={`${field} px-3`}>
+            <option value="">Não informar conta</option>
+            {accountOpts.map((a) => <option key={a.id} value={a.id}>{a.bank} · {a.name}{a.archived_at ? " (arquivada)" : ""}</option>)}
+          </select>
+          <span className="text-[12px] text-muted-foreground">O saldo da conta muda só quando o lançamento estiver {type === "expense" ? "pago" : "recebido"} e com data até hoje.</span>
+        </label>
 
         <label className="flex flex-col gap-1">
           <span className={label}>{mode === "installment" && !editing ? "Data da 1ª parcela" : "Data"}</span>

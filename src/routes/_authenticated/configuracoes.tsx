@@ -102,6 +102,13 @@ function Settings() {
 
       <h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground">PREFERÊNCIAS</h2>
       <section className="mx-5 divide-y divide-track overflow-hidden rounded-3xl bg-card">
+        <Link to="/contas" className={row}>
+          <span className="min-w-0">
+            <span className="block font-semibold text-foreground">Contas bancárias</span>
+            <span className="block text-sm text-muted-foreground">Saldos, titulares e transferências</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+        </Link>
         <Link to="/limites" className={row}>
           <span className="min-w-0">
             <span className="block font-semibold text-foreground">Limites por categoria</span>

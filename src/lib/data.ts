@@ -16,6 +16,7 @@ export type Transaction = Tx & {
   installment_group_id: string | null;
   installment_number: number | null;
   installment_total: number | null;
+  account_id: string | null;
 };
 export type Notification = { id: string; title: string; message: string; is_read: boolean; created_at: string; type: string; sender_id: string | null };
 
@@ -25,6 +26,7 @@ export const keys = {
   tx: (c: string) => ["tx", c] as const,
   notif: ["notif"] as const,
   limits: (c: string) => ["limits", c] as const,
+  accounts: (c: string) => ["accounts", c] as const,
 };
 
 export async function loadCouple() {
@@ -76,7 +78,7 @@ export function useTransactions(coupleId: string | undefined) {
       for (let from = 0; ; from += 1000) {
         const { data, error } = await supabase
           .from("transactions")
-          .select("id,couple_id,user_id,category_id,description,amount_cents,type,transaction_date,is_recurring,recurrence_type,created_at,updated_at,paid,notes,installment_group_id,installment_number,installment_total")
+          .select("id,couple_id,user_id,category_id,description,amount_cents,type,transaction_date,is_recurring,recurrence_type,created_at,updated_at,paid,notes,installment_group_id,installment_number,installment_total,account_id")
           .eq("couple_id", coupleId)
           .order("transaction_date", { ascending: false })
           .order("created_at", { ascending: false })
@@ -105,6 +107,31 @@ export function useLimits(coupleId: string | undefined) {
   });
 }
 
+export type AccountKind = "checking" | "savings" | "wallet";
+export type BankAccount = { id: string; couple_id: string; owner_id: string | null; bank: string; name: string; kind: AccountKind; initial_cents: number; archived_at: string | null; created_at: string };
+export type Adjustment = { id: string; account_id: string; user_id: string; delta_cents: number; reason: string; created_at: string };
+export type Transfer = { id: string; user_id: string; from_account_id: string; to_account_id: string; amount_cents: number; transfer_date: string; description: string; created_at: string };
+
+/** Accounts, audited adjustments and transfers of the couple, loaded together (RLS scopes to the couple). */
+export function useAccounts(coupleId: string | undefined) {
+  return useQuery({
+    queryKey: keys.accounts(coupleId ?? ""),
+    enabled: !!coupleId,
+    queryFn: async () => {
+      if (!coupleId) return { accounts: [], adjustments: [], transfers: [] };
+      const [a, j, t] = await Promise.all([
+        supabase.from("bank_accounts").select("id,couple_id,owner_id,bank,name,kind,initial_cents,archived_at,created_at").eq("couple_id", coupleId).order("created_at"),
+        supabase.from("account_adjustments").select("id,account_id,user_id,delta_cents,reason,created_at").eq("couple_id", coupleId).order("created_at", { ascending: false }),
+        supabase.from("account_transfers").select("id,user_id,from_account_id,to_account_id,amount_cents,transfer_date,description,created_at").eq("couple_id", coupleId).order("transfer_date", { ascending: false }).order("created_at", { ascending: false }),
+      ]);
+      if (a.error) throw a.error;
+      if (j.error) throw j.error;
+      if (t.error) throw t.error;
+      return { accounts: a.data as BankAccount[], adjustments: j.data as Adjustment[], transfers: t.data as Transfer[] };
+    },
+  });
+}
+
 export function useNotifications() {
   return useQuery({
     queryKey: keys.notif,
@@ -126,6 +153,7 @@ export function useLiveSync(coupleId: string | undefined, userId: string | undef
       qc.invalidateQueries({ queryKey: ["tx"] });
       qc.invalidateQueries({ queryKey: keys.notif });
       qc.invalidateQueries({ queryKey: ["limits"] });
+      qc.invalidateQueries({ queryKey: ["accounts"] });
       qc.invalidateQueries({ queryKey: keys.categories });
       qc.invalidateQueries({ queryKey: keys.couple });
     };

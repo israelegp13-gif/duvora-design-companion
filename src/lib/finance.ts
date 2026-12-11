@@ -246,3 +246,27 @@ export function maskMoney(input: string): string {
 }
 
 export const statusLabel = (type: TxType, paid: boolean) => (type === "expense" ? (paid ? "Pago" : "Pendente") : paid ? "Recebido" : "A receber");
+
+/** Bank account balance: initial + audited adjustments + realized (paid and dated up to today) entries + realized transfers. */
+export type AccountTx = { account_id: string | null; type: TxType; amount_cents: number; transaction_date: string; paid: boolean };
+export type AccountTransfer = { from_account_id: string; to_account_id: string; amount_cents: number; transfer_date: string };
+export function accountBalance(
+  account: { id: string; initial_cents: number },
+  txs: AccountTx[],
+  adjustments: { account_id: string; delta_cents: number }[],
+  transfers: AccountTransfer[],
+  today: string,
+) {
+  let b = account.initial_cents;
+  for (const a of adjustments) if (a.account_id === account.id) b += a.delta_cents;
+  for (const t of txs) {
+    if (t.account_id !== account.id || !t.paid || t.transaction_date > today) continue;
+    b += t.type === "income" ? t.amount_cents : -t.amount_cents;
+  }
+  for (const t of transfers) {
+    if (t.transfer_date > today) continue;
+    if (t.from_account_id === account.id) b -= t.amount_cents;
+    if (t.to_account_id === account.id) b += t.amount_cents;
+  }
+  return b;
+}
