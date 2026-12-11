@@ -224,9 +224,13 @@ function History() {
               const initials = account.bank.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
               const bankColors: Record<string, string> = { "Nubank": "#820AD1", "Itaú": "#EC7000", "Bradesco": "#CC092F", "Banco do Brasil": "#F8D117", "Caixa": "#005CA9", "Santander": "#EC0000", "Inter": "#FF7A00", "C6 Bank": "#222222", "PicPay": "#21C25E", "Mercado Pago": "#009EE3" };
               const bankColor = bankColors[account.bank] ?? "#527C68";
-              return <button key={account.id} type="button" aria-haspopup="dialog" onClick={() => setAccountSheet({ acc: account, balance: accountBal(account) })} aria-label={"Ver e editar conta: " + account.bank} className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+              const balance = accountBal(account);
+              return <button key={account.id} type="button" aria-haspopup="dialog" onClick={() => setAccountSheet({ acc: account, balance })} aria-label={"Ver e editar conta: " + account.bank + ", saldo " + brl(balance)} className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
                 <span className="flex size-11 items-center justify-center rounded-full text-sm font-bold text-white" style={{ backgroundColor: bankColor }}>{initials}</span>
-                <span className="max-w-[76px] truncate text-[10px] font-semibold text-foreground">{account.bank}</span>
+                <span className="flex flex-col items-center gap-0.5">
+                  <span className="max-w-[76px] truncate text-[10px] font-semibold text-foreground">{account.bank}</span>
+                  <span className={"whitespace-nowrap text-[10px] font-bold tabular-nums " + (balance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(balance)}</span>
+                </span>
               </button>;
             })}
             <button type="button" aria-haspopup="dialog" onClick={() => setAccountSheet("new")} aria-label="Cadastrar novo banco" title="Adicionar banco" className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
