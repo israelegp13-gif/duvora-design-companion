@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
@@ -39,6 +39,7 @@ function History() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
+  const [accountsExpanded, setAccountsExpanded] = useState(false);
   const [detail, setDetail] = useState<Transaction | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -61,7 +62,7 @@ function History() {
   const monthBalance = txs.filter((t) => t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd).reduce((sum, t) => sum + (t.type === "income" ? t.amount_cents : -t.amount_cents), 0);
 
   const { data: accData } = useAccounts(couple?.coupleId);
-  const accountName = (id: string | null) => { const a = id ? accData?.accounts.find((x) => x.id === id) : undefined; return a ? `${a.bank} · ${a.name}` : "Não informada"; };
+  const accountName = (id: string | null) => { const a = id ? accData?.accounts.find((x) => x.id === id) : undefined; return a ? a.bank : "Não informada"; };
   const nameOf = (uid: string) => (uid === couple?.userId ? "Você" : uid === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
   const catOf = (id: string) => cats.find((c) => c.id === id);
   const dateLabel = (iso: string) => {
@@ -207,6 +208,28 @@ function History() {
       <section aria-label="Resumo do mês" className="mx-5 mt-2 flex items-center justify-between rounded-2xl bg-card px-4 py-3 shadow-(--shadow-soft)">
         <span className="min-w-0 text-xs font-semibold text-foreground sm:text-sm">Saldo acumulado</span>
         <span className={"shrink-0 text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
+      </section>
+      <section className="mx-5 mt-2 overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)" aria-label="Contas bancárias">
+        <button type="button" aria-expanded={accountsExpanded} aria-controls="movement-bank-accounts" onClick={() => setAccountsExpanded((value) => !value)} className="flex min-h-12 w-full items-center justify-between px-4 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+          <span className="text-[11px] font-bold tracking-[1.5px] text-muted-foreground">CONTAS BANCÁRIAS</span>
+          <ChevronDown aria-hidden="true" className={"size-4 text-brand transition-transform duration-200 motion-reduce:transition-none " + (accountsExpanded ? "rotate-180" : "")} />
+        </button>
+        {accountsExpanded && <div id="movement-bank-accounts" className="border-t border-track px-3 py-3">
+          <div className="flex flex-wrap items-start gap-3">
+            {(accData?.accounts ?? []).filter((account) => !account.archived_at).map((account) => {
+              const initials = account.bank.split(/\\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+              return <Link key={account.id} to="/contas" aria-label={"Abrir contas bancárias: " + account.bank} className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                <span className="flex size-11 items-center justify-center rounded-full bg-brand-mint text-sm font-bold text-brand">{initials}</span>
+                <span className="max-w-[76px] truncate text-[10px] font-semibold text-foreground">{account.bank}</span>
+              </Link>;
+            })}
+            <Link to="/contas" aria-label="Cadastrar novo banco" title="Adicionar banco" className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+              <span className="flex size-11 items-center justify-center rounded-full border border-dashed border-brand/50 text-brand"><Plus aria-hidden="true" className="size-5" /></span>
+              <span className="text-[10px] font-semibold text-brand">Adicionar</span>
+            </Link>
+          </div>
+          {(accData?.accounts ?? []).filter((account) => !account.archived_at).length === 0 && <p className="px-1 pb-2 text-xs text-muted-foreground">Nenhuma conta cadastrada. Toque em Adicionar para começar.</p>}
+        </div>}
       </section>
       <section aria-label="Navegação por mês" className="mx-5 mt-2 flex min-h-[72px] items-center justify-between gap-2 rounded-3xl bg-card px-2 py-2 shadow-(--shadow-float)">
         <button type="button" aria-label="Mês anterior" onClick={() => changeMonth(-1)} className="flex size-11 shrink-0 items-center justify-center rounded-full text-brand transition-colors duration-150 hover:bg-brand/10 active:bg-brand/15 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
