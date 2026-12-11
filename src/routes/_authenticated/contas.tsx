@@ -144,17 +144,27 @@ function AccountForm({ acc, balance, onDone }: { acc?: BankAccount; balance?: nu
     if (e) return setErr("Não foi possível salvar. Tente novamente.");
     await refresh(); toast.success(acc ? "Conta atualizada" : "Conta cadastrada"); onDone();
   };
-  const archive = async (on: boolean) => {
+  const archive = async (on: boolean): Promise<void> => {
     if (!acc) return;
     const { error: e } = await supabase.from("bank_accounts").update({ archived_at: on ? new Date().toISOString() : null }).eq("id", acc.id);
-    if (e) return toast.error("Não foi possível alterar a conta.");
-    await refresh(); toast.success(on ? "Conta arquivada" : "Conta reativada"); onDone();
+    if (e) {
+      toast.error("Não foi possível alterar a conta.");
+      return;
+    }
+    await refresh();
+    toast.success(on ? "Conta arquivada" : "Conta reativada");
+    onDone();
   };
-  const remove = async () => {
+  const remove = async (): Promise<void> => {
     if (!acc) return;
     const { error: e } = await supabase.from("bank_accounts").delete().eq("id", acc.id);
-    if (e) return toast.error("Esta conta tem histórico e não pode ser excluída. Arquive-a.");
-    await refresh(); toast.success("Conta excluída"); onDone();
+    if (e) {
+      toast.error("Esta conta tem histórico e não pode ser excluída. Arquive-a.");
+      return;
+    }
+    await refresh();
+    toast.success("Conta excluída");
+    onDone();
   };
 
   return (
