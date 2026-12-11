@@ -1,17 +1,19 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { AccountForm } from "@/components/app/AccountForm";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
-import { firstName, useAccounts, useCategories, useCouple, useTransactions, type Transaction } from "@/lib/data";
-import { addDays, addMonths, brl, fromISO, periodRange, statusLabel, todayISO, type Period } from "@/lib/finance";
+import { firstName, useAccounts, useCategories, useCouple, useTransactions, type BankAccount, type Transaction } from "@/lib/data";
+import { accountBalance, addDays, addMonths, brl, fromISO, periodRange, statusLabel, todayISO, type Period } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/movimentacoes")({
   head: () => ({ meta: [{ title: "Movimentações — Duvora" }, { name: "description", content: "Histórico de receitas e despesas do casal." }, { property: "og:title", content: "Movimentações — Duvora" }, { property: "og:description", content: "Histórico de receitas e despesas do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -40,6 +42,7 @@ function History() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
   const [accountsExpanded, setAccountsExpanded] = useState(false);
+  const [accountSheet, setAccountSheet] = useState<{ acc: BankAccount; balance: number } | "new" | null>(null);
   const [detail, setDetail] = useState<Transaction | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -62,6 +65,7 @@ function History() {
   const monthBalance = txs.filter((t) => t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd).reduce((sum, t) => sum + (t.type === "income" ? t.amount_cents : -t.amount_cents), 0);
 
   const { data: accData } = useAccounts(couple?.coupleId);
+  const accountBal = (a: BankAccount) => accountBalance(a, txs, accData?.adjustments ?? [], accData?.transfers ?? [], today);
   const accountName = (id: string | null) => { const a = id ? accData?.accounts.find((x) => x.id === id) : undefined; return a ? a.bank : "Não informada"; };
   const nameOf = (uid: string) => (uid === couple?.userId ? "Você" : uid === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
   const catOf = (id: string) => cats.find((c) => c.id === id);
@@ -205,30 +209,30 @@ function History() {
   return (
     <main className="mx-auto w-full max-w-[480px] pb-24">
       <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
-      <section aria-label="Resumo do mês" className="mx-5 mt-2 flex items-center justify-between rounded-2xl bg-card px-4 py-3 shadow-(--shadow-soft)">
-        <span className="min-w-0 text-xs font-semibold text-foreground sm:text-sm">Saldo acumulado</span>
-        <span className={"shrink-0 text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
-      </section>
       <section className="mx-5 mt-2 overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)" aria-label="Contas bancárias">
         <button type="button" aria-expanded={accountsExpanded} aria-controls="movement-bank-accounts" onClick={() => setAccountsExpanded((value) => !value)} className="flex min-h-12 w-full items-center justify-between px-4 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
           <span className="text-[11px] font-bold tracking-[1.5px] text-muted-foreground">CONTAS BANCÁRIAS</span>
           <ChevronDown aria-hidden="true" className={"size-4 text-brand transition-transform duration-200 motion-reduce:transition-none " + (accountsExpanded ? "rotate-180" : "")} />
         </button>
+        <div className="flex items-center justify-between border-t border-track px-4 py-2.5">
+          <span className="min-w-0 text-xs font-semibold text-foreground sm:text-sm">Saldo acumulado</span>
+          <span className={"shrink-0 text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
+        </div>
         {accountsExpanded && <div id="movement-bank-accounts" className="border-t border-track px-3 py-3">
           <div className="flex flex-wrap items-start gap-3">
             {(accData?.accounts ?? []).filter((account) => !account.archived_at).map((account) => {
               const initials = account.bank.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
               const bankColors: Record<string, string> = { "Nubank": "#820AD1", "Itaú": "#EC7000", "Bradesco": "#CC092F", "Banco do Brasil": "#F8D117", "Caixa": "#005CA9", "Santander": "#EC0000", "Inter": "#FF7A00", "C6 Bank": "#222222", "PicPay": "#21C25E", "Mercado Pago": "#009EE3" };
               const bankColor = bankColors[account.bank] ?? "#527C68";
-              return <Link key={account.id} to="/contas" aria-label={"Abrir contas bancárias: " + account.bank} className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+              return <button key={account.id} type="button" aria-haspopup="dialog" onClick={() => setAccountSheet({ acc: account, balance: accountBal(account) })} aria-label={"Ver e editar conta: " + account.bank} className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
                 <span className="flex size-11 items-center justify-center rounded-full text-sm font-bold text-white" style={{ backgroundColor: bankColor }}>{initials}</span>
                 <span className="max-w-[76px] truncate text-[10px] font-semibold text-foreground">{account.bank}</span>
-              </Link>;
+              </button>;
             })}
-            <Link to="/contas" aria-label="Cadastrar novo banco" title="Adicionar banco" className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+            <button type="button" aria-haspopup="dialog" onClick={() => setAccountSheet("new")} aria-label="Cadastrar novo banco" title="Adicionar banco" className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
               <span className="flex size-11 items-center justify-center rounded-full border border-dashed border-brand/50 text-brand"><Plus aria-hidden="true" className="size-5" /></span>
               <span className="text-[10px] font-semibold text-brand">Adicionar</span>
-            </Link>
+            </button>
           </div>
           {(accData?.accounts ?? []).filter((account) => !account.archived_at).length === 0 && <p className="px-1 pb-2 text-xs text-muted-foreground">Nenhuma conta cadastrada. Toque em Adicionar para começar.</p>}
         </div>}
@@ -451,6 +455,13 @@ function History() {
       )}
 
       <TransactionDialog open={editOpen} onOpenChange={setEditOpen} initialType={kind === "income" ? "income" : "expense"} editing={editing} />
+
+      <Sheet open={!!accountSheet} onOpenChange={(o) => !o && setAccountSheet(null)}>
+        <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-cream">
+          {accountSheet === "new" && <AccountForm onDone={() => setAccountSheet(null)} />}
+          {accountSheet && accountSheet !== "new" && <AccountForm acc={accountSheet.acc} balance={accountSheet.balance} onDone={() => setAccountSheet(null)} />}
+        </SheetContent>
+      </Sheet>
 
       <AlertDialog open={!!del} onOpenChange={(o) => !o && setDel(null)}>
         <AlertDialogContent className="rounded-3xl">
