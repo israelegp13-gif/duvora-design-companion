@@ -39,7 +39,7 @@ function AccountsPage() {
   const total = active.reduce((s, a) => s + bal(a), 0);
   const ownerLabel = (id: string | null) => (id == null ? "Compartilhada" : id === couple?.userId ? "Você" : id === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
   const ownerProfile = (id: string | null) => (id === couple?.userId ? couple?.me : id === couple?.partner?.id ? couple?.partner : null);
-  const nameOfAcc = (id: string) => { const a = accounts.find((x) => x.id === id); return a ? `${a.bank} · ${a.name}` : "Conta"; };
+  const nameOfAcc = (id: string) => { const a = accounts.find((x) => x.id === id); return a ? a.bank : "Conta"; };
 
   const card = (a: BankAccount) => {
     const p = ownerProfile(a.owner_id);
@@ -47,7 +47,7 @@ function AccountsPage() {
       <li key={a.id}>
         <button type="button" onClick={() => setSheet({ kind: "edit", acc: a, balance: bal(a) })} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-3xl bg-card p-4 text-left transition-transform active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
           <span className="min-w-0">
-            <span className="block truncate font-semibold text-foreground">{a.bank} · {a.name}</span>
+            <span className="block truncate font-semibold text-foreground">{a.bank}</span>
             <span className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
               {a.owner_id ? <PersonAvatar name={p?.name} url={p?.avatar_url} size={18} /> : null}
               <span className="truncate">{ownerLabel(a.owner_id)} · {KINDS[a.kind]}{a.archived_at ? " · Arquivada" : ""}</span>
@@ -114,7 +114,6 @@ function AccountForm({ acc, balance, onDone }: { acc?: BankAccount; balance?: nu
   const known = acc && BANKS.includes(acc.bank) ? acc.bank : acc ? "Outro" : "Nubank";
   const [bank, setBank] = useState(known);
   const [other, setOther] = useState(acc && known === "Outro" ? acc.bank : "");
-  const [name, setName] = useState(acc?.name ?? "");
   const [kind, setKind] = useState<AccountKind>(acc?.kind ?? "checking");
   const [owner, setOwner] = useState<string>(acc ? acc.owner_id ?? "" : couple?.userId ?? "");
   const [amount, setAmount] = useState(acc && balance != null ? signed(String(balance)) : "");
@@ -127,11 +126,10 @@ function AccountForm({ acc, balance, onDone }: { acc?: BankAccount; balance?: nu
     if (busy || !couple) return;
     const bankName = (bank === "Outro" ? other : bank).trim();
     if (!bankName) return setErr("Informe o banco.");
-    if (!name.trim() || name.trim().length > 60) return setErr("Informe um nome de até 60 caracteres.");
     const cents = parseSigned(amount || "0");
     if (cents == null || Math.abs(cents) > 100000000000) return setErr("Informe um saldo válido.");
     setBusy(true); setErr(null);
-    const fields = { bank: bankName.slice(0, 60), name: name.trim(), kind, owner_id: owner || null };
+    const fields = { bank: bankName.slice(0, 60), name: bankName.slice(0, 60), kind, owner_id: owner || null };
     let e: unknown = null;
     if (!acc) {
       ({ error: e } = await supabase.from("bank_accounts").insert({ ...fields, couple_id: couple.coupleId, created_by: couple.userId, initial_cents: cents }));
@@ -172,7 +170,6 @@ function AccountForm({ acc, balance, onDone }: { acc?: BankAccount; balance?: nu
       <SheetHeader className="px-0"><SheetTitle className="font-serif text-2xl font-normal text-brand">{acc ? "Editar conta" : "Nova conta"}</SheetTitle><SheetDescription>Os dois veem todas as contas do casal.</SheetDescription></SheetHeader>
       <label className={lbl}>Banco<select value={bank} onChange={(e) => setBank(e.target.value)} className={field}>{BANKS.map((b) => <option key={b}>{b}</option>)}</select></label>
       {bank === "Outro" && <label className={lbl}>Nome do banco<input value={other} maxLength={60} onChange={(e) => setOther(e.target.value)} className={field} /></label>}
-      <label className={lbl}>Nome ou apelido<input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Conta do dia a dia" className={field} /></label>
       <label className={lbl}>Tipo<select value={kind} onChange={(e) => setKind(e.target.value as AccountKind)} className={field}>{(Object.keys(KINDS) as AccountKind[]).map((k) => <option key={k} value={k}>{KINDS[k]}</option>)}</select></label>
       <label className={lbl}>Titular<select value={owner} onChange={(e) => setOwner(e.target.value)} className={field}>
         <option value={couple?.userId ?? ""}>Você</option>
@@ -216,7 +213,7 @@ function TransferForm({ accounts, onDone }: { accounts: BankAccount[]; onDone: (
     if (e) return setErr("Não foi possível transferir. Tente novamente.");
     await qc.invalidateQueries({ queryKey: ["accounts"] }); toast.success("Transferência registrada"); onDone();
   };
-  const opts = accounts.map((a) => <option key={a.id} value={a.id}>{a.bank} · {a.name}</option>);
+  const opts = accounts.map((a) => <option key={a.id} value={a.id}>{a.bank}</option>);
   return (
     <div className="flex flex-col gap-4 px-1 pb-[env(safe-area-inset-bottom)]">
       <SheetHeader className="px-0"><SheetTitle className="font-serif text-2xl font-normal text-brand">Transferir entre contas</SheetTitle><SheetDescription>Não conta como receita nem despesa.</SheetDescription></SheetHeader>
