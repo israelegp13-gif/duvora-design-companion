@@ -324,6 +324,19 @@ function Reports() {
                   <linearGradient id="projection-less-line" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor="#789783" /><stop offset="100%" stopColor="#263F36" />
                   </linearGradient>
+                  <linearGradient id="projection-area-current" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#9A9A91" stopOpacity="0.20" /><stop offset="100%" stopColor="#9A9A91" stopOpacity="0.01" />
+                  </linearGradient>
+                  <linearGradient id="projection-area-less" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#557B69" stopOpacity="0.24" /><stop offset="100%" stopColor="#557B69" stopOpacity="0.01" />
+                  </linearGradient>
+                  <linearGradient id="projection-area-more" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#C18A54" stopOpacity="0.20" /><stop offset="100%" stopColor="#C18A54" stopOpacity="0.01" />
+                  </linearGradient>
+                  <filter id="projection-line-glow" x="-20%" y="-30%" width="140%" height="160%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                  </filter>
                 </defs>
                 {geometry.grid.map((item, index) => (
                   <g key={index}>
@@ -334,16 +347,23 @@ function Reports() {
                 {geometry.paths.map((series) => {
                   const active = series.key === pace;
                   const color = series.key === "current" ? "#9A9A91" : series.key === "less" ? "#557B69" : "#C18A54";
+                  const first = series.coords[0]!;
+                  const last = series.coords[series.coords.length - 1]!;
+                  const area = series.line + " L " + last.x.toFixed(1) + " 150 L " + first.x.toFixed(1) + " 150 Z";
                   return (
                     <g key={series.key}>
-                      <path d={series.line} fill="none" stroke={series.key === "less" ? "url(#projection-less-line)" : color} strokeWidth={active ? 3.5 : 2.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={series.key === "current" ? "5 5" : undefined} opacity={active ? 1 : 0.72} />
-                      <circle cx={series.coords[series.coords.length - 1]!.x} cy={series.coords[series.coords.length - 1]!.y} r={active ? 5 : 3.5} fill={color} stroke="var(--card)" strokeWidth="2" />
+                      {active && <path d={area} fill={"url(#projection-area-" + series.key + ")"} />}
+                      <path d={series.line} fill="none" stroke={series.key === "less" ? "url(#projection-less-line)" : color} strokeWidth={active ? 3.6 : 1.9} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={series.key === "current" ? "5 5" : undefined} opacity={active ? 1 : 0.48} filter={active ? "url(#projection-line-glow)" : undefined} />
+                      <circle cx={first.x} cy={first.y} r={active ? 3.5 : 2.5} fill={color} opacity={active ? 1 : 0.55} />
+                      <circle cx={last.x} cy={last.y} r={active ? 5.5 : 3.5} fill={color} stroke="var(--card)" strokeWidth="2.5" />
                     </g>
                   );
                 })}
               </svg>
               <div className="mt-1 flex justify-between text-[11px] font-medium text-muted-foreground">
-                <span>Hoje</span><span>{formattedEndMonth}</span>
+                <span>Hoje</span>
+                <span>{fromISO(addMonths(today, Math.round(horizon / 2))).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</span>
+                <span>{formattedEndMonth}</span>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-muted-foreground" aria-label="Legenda dos cenários">
