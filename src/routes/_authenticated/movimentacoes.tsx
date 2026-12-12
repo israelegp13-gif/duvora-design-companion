@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { AccountForm } from "@/components/app/AccountForm";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -39,6 +39,8 @@ function History() {
   const [cat, setCat] = useState("");
   const [who, setWho] = useState("");
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
   const [accountsExpanded, setAccountsExpanded] = useState(false);
@@ -102,6 +104,21 @@ function History() {
   };
   const hasFilters = kind !== "all" || (per !== "m" && per !== "all") || selectedMonth !== currentMonth || !!cat || !!who || !!query || status !== "all";
   const clearFilters = () => { setKind("all"); setPer("m"); setSelectedMonth(currentMonth); setCat(""); setWho(""); setQuery(""); setStatus("all"); };
+  const exportMovements = () => {
+    if (!list.length) { toast.error("Não há movimentações para exportar."); return; }
+    const rows = [
+      ["Data", "Descrição", "Tipo", "Categoria", "Responsável", "Status", "Valor"],
+      ...list.map((t) => [fromISO(t.transaction_date).toLocaleDateString("pt-BR"), t.description || catOf(t.category_id)?.name || "Lançamento", t.type === "expense" ? "Despesa" : "Receita", catOf(t.category_id)?.name ?? "Outros", nameOf(t.user_id), statusLabel(t.type, t.paid), (t.amount_cents / 100).toFixed(2).replace(".", ",")])
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "movimentacoes-duvora-" + today + ".csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    toast.success("Movimentações exportadas.");
+  };
 
   const list = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
@@ -330,45 +347,31 @@ function History() {
         </button>
       </section>
 
-      <section id="history-filters" aria-label="Filtros de movimentações" className="mx-5 mt-2 flex flex-col gap-2 rounded-3xl bg-card p-3 shadow-(--shadow-float)">
-        <div className="flex rounded-2xl bg-cream p-1">
-          {([["all", "Todas"], ["expense", "Despesas"], ["income", "Receitas"]] as [Kind, string][]).map(([k, label]) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={"min-h-10 min-w-0 flex-1 rounded-xl px-1 text-xs font-semibold sm:text-[15px] " + (kind === k ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
-              {label}
-            </button>
-          ))}
+      <section aria-label="Ações das movimentações" className="mx-5 mt-2">
+        <div className="flex items-center gap-3">
+          <button type="button" aria-label={searchOpen ? "Fechar pesquisa" : "Pesquisar movimentações"} aria-expanded={searchOpen} onClick={() => setSearchOpen((open) => !open)} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+            {searchOpen ? <X aria-hidden="true" className="size-[18px]" strokeWidth={1.8} /> : <Search aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />}
+          </button>
+          <button type="button" aria-label="Abrir filtros" aria-expanded={filtersOpen} aria-controls="history-filters" onClick={() => setFiltersOpen((open) => !open)} className={"inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (hasFilters ? "bg-brand/10 text-brand" : "bg-[#F1F2EF] text-[#242824] hover:bg-[#E8EAE6]")}>
+            <SlidersHorizontal aria-hidden="true" className="size-[17px]" strokeWidth={1.8} /> Filtros
+            {hasFilters && <span className="size-1.5 rounded-full bg-brand" aria-label="Filtros ativos" />}
+          </button>
+          <button type="button" aria-label="Exportar movimentações em CSV" title="Exportar movimentações" onClick={exportMovements} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+            <Download aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
+          </button>
         </div>
-        <label className="relative block">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input aria-label="Buscar movimentações" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar movimentação" className="min-h-11 w-full min-w-0 rounded-2xl bg-cream pl-10 pr-3 text-sm text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-brand/40" />
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          <select aria-label="Período" value={per} onChange={(e) => setPer(e.target.value as Per)} className={sel}>
-            <option value="all">Todo período</option>
-            <option value="d">Hoje</option>
-            <option value="w">Semana</option>
-            <option value="m">Mês selecionado</option>
-            <option value="a">Ano</option>
-            <option value="future">Programadas</option>
-          </select>
-          <select aria-label="Categoria" value={cat} onChange={(e) => setCat(e.target.value)} className={sel}>
-            <option value="">Categorias</option>
-            {cats.filter((c) => kind === "all" || c.type === kind).map((c) => (
-              <option key={c.id} value={c.id}>{c.name}{kind === "all" && c.name === "Outros" ? (c.type === "expense" ? " (desp.)" : " (rec.)") : ""}</option>
-            ))}
-          </select>
-          <select aria-label="Responsável" value={who} onChange={(e) => setWho(e.target.value)} className={sel}>
-            <option value="">Todos os responsáveis</option>
-            {couple && <option value={couple.userId}>Você</option>}
-            {couple?.partner && <option value={couple.partner.id}>{firstName(couple.partner)}</option>}
-          </select>
-          <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className={sel}>
-            <option value="all">Todos os status</option>
-            <option value="pending">Pendentes</option>
-            <option value="paid">Pagos/recebidos</option>
-          </select>
-        </div>
-      </section>
+        {searchOpen && <label className="relative mt-3 block"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input autoFocus aria-label="Buscar movimentações" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar movimentação" className="min-h-11 w-full min-w-0 rounded-2xl bg-[#F1F2EF] pl-10 pr-3 text-sm text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-brand/40" /></label>}
+        {filtersOpen && <div id="history-filters" className="mt-3 flex flex-col gap-2 rounded-2xl bg-card p-3 shadow-(--shadow-soft)">
+          <div className="flex rounded-2xl bg-cream p-1">{([["all", "Todas"], ["expense", "Despesas"], ["income", "Receitas"]] as [Kind, string][]).map(([k, label]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={"min-h-10 min-w-0 flex-1 rounded-xl px-1 text-xs font-semibold sm:text-[15px] " + (kind === k ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>{label}</button>)}</div>
+          <div className="grid grid-cols-2 gap-2">
+            <select aria-label="Período" value={per} onChange={(e) => setPer(e.target.value as Per)} className={sel}><option value="all">Todo período</option><option value="d">Hoje</option><option value="w">Semana</option><option value="m">Mês selecionado</option><option value="a">Ano</option><option value="future">Programadas</option></select>
+            <select aria-label="Categoria" value={cat} onChange={(e) => setCat(e.target.value)} className={sel}><option value="">Categorias</option>{cats.filter((c) => kind === "all" || c.type === kind).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+            <select aria-label="Responsável" value={who} onChange={(e) => setWho(e.target.value)} className={sel}><option value="">Todos os responsáveis</option>{couple && <option value={couple.userId}>Você</option>}{couple?.partner && <option value={couple.partner.id}>{firstName(couple.partner)}</option>}</select>
+            <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className={sel}><option value="all">Todos os status</option><option value="pending">Pendentes</option><option value="paid">Pagos/recebidos</option></select>
+          </div>
+          {hasFilters && <button type="button" onClick={clearFilters} className="min-h-10 self-start rounded-xl px-2 text-xs font-semibold text-brand">Limpar filtros</button>}
+        </div>}
+      </section>      </section>
       </div>
 
       <div className="lg:col-start-1 lg:row-start-1">
