@@ -27,6 +27,7 @@ export const keys = {
   notif: ["notif"] as const,
   limits: (c: string) => ["limits", c] as const,
   accounts: (c: string) => ["accounts", c] as const,
+  alignment: ["alignment"] as const,
 };
 
 export async function loadCouple() {
@@ -167,6 +168,8 @@ export function useLiveSync(coupleId: string | undefined, userId: string | undef
       qc.invalidateQueries({ queryKey: ["accounts"] });
       qc.invalidateQueries({ queryKey: keys.categories });
       qc.invalidateQueries({ queryKey: keys.couple });
+      qc.invalidateQueries({ queryKey: keys.alignment });
+      qc.invalidateQueries({ queryKey: ["alignment-comparison"] });
     };
     let t: ReturnType<typeof setTimeout> | undefined;
     const debounced = () => {

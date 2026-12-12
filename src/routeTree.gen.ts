@@ -22,6 +22,7 @@ import { Route as AuthenticatedMovimentacoesRouteImport } from './routes/_authen
 import { Route as AuthenticatedObjetivosRouteImport } from './routes/_authenticated/objetivos'
 import { Route as AuthenticatedPrevisaoRouteImport } from './routes/_authenticated/previsao'
 import { Route as ConviteCodeRouteImport } from './routes/convite.$code'
+import { Route as AuthenticatedCasalAlinhamentoRouteImport } from './routes/_authenticated/casal.alinhamento'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -89,12 +90,18 @@ const ConviteCodeRoute = ConviteCodeRouteImport.update({
   path: '/convite/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedCasalAlinhamentoRoute =
+  AuthenticatedCasalAlinhamentoRouteImport.update({
+    id: '/alinhamento',
+    path: '/alinhamento',
+    getParentRoute: () => AuthenticatedCasalRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/boas-vindas': typeof AuthenticatedBoasVindasRoute
-  '/casal': typeof AuthenticatedCasalRoute
+  '/casal': typeof AuthenticatedCasalRouteWithChildren
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/contas': typeof AuthenticatedContasRoute
   '/inicio': typeof AuthenticatedInicioRoute
@@ -103,12 +110,13 @@ export interface FileRoutesByFullPath {
   '/objetivos': typeof AuthenticatedObjetivosRoute
   '/previsao': typeof AuthenticatedPrevisaoRoute
   '/convite/$code': typeof ConviteCodeRoute
+  '/casal/alinhamento': typeof AuthenticatedCasalAlinhamentoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/boas-vindas': typeof AuthenticatedBoasVindasRoute
-  '/casal': typeof AuthenticatedCasalRoute
+  '/casal': typeof AuthenticatedCasalRouteWithChildren
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/contas': typeof AuthenticatedContasRoute
   '/inicio': typeof AuthenticatedInicioRoute
@@ -117,6 +125,7 @@ export interface FileRoutesByTo {
   '/objetivos': typeof AuthenticatedObjetivosRoute
   '/previsao': typeof AuthenticatedPrevisaoRoute
   '/convite/$code': typeof ConviteCodeRoute
+  '/casal/alinhamento': typeof AuthenticatedCasalAlinhamentoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -124,7 +133,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/boas-vindas': typeof AuthenticatedBoasVindasRoute
-  '/_authenticated/casal': typeof AuthenticatedCasalRoute
+  '/_authenticated/casal': typeof AuthenticatedCasalRouteWithChildren
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/_authenticated/contas': typeof AuthenticatedContasRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
@@ -133,6 +142,7 @@ export interface FileRoutesById {
   '/_authenticated/objetivos': typeof AuthenticatedObjetivosRoute
   '/_authenticated/previsao': typeof AuthenticatedPrevisaoRoute
   '/convite/$code': typeof ConviteCodeRoute
+  '/_authenticated/casal/alinhamento': typeof AuthenticatedCasalAlinhamentoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/objetivos'
     | '/previsao'
     | '/convite/$code'
+    | '/casal/alinhamento'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/objetivos'
     | '/previsao'
     | '/convite/$code'
+    | '/casal/alinhamento'
   id:
     | '__root__'
     | '/'
@@ -178,6 +190,7 @@ export interface FileRouteTypes {
     | '/_authenticated/objetivos'
     | '/_authenticated/previsao'
     | '/convite/$code'
+    | '/_authenticated/casal/alinhamento'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -280,12 +293,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConviteCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/casal/alinhamento': {
+      id: '/_authenticated/casal/alinhamento'
+      path: '/alinhamento'
+      fullPath: '/casal/alinhamento'
+      preLoaderRoute: typeof AuthenticatedCasalAlinhamentoRouteImport
+      parentRoute: typeof AuthenticatedCasalRoute
+    }
   }
 }
 
+interface AuthenticatedCasalRouteChildren {
+  AuthenticatedCasalAlinhamentoRoute: typeof AuthenticatedCasalAlinhamentoRoute
+}
+
+const AuthenticatedCasalRouteChildren: AuthenticatedCasalRouteChildren = {
+  AuthenticatedCasalAlinhamentoRoute: AuthenticatedCasalAlinhamentoRoute,
+}
+
+const AuthenticatedCasalRouteWithChildren =
+  AuthenticatedCasalRoute._addFileChildren(AuthenticatedCasalRouteChildren)
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedBoasVindasRoute: typeof AuthenticatedBoasVindasRoute
-  AuthenticatedCasalRoute: typeof AuthenticatedCasalRoute
+  AuthenticatedCasalRoute: typeof AuthenticatedCasalRouteWithChildren
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
   AuthenticatedContasRoute: typeof AuthenticatedContasRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
@@ -297,7 +328,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBoasVindasRoute: AuthenticatedBoasVindasRoute,
-  AuthenticatedCasalRoute: AuthenticatedCasalRoute,
+  AuthenticatedCasalRoute: AuthenticatedCasalRouteWithChildren,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
   AuthenticatedContasRoute: AuthenticatedContasRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,

@@ -119,6 +119,43 @@ export type Database = {
           },
         ]
       }
+      alignment_meetings: {
+        Row: {
+          couple_id: string
+          created_by: string
+          meeting_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          couple_id: string
+          created_by: string
+          meeting_date: string
+          updated_at?: string
+        }
+        Update: {
+          couple_id?: string
+          created_by?: string
+          meeting_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alignment_meetings_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: true
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alignment_meetings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bank_accounts: {
         Row: {
           archived_at: string | null
@@ -248,6 +285,45 @@ export type Database = {
             columns: ["couple_id"]
             isOneToOne: false
             referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      couple_alignment: {
+        Row: {
+          answers: NonNullable<Json>
+          completed_at: string | null
+          consent_at: string | null
+          current_step: string
+          share_consent: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          completed_at?: string | null
+          consent_at?: string | null
+          current_step?: string
+          share_consent?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          completed_at?: string | null
+          consent_at?: string | null
+          current_step?: string
+          share_consent?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "couple_alignment_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -682,6 +758,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      couple_alignment_comparison: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       create_couple_category: {
         Args: {
           p_color: string
@@ -735,6 +815,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      schedule_alignment_meeting: { Args: { p_date: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never
