@@ -264,7 +264,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
             <legend className={`mb-1 ${label}`}>Status</legend>
             <div className="flex rounded-2xl bg-card p-1" role="group" aria-label="Status do lançamento">
               {statusOpts.map(([v, l]) => (
-                <button key={l} type="button" aria-pressed={paid === v} onClick={() => setPaid(v)} className={`min-h-11 flex-1 rounded-xl text-[15px] font-semibold transition-colors ${paid === v ? (v ? "bg-income-bg text-income-fg" : "bg-brand text-primary-foreground") : "text-muted-foreground"}`}>
+                <button key={l} type="button" aria-pressed={paid === v} onClick={() => setPaid(v)} className={`min-h-11 flex-1 rounded-xl text-[15px] font-semibold transition-colors ${paid === v ? (v ? "bg-brand text-primary-foreground" : "bg-income-bg text-income-fg") : "text-muted-foreground"}`}>
                   {v ? "✓ " : ""}{l}
                 </button>
               ))}
