@@ -51,6 +51,8 @@ export const categoryIcons = [
   { name: "Música", path: "M9 18V5l12-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3ZM21 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3Z" },
   { name: "Festa", path: "M5 3v5M3 5h5M16 3l5 5-13 13-5-5L16 3ZM14 8l3 3" },
   { name: "Roupas", path: "m8 3 4 2 4-2 5 4-3 4-2-2v12H8V9l-2 2-3-4 5-4Z" },
+  { name: "Nail designer", path: "M8 3h8v3l2 3v12H6V9l2-3V3ZM8 6h8M10 12h4M10 16h4" },
+  { name: "Motoboy", path: "M5 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM5 14h4l3-6h4l3 6M9 14l3 3h4M12 8l-2-3H7" },
   { name: "Beleza", path: "M9 3h6v5l2 3v10H7V11l2-3V3ZM9 8h6M7 14h10" },
   { name: "Segurança", path: "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11ZM9 12l2 2 4-4" },
   { name: "Impostos", path: "M5 3h14v18H5zM8 7h8M8 11h8M8 15h2M15 14l2 2-2 2" },
