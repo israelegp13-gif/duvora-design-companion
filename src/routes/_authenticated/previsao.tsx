@@ -200,8 +200,6 @@ function Reports() {
     .filter((tx) => exportScope === "couple" || tx.user_id === couple?.userId)
     .sort((a, b) => a.transaction_date.localeCompare(b.transaction_date) || a.created_at.localeCompare(b.created_at));
   const reportTotals = totals(reportTransactions);
-  const reportExpenses = reportTransactions.filter((tx) => tx.type === "expense");
-  const reportIncome = reportTransactions.filter((tx) => tx.type === "income");
   const reportPaid = reportTransactions.filter((tx) => tx.paid);
   const reportPending = reportTransactions.filter((tx) => !tx.paid);
   const reportCategories = (["expense", "income"] as const).flatMap((kind) => {
@@ -224,6 +222,7 @@ function Reports() {
     };
   });
   const dailyMax = Math.max(1, ...dailyReport.flatMap((day) => [day.income, day.expense]));
+  const reportCategoryMax = Math.max(1, ...reportCategories.map((row) => row.cents));
   const exportPdf = () => {
     setExportOpen(false);
     window.setTimeout(() => window.print(), 180);
@@ -491,18 +490,18 @@ function Reports() {
               </span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Somente receitas e despesas lançadas pela sua conta. Ideal para uma visão financeira individual e privada.</span>
             </button>
-            <button type="button" aria-pressed={exportScope === "couple"} onClick={() => setExportScope("couple")} className={"rounded-2xl border p-4 text-left transition-colors " + (exportScope === "couple" ? "border-brand bg-brand/10 ring-2 ring-brand/15" : "border-track bg-card hover:border-brand/40")}>
+            <button type="button" aria-pressed={exportScope === "couple"} onClick={() => setExportScope("couple")} disabled={!couple?.partner} className={"rounded-2xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 " + (exportScope === "couple" ? "border-brand bg-brand/10 ring-2 ring-brand/15" : "border-track bg-card hover:border-brand/40")}>
               <span className="flex items-center justify-between gap-3">
                 <span className="font-semibold text-foreground">Relatório do casal</span>
                 <span className={"size-4 rounded-full border-4 " + (exportScope === "couple" ? "border-brand bg-white" : "border-muted-foreground/40")} />
               </span>
-              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Consolida os lançamentos compartilhados do casal em uma visão financeira conjunta.</span>
+              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{couple?.partner ? "Consolida os lançamentos compartilhados do casal em uma visão financeira conjunta." : "Conecte seu parceiro ao DUVORA para liberar o relatório financeiro do casal."}</span>
             </button>
           </div>
           <div className="rounded-xl bg-card px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
             O PDF inclui identificação de quem exportou, período, resumo financeiro, gráficos de movimentação, análise por categoria, situação de pagamentos e relação detalhada dos lançamentos.
           </div>
-          <button type="button" onClick={exportPdf} disabled={!couple || isLoading || isError} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-transform active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={exportPdf} disabled={!couple || isLoading || isError || (exportScope === "couple" && !couple.partner)} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-transform active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">
             <Download aria-hidden="true" className="size-4" /> Gerar PDF profissional
           </button>
         </DialogContent>
@@ -571,6 +570,12 @@ function Reports() {
             <div style={{ color: "#718077", fontSize: "8px", textAlign: "center" }}>Dia do mês · valores em R$</div>
           </div>
           <h2 style={{ fontSize: "15px", margin: "18px 0 9px" }}>03 · Análise por categoria</h2>
+          <div className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "8px", padding: "10px", marginBottom: "10px" }}>
+            {reportCategories.length ? reportCategories.map((row) => <div key={row.id} style={{ marginBottom: "8px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", marginBottom: "3px" }}><span>{row.name} · {row.kind === "income" ? "Receita" : "Despesa"}</span><strong>{brl(row.cents)}</strong></div>
+              <div style={{ height: "7px", background: "#edf0ec", borderRadius: "8px", overflow: "hidden" }}><div style={{ width: (row.cents / reportCategoryMax * 100) + "%", height: "7px", background: row.kind === "income" ? "#43866a" : "#B9654B", borderRadius: "8px" }} /></div>
+            </div>) : <span style={{ color: "#718077" }}>Sem dados de categoria para o período.</span>}
+          </div>
           <table><thead><tr><th>Categoria</th><th>Tipo</th><th>Participação</th><th>Valor</th></tr></thead><tbody>
             {reportCategories.length ? reportCategories.map((row) => <tr key={row.id}><td>{row.name}</td><td>{row.kind === "income" ? "Receita" : "Despesa"}</td><td>{row.percent}%</td><td>{brl(row.cents)}</td></tr>) : <tr><td colSpan={4}>Nenhum lançamento categorizado neste período.</td></tr>}
           </tbody></table>
