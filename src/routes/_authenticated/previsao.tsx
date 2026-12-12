@@ -55,7 +55,7 @@ function periodRange(period: ReportPeriod, today: string, offset: number): [stri
 }
 
 function chartGeometry(values: number[]) {
-  const width = 360, height = 190, bottom = 150, top = 20, left = 14, right = 346;
+  const width = 360, height = 190, bottom = 150, top = 20, left = 68, right = 346;
   const minValue = Math.min(...values);
   const maxValue = Math.max(...values);
   const pad = (maxValue - minValue) * 0.18 || Math.max(Math.abs(maxValue) * 0.1, 1);
@@ -311,8 +311,8 @@ function Reports() {
                 </defs>
                 {geometry.grid.map((item, index) => (
                   <g key={index}>
-                    <line x1="14" y1={item.y} x2="346" y2={item.y} className="stroke-track" strokeWidth="1" strokeDasharray={index === 3 ? "0" : "3 5"} />
-                    <text x="14" y={Math.max(11, item.y - 5)} fontSize="9" className="fill-muted-foreground">{brl(item.value)}</text>
+                    <line x1="68" y1={item.y} x2="346" y2={item.y} className="stroke-track" strokeWidth="1" strokeDasharray={index === 3 ? "0" : "3 5"} />
+                    <text x="60" y={item.y + 3} textAnchor="end" fontSize="9" className="fill-muted-foreground">{brl(item.value)}</text>
                   </g>
                 ))}
                 <path d={geometry.area} fill="url(#projection-area)" />
