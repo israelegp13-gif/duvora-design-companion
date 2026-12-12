@@ -1,0 +1,128 @@
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowUpRight, Check, Circle, ReceiptText, Users, Wallet, X } from "lucide-react";
+import { useAccounts, useCouple, useTransactions, firstName } from "@/lib/data";
+
+type StepProps = {
+  title: string;
+  description: string;
+  done: boolean;
+  optional?: boolean;
+  icon: typeof Wallet;
+  to: "/contas" | "/movimentacoes" | "/casal";
+};
+
+function Step({ title, description, done, optional, icon: Icon, to }: StepProps) {
+  return (
+    <Link
+      to={to}
+      className="group flex min-h-[68px] items-center gap-3 rounded-2xl border border-border/60 bg-card/75 px-3.5 py-3 transition-[background-color,border-color,transform] duration-200 hover:border-brand/20 hover:bg-brand/[0.04] active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+    >
+      <span className={"grid size-10 shrink-0 place-items-center rounded-xl " + (done ? "bg-income-bg text-income-fg" : "bg-secondary text-brand")}>
+        <Icon aria-hidden="true" className="size-[18px]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className={"text-sm font-semibold " + (done ? "text-muted-foreground line-through decoration-1" : "text-foreground")}>{title}</span>
+          {optional && <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">Opcional</span>}
+        </span>
+        <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{description}</span>
+      </span>
+      <span className="grid size-7 shrink-0 place-items-center" aria-label={done ? "Concluída" : "Pendente"}>
+        {done ? <Check aria-hidden="true" className="size-5 text-income-fg" strokeWidth={2.5} /> : <Circle aria-hidden="true" className="size-[19px] text-muted-foreground/50" strokeWidth={1.6} />}
+      </span>
+      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
+export function GettingStartedCard() {
+  const { data: couple } = useCouple();
+  const { data: accountsData, isPending: accountsPending, isError: accountsError } = useAccounts(couple?.coupleId);
+  const { data: transactions = [], isPending: transactionsPending, isError: transactionsError } = useTransactions(couple?.coupleId);
+  const [readyForUser, setReadyForUser] = useState<string | null>(null);
+  const [hiddenForUser, setHiddenForUser] = useState<string | null>(null);
+
+  const userId = couple?.userId;
+
+  useEffect(() => {
+    if (!userId) return;
+    const key = "duvora:getting-started:dismissed:" + userId;
+    setReadyForUser(null);
+    setHiddenForUser(window.localStorage.getItem(key) === "true" ? userId : null);
+    setReadyForUser(userId);
+  }, [userId]);
+
+  if (!couple || !userId || readyForUser !== userId || hiddenForUser === userId) return null;
+  if (accountsPending || transactionsPending || accountsError || transactionsError || !accountsData) return null;
+
+  const hasAccount = accountsData.accounts.some((account) => !account.archived_at);
+  const hasTransaction = transactions.length > 0;
+  const hasPartner = !!couple.partner;
+  const completed = Number(hasAccount) + Number(hasTransaction) + Number(hasPartner);
+  const essentialsComplete = hasAccount && hasTransaction;
+
+  const dismiss = () => {
+    window.localStorage.setItem("duvora:getting-started:dismissed:" + userId, "true");
+    setHiddenForUser(userId);
+  };
+
+  return (
+    <section aria-labelledby="getting-started-title" className="mx-5 mt-4 rounded-3xl border border-brand/10 bg-card p-4 shadow-(--shadow-float) sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand">
+            {essentialsComplete ? <Check aria-hidden="true" className="size-5" strokeWidth={2.5} /> : <span className="font-serif text-lg">✦</span>}
+          </span>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold tracking-[1.6px] text-brand">SEU DUVORA</p>
+            <h2 id="getting-started-title" className="mt-1 font-serif text-xl text-foreground">
+              {essentialsComplete ? "Tudo pronto!" : "Vamos começar"}
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              {essentialsComplete
+                ? "Sua estrutura financeira está pronta. Quando quiser, convide seu parceiro para compartilhar essa jornada."
+                : firstName(couple.me, "Vamos") + ", vamos preparar seu espaço financeiro para uma vida a dois mais organizada."}
+            </p>
+          </div>
+        </div>
+        <button type="button" onClick={dismiss} aria-label="Dispensar guia de primeiros passos" className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+          <X aria-hidden="true" className="size-4" />
+        </button>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <p className="text-xs font-semibold text-foreground">{completed} de 3 etapas concluídas</p>
+        <p className="text-[11px] text-muted-foreground">{essentialsComplete ? "Etapas essenciais concluídas" : "Leva só alguns minutos"}</p>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track" role="progressbar" aria-label="Progresso da configuração" aria-valuemin={0} aria-valuemax={3} aria-valuenow={completed}>
+        <div className="h-full rounded-full bg-brand transition-[width] duration-500 motion-reduce:transition-none" style={{ width: (completed / 3) * 100 + "%" }} />
+      </div>
+
+      <div className="mt-4 flex flex-col gap-2">
+        <Step
+          title="Adicionar uma conta"
+          description={hasAccount ? "Sua primeira conta já está cadastrada." : "Cadastre uma conta e informe seu saldo inicial."}
+          done={hasAccount}
+          icon={Wallet}
+          to="/contas"
+        />
+        <Step
+          title="Registrar um lançamento"
+          description={hasTransaction ? "Seu primeiro lançamento já foi registrado." : "Adicione uma receita ou despesa para acompanhar seu dinheiro."}
+          done={hasTransaction}
+          icon={ReceiptText}
+          to="/movimentacoes"
+        />
+        <Step
+          title="Conectar seu parceiro"
+          description={hasPartner ? "Vocês já estão compartilhando o ambiente financeiro." : "Convide seu parceiro para organizar as finanças em conjunto."}
+          done={hasPartner}
+          optional={!hasPartner}
+          icon={Users}
+          to="/casal"
+        />
+      </div>
+    </section>
+  );
+}
