@@ -127,9 +127,22 @@ function Reports() {
     const historyStart = addMonths(monthStart, -3);
     const historyEnd = addDays(monthStart, -1);
     const history = txs.filter((tx) => tx.transaction_date >= historyStart && tx.transaction_date <= historyEnd);
-    const observedMonths = new Set(history.map((tx) => tx.transaction_date.slice(0, 7))).size;
-    const expenses = history.reduce((sum, tx) => sum + (tx.type === "expense" ? tx.amount_cents : 0), 0);
-    return { monthlyAverage: expenses / Math.max(1, observedMonths), observedMonths };
+    const observedMonths = new Set(history.filter((tx) => tx.type === "expense").map((tx) => tx.transaction_date.slice(0, 7))).size;
+    const historicalExpenses = history.reduce((sum, tx) => sum + (tx.type === "expense" ? tx.amount_cents : 0), 0);
+    const historicalMonthlyAverage = historicalExpenses / 3;
+    const currentMonthExpenses = txs.reduce((sum, tx) => (
+      tx.type === "expense" && tx.transaction_date >= monthStart && tx.transaction_date <= today
+        ? sum + tx.amount_cents
+        : sum
+    ), 0);
+    const currentMonthDays = fromISO(today).getDate();
+    const daysInMonth = new Date(fromISO(today).getFullYear(), fromISO(today).getMonth() + 1, 0).getDate();
+    const currentMonthEstimate = currentMonthDays > 0 ? currentMonthExpenses * daysInMonth / currentMonthDays : 0;
+    return {
+      monthlyAverage: historicalMonthlyAverage > 0 ? historicalMonthlyAverage : currentMonthEstimate,
+      observedMonths,
+      hasExpenseBasis: historicalExpenses > 0 || currentMonthExpenses > 0,
+    };
   }, [txs, today]);
 
   const projection = useMemo(() => {
@@ -292,7 +305,7 @@ function Reports() {
             <legend className="mb-2 text-xs font-semibold text-muted-foreground">Ritmo de gastos</legend>
             <div className="flex flex-wrap gap-2">
               {PACE_OPTIONS.map(({ value, label, Icon }) => (
-                <button key={value} type="button" aria-pressed={pace === value} disabled={value !== "current" && spendingHistory.observedMonths === 0} onClick={() => setPace(value)} className={"flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (pace === value ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
+                <button key={value} type="button" aria-pressed={pace === value} onClick={() => setPace(value)} className={"flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (pace === value ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
                   <Icon aria-hidden="true" className="size-3.5" />{label}
                 </button>
               ))}
@@ -380,7 +393,7 @@ function Reports() {
             </div>
           </figure>
 
-          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground lg:col-start-1">{spendingHistory.observedMonths === 0 ? "Ainda não há histórico nos últimos três meses; a projeção considera os lançamentos futuros cadastrados. As opções de ritmo ficam disponíveis quando houver movimentações." : "Projeção com lançamentos futuros e média de despesas de " + spendingHistory.observedMonths + (spendingHistory.observedMonths === 1 ? " mês recente." : " meses recentes.") + " O cenário ajusta essa média."}</p>
+          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground lg:col-start-1">{spendingHistory.hasExpenseBasis ? "Simulação baseada na média mensal de despesas dos últimos três meses" + (spendingHistory.observedMonths > 0 ? " (incluindo meses sem gastos)." : ", usando uma estimativa do mês atual.") + " Os botões ajustam esse valor em 10%." : "Ainda não há despesas registradas para calcular a diferença entre os cenários. Você já pode selecionar as opções; as linhas vão se diferenciar assim que houver gastos lançados."}</p>
 
           <section aria-label="Lançamentos previstos" className="rounded-3xl bg-card p-4 shadow-(--shadow-soft) lg:col-start-2 lg:row-span-5 lg:row-start-2">
             <h2 className="mb-3 font-serif text-lg text-brand">Lançamentos previstos</h2>
