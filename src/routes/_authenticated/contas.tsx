@@ -54,10 +54,10 @@ function AccountsPage() {
   return (
     <main className="mx-auto min-h-dvh app-w bg-cream pb-40">
       <PageHeader eyebrow="CONTAS" title={brl(total)}>
-        <span className="text-sm text-brand-soft">Saldo total das contas ativas</span>
+        <span className="text-sm text-brand-soft lg:text-muted-foreground">Saldo total das contas ativas</span>
       </PageHeader>
-      <div className="flex items-center justify-between px-5 pt-4">
-        <Link to="/configuracoes" className="flex min-h-11 items-center gap-1 text-sm font-semibold text-brand"><ChevronLeft className="size-4" aria-hidden="true" />Configurações</Link>
+      <div className="flex items-center justify-between px-5 pt-4 lg:justify-end lg:pt-0">
+        <Link to="/configuracoes" className="flex min-h-11 items-center gap-1 text-sm font-semibold text-brand lg:hidden"><ChevronLeft className="size-4" aria-hidden="true" />Configurações</Link>
         {active.length >= 2 && (
           <button type="button" onClick={() => setSheet({ kind: "transfer" })} className="flex min-h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold text-brand"><ArrowLeftRight className="size-4" aria-hidden="true" />Transferir</button>
         )}
@@ -67,7 +67,7 @@ function AccountsPage() {
         : accounts.length === 0 ? <p className="mx-5 mt-4 rounded-3xl bg-card p-6 text-center text-muted-foreground">Nenhuma conta ainda. Toque em + para cadastrar a primeira.</p>
         : (
           <>
-            <ul className="mt-3 flex flex-col gap-2.5 px-5 lg:grid lg:grid-cols-2">{active.map(card)}</ul>
+            <ul className="mt-3 flex flex-col gap-2.5 px-5 lg:grid lg:grid-cols-2 xl:grid-cols-3 dv-stagger">{active.map(card)}</ul>
             {accounts.some((a) => a.archived_at) && (<><h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground">ARQUIVADAS</h2><ul className="flex flex-col gap-2.5 px-5 opacity-70 lg:grid lg:grid-cols-2">{accounts.filter((a) => a.archived_at).map(card)}</ul></>)}
             {(data?.transfers.length ?? 0) > 0 && (
               <>

@@ -27,7 +27,7 @@ function Couple() {
   return (
     <main className="mx-auto w-full app-w">
       <PageHeader eyebrow="CONEXÃO DO CASAL" title="Nosso casal" />
-      <section className="mx-5 -mt-5 flex flex-col gap-4 rounded-3xl bg-card px-5 py-5 shadow-(--shadow-float)">
+      <section className="mx-5 -mt-5 flex flex-col gap-4 rounded-3xl bg-card px-5 py-5 shadow-(--shadow-float) lg:mt-0 lg:max-w-[880px]">
         <div className="grid grid-cols-2 gap-3">
           {[{ p: data?.me, label: "Você" }, { p: data?.partner, label: "Parceiro" }].map(({ p, label }) => (
             <div key={label} className="flex flex-col items-center gap-2 rounded-2xl bg-cream px-2 py-4 text-center">
@@ -56,12 +56,12 @@ function Couple() {
         )}
       </section>
       {!data?.partner && (
-        <section className="mx-5 mt-3 flex flex-col gap-3 rounded-3xl bg-card px-5 py-5">
+        <section className="mx-5 mt-3 flex flex-col gap-3 rounded-3xl bg-card px-5 py-5 lg:max-w-[880px]">
           <h2 className="font-serif text-xl text-foreground">Recebeu um convite?</h2>
           <JoinByCode />
         </section>
       )}
-      <div className="px-5 py-4">
+      <div className="px-5 py-4 lg:hidden">
         <Link to="/configuracoes" className="flex min-h-11 items-center justify-center font-semibold text-brand">← Voltar às configurações</Link>
       </div>
     </main>

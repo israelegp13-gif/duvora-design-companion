@@ -209,6 +209,8 @@ function History() {
   return (
     <main className="mx-auto w-full app-w pb-24">
       <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-6">
+      <div className="lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-3 lg:[&>section]:mx-0 lg:[&>section]:mt-0">
       <section className="mx-5 mt-2 overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)" aria-label="Contas bancárias">
         <button type="button" aria-expanded={accountsExpanded} aria-controls="movement-bank-accounts" onClick={() => setAccountsExpanded((value) => !value)} className="flex min-h-12 w-full items-center justify-between px-4 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
           <span className="text-[11px] font-bold tracking-[1.5px] text-muted-foreground">CONTAS BANCÁRIAS</span>
@@ -295,9 +297,9 @@ function History() {
           </select>
         </div>
       </section>
+      </div>
 
-
-
+      <div className="lg:col-start-1 lg:row-start-1">
       {!isLoading && months.length > 0 && (
         <div className="mx-5 mt-3 flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground" aria-live="polite">
           <span>{entries.length} {entries.length === 1 ? "item encontrado" : "itens encontrados"}</span>
@@ -357,6 +359,8 @@ function History() {
           ))}
         </div>
       )}
+      </div>
+      </div>
       </div>
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>

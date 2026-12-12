@@ -63,13 +63,13 @@ function LimitsPage() {
   return (
     <main className="mx-auto w-full app-w pb-24">
       <PageHeader eyebrow="PREFERÊNCIAS" title="Limites por categoria">
-        <Link to="/configuracoes" aria-label="Voltar para Configurações" className="absolute top-3 left-3 flex size-11 items-center justify-center rounded-full text-primary-foreground hover:bg-brand-soft/10">
+        <Link to="/configuracoes" aria-label="Voltar para Configurações" className="absolute top-3 left-3 flex size-11 items-center justify-center rounded-full text-primary-foreground hover:bg-brand-soft/10 lg:hidden">
           <ChevronLeft className="size-6" />
         </Link>
-        <p className="max-w-[300px] text-center text-sm text-brand-soft">Defina quanto vocês querem gastar em cada categoria. O Duvora avisa antes de passar.</p>
+        <p className="max-w-[300px] text-center text-sm text-brand-soft lg:max-w-xl lg:text-left lg:text-muted-foreground">Defina quanto vocês querem gastar em cada categoria. O Duvora avisa antes de passar.</p>
       </PageHeader>
 
-      <section className="mx-5 -mt-5 rounded-3xl bg-card px-5 py-5 shadow-(--shadow-float) animate-rise">
+      <section className="mx-5 -mt-5 rounded-3xl bg-card px-5 py-5 shadow-(--shadow-float) animate-rise lg:mt-0">
         <div className="flex items-baseline justify-between gap-3">
           <p className="font-serif text-2xl text-foreground">{plural(set.length, "limite definido", "limites definidos")}</p>
           <span className="shrink-0 text-sm text-muted-foreground">{m.daysLeft === 1 ? "último dia" : `${m.daysLeft} dias restantes`}</span>
@@ -89,7 +89,7 @@ function LimitsPage() {
 
       {(catsError || txError || limitsError) && <p role="alert" className="px-5 pt-4 text-expense-fg">Não foi possível carregar seus limites. <Button variant="link" onClick={() => { void window.location.reload(); }}>Tentar novamente</Button></p>}
       {(pendingCats || pendingTx || pendingLimits) && <p role="status" className="px-5 pt-4 text-muted-foreground">Carregando seus limites...</p>}
-      <ul className="mt-4 flex flex-col gap-3 px-5 lg:grid lg:grid-cols-2">
+      <ul className="mt-4 flex flex-col gap-3 px-5 lg:grid lg:grid-cols-2 xl:grid-cols-3 dv-stagger">
         {rows.map((r, i) => (
           <li key={r.cat.id} className="animate-rise" style={{ animationDelay: `${120 + i * 50}ms` }}>
             <LimitCard row={r} today={today} onOpen={() => setEditing(r)} />

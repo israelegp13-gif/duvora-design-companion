@@ -148,10 +148,10 @@ function Reports() {
   return (
     <main className="mx-auto w-full app-w pb-5">
       <PageHeader eyebrow="PLANEJAMENTO" title="Relatórios">
-        <p className="text-sm text-brand-soft">Resultados do período e próximos passos.</p>
+        <p className="text-sm text-brand-soft lg:text-muted-foreground">Resultados do período e próximos passos.</p>
       </PageHeader>
 
-      <div role="tablist" aria-label="Tipo de relatório" className="relative mx-5 -mt-5 grid grid-cols-2 rounded-2xl bg-card p-1 shadow-(--shadow-float)">
+      <div role="tablist" aria-label="Tipo de relatório" className="relative mx-5 -mt-5 grid grid-cols-2 rounded-2xl bg-card p-1 shadow-(--shadow-float) lg:mt-0 lg:max-w-md">
         <div aria-hidden="true" className={"absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-xl bg-brand transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none " + (view === "projection" ? "translate-x-full" : "")} />
         <button type="button" role="tab" aria-selected={view === "general"} onClick={() => setView("general")} className={"relative z-10 min-h-11 rounded-xl text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (view === "general" ? "text-primary-foreground" : "text-foreground")}>Geral</button>
         <button type="button" role="tab" aria-selected={view === "projection"} onClick={() => setView("projection")} className={"relative z-10 min-h-11 rounded-xl text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (view === "projection" ? "text-primary-foreground" : "text-foreground")}>Projeção</button>
@@ -162,8 +162,8 @@ function Reports() {
       ) : isError ? (
         <p role="alert" className="mx-5 mt-5 rounded-2xl bg-expense-bg p-4 text-sm text-expense-fg">Não foi possível carregar os dados do relatório.</p>
       ) : view === "general" ? (
-        <section role="tabpanel" aria-label="Relatório geral" className="mt-3">
-          <section aria-label="Período do relatório" className="mx-5 rounded-3xl bg-card p-3 shadow-(--shadow-soft)">
+        <section role="tabpanel" aria-label="Relatório geral" className="mt-3 lg:grid lg:grid-cols-2 lg:items-start dv-stagger">
+          <section aria-label="Período do relatório" className="mx-5 rounded-3xl bg-card p-3 shadow-(--shadow-soft) lg:col-span-2">
             <div role="group" aria-label="Escolher mês, trimestre ou ano" className="grid grid-cols-3 gap-1 rounded-2xl bg-cream p-1">
               {PERIODS.map((item) => (
                 <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => { setPeriod(item.value); setPeriodOffset(0); }} className={"min-h-10 rounded-xl px-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (period === item.value ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
@@ -251,14 +251,14 @@ function Reports() {
           </section>
         </section>
       ) : (
-        <section role="tabpanel" aria-label="Projeção" className="mt-3 flex flex-col gap-3 px-5">
-          <section aria-label="Saldo projetado" className="rounded-3xl bg-brand p-4 text-primary-foreground shadow-(--shadow-soft)">
+        <section role="tabpanel" aria-label="Projeção" className="mt-3 flex flex-col gap-3 px-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
+          <section aria-label="Saldo projetado" className="rounded-3xl bg-brand p-4 text-primary-foreground shadow-(--shadow-soft) lg:col-span-2">
             <p className="text-xs text-brand-soft">Saldo hoje</p>
             <p className="mt-1 font-serif text-[30px] leading-tight">{brl(projection.current)}</p>
             <p className="mt-1 text-sm text-brand-soft">Em {formattedEndMonth}, cerca de {brl(projection.projected)} no ritmo escolhido.</p>
           </section>
 
-          <fieldset>
+          <fieldset className="lg:col-start-1">
             <legend className="mb-2 text-xs font-semibold text-muted-foreground">Ritmo de gastos</legend>
             <div className="flex flex-wrap gap-2">
               {PACE_OPTIONS.map(({ value, label, Icon }) => (
@@ -269,7 +269,7 @@ function Reports() {
             </div>
           </fieldset>
 
-          <fieldset>
+          <fieldset className="lg:col-start-1">
             <legend className="mb-2 text-xs font-semibold text-muted-foreground">Período da projeção</legend>
             <div className="flex gap-2">
               {HORIZONS.map((months) => (
@@ -280,7 +280,7 @@ function Reports() {
             </div>
           </fieldset>
 
-          <figure className="rounded-3xl bg-card p-4 shadow-(--shadow-soft)">
+          <figure className="rounded-3xl bg-card p-4 shadow-(--shadow-soft) lg:col-start-1">
             <figcaption className="mb-3 text-xs text-muted-foreground">Saldo previsto até {formattedEndMonth}</figcaption>
             <svg viewBox={"0 0 " + geometry.width + " 160"} className="w-full" role="img" aria-label={"Projeção do saldo de hoje até " + formattedEndMonth}>
               <line x1="12" y1="50" x2="308" y2="50" className="stroke-track" strokeWidth="1" />
@@ -302,9 +302,9 @@ function Reports() {
             </div>
           </figure>
 
-          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">{spendingHistory.observedMonths === 0 ? "Ainda não há histórico nos últimos três meses; a projeção considera os lançamentos futuros cadastrados. As opções de ritmo ficam disponíveis quando houver movimentações." : "Projeção com lançamentos futuros e média de despesas de " + spendingHistory.observedMonths + (spendingHistory.observedMonths === 1 ? " mês recente." : " meses recentes.") + " O cenário ajusta essa média."}</p>
+          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground lg:col-start-1">{spendingHistory.observedMonths === 0 ? "Ainda não há histórico nos últimos três meses; a projeção considera os lançamentos futuros cadastrados. As opções de ritmo ficam disponíveis quando houver movimentações." : "Projeção com lançamentos futuros e média de despesas de " + spendingHistory.observedMonths + (spendingHistory.observedMonths === 1 ? " mês recente." : " meses recentes.") + " O cenário ajusta essa média."}</p>
 
-          <section aria-label="Lançamentos previstos" className="rounded-3xl bg-card p-4 shadow-(--shadow-soft)">
+          <section aria-label="Lançamentos previstos" className="rounded-3xl bg-card p-4 shadow-(--shadow-soft) lg:col-start-2 lg:row-span-5 lg:row-start-2">
             <h2 className="mb-3 font-serif text-lg text-brand">Lançamentos previstos</h2>
             {projection.items.length === 0 ? (
               <div>
