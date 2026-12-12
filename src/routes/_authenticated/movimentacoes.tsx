@@ -66,15 +66,14 @@ function History() {
   const recurringPreview = useMemo(() => {
     const end = per === "m"
       ? selectedMonthEnd
-      : per === "future"
+      : per === "future" || per === "all"
         ? addMonths(today, 12)
-        : per === "all"
-          ? addMonths(today, 12)
-          : today;
+        : today;
+    const after = per === "m" ? addDays(selectedMonthStart, -1) : today;
     return txs.flatMap((tx) => {
       if (!tx.is_recurring || !tx.recurrence_type) return [];
-      return occurrences(tx, today, end)
-        .filter((date) => date > today)
+      return occurrences(tx, after, end)
+        .filter((date) => date > tx.transaction_date && (per !== "m" || date >= selectedMonthStart))
         .map((date) => ({
           ...tx,
           id: "recurring-preview:" + tx.id + ":" + date,
@@ -82,7 +81,7 @@ function History() {
           paid: false,
         }));
     });
-  }, [txs, today, per, selectedMonthEnd]);
+  }, [txs, today, per, selectedMonthStart, selectedMonthEnd]);
 
   const monthBalance = [...txs, ...recurringPreview]
     .filter((t) => t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd)
