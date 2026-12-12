@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCouple } from "@/lib/data";
 import { brl } from "@/lib/finance";
 
-type Goal = {
+export type Goal = {
   id: string;
   name: string;
   target_cents: number;
@@ -30,10 +30,10 @@ const SUGGESTIONS: Suggestion[] = [
   { title: "Saúde", subtitle: "Bem-estar para a vida de vocês", icon: HeartPulse, colors: "from-[#398270] to-[#205448]", idea: "Cuidar da saúde", goalIcon: "shield" },
   { title: "Tecnologia", subtitle: "Uma novidade para compartilhar", icon: Laptop, colors: "from-[#586b83] to-[#303d52]", idea: "Novo celular ou computador", goalIcon: "target" },
 ];
-const GOAL_ICONS: Record<string, LucideIcon> = {
+export const GOAL_ICONS: Record<string, LucideIcon> = {
   plane: Plane, home: House, car: CarFront, wallet: Wallet, shield: ShieldCheck, sparkles: Sparkles, target: Target,
 };
-const GOAL_CARD_COLORS = [
+export const GOAL_CARD_COLORS = [
   "from-[#315a4b] to-[#17392f]",
   "from-[#476c9b] to-[#273e64]",
   "from-[#75568d] to-[#433355]",
@@ -41,9 +41,9 @@ const GOAL_CARD_COLORS = [
   "from-[#398270] to-[#205448]",
 ];
 
-export function SharedGoalsCarousel() {
+export function useSharedGoals() {
   const { data: couple } = useCouple();
-  const { data: goals = [], isLoading, isError } = useQuery({
+  return useQuery({
     queryKey: ["goals", couple?.coupleId],
     enabled: !!couple?.coupleId,
     queryFn: async () => {
@@ -59,6 +59,10 @@ export function SharedGoalsCarousel() {
       return data as Goal[];
     },
   });
+}
+
+export function SharedGoalsCarousel() {
+  const { data: goals = [], isLoading, isError } = useSharedGoals();
   const [dragging, setDragging] = useState(false);
   const rail = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startX: number; startScroll: number; moved: boolean } | null>(null);
