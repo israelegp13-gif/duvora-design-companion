@@ -76,7 +76,7 @@ function Settings() {
 
   const row = "flex min-h-14 items-center justify-between gap-3 px-4";
   return (
-    <main className="mx-auto w-full max-w-[480px]">
+    <main className="mx-auto w-full app-w">
       <PageHeader eyebrow="PERFIL" title="Configurações" />
       <section className="mx-5 -mt-5 flex items-center gap-4 rounded-3xl bg-card px-5 py-4 shadow-(--shadow-float)">
         <PersonAvatar name={data?.me.name} url={data?.me.avatar_url} size={60} />

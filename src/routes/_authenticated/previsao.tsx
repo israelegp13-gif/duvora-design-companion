@@ -146,7 +146,7 @@ function Reports() {
   const formattedEndMonth = menuMonth.charAt(0).toLocaleUpperCase("pt-BR") + menuMonth.slice(1);
 
   return (
-    <main className="mx-auto w-full max-w-[480px] pb-5">
+    <main className="mx-auto w-full app-w pb-5">
       <PageHeader eyebrow="PLANEJAMENTO" title="Relatórios">
         <p className="text-sm text-brand-soft">Resultados do período e próximos passos.</p>
       </PageHeader>

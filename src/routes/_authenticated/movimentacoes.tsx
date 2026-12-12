@@ -207,7 +207,7 @@ function History() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[480px] pb-24">
+    <main className="mx-auto w-full app-w pb-24">
       <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
       <section className="mx-5 mt-2 overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)" aria-label="Contas bancárias">
         <button type="button" aria-expanded={accountsExpanded} aria-controls="movement-bank-accounts" onClick={() => setAccountsExpanded((value) => !value)} className="flex min-h-12 w-full items-center justify-between px-4 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
@@ -440,8 +440,7 @@ function History() {
 
       {createPortal(
         <div
-          className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
-          style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
+          className="fab-wrap"
         >
           <button
             type="button"
@@ -461,7 +460,7 @@ function History() {
       <TransactionDialog open={editOpen} onOpenChange={setEditOpen} initialType={kind === "income" ? "income" : "expense"} editing={editing} />
 
       <Sheet open={!!accountSheet} onOpenChange={(o) => !o && setAccountSheet(null)}>
-        <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-cream">
+        <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-[480px] overflow-y-auto rounded-t-3xl bg-cream">
           {accountSheet === "new" && <AccountForm onDone={() => setAccountSheet(null)} />}
           {accountSheet && accountSheet !== "new" && <AccountForm acc={accountSheet.acc} balance={accountSheet.balance} onDone={() => setAccountSheet(null)} />}
         </SheetContent>

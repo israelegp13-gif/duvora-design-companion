@@ -1,3 +1,4 @@
+import { useDeviceAttributes } from "@/hooks/use-device";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -130,6 +131,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  useDeviceAttributes();
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   useEffect(() => {

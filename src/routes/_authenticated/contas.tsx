@@ -52,7 +52,7 @@ function AccountsPage() {
   };
 
   return (
-    <main className="mx-auto min-h-dvh max-w-[480px] bg-cream pb-40">
+    <main className="mx-auto min-h-dvh app-w bg-cream pb-40">
       <PageHeader eyebrow="CONTAS" title={brl(total)}>
         <span className="text-sm text-brand-soft">Saldo total das contas ativas</span>
       </PageHeader>
@@ -67,8 +67,8 @@ function AccountsPage() {
         : accounts.length === 0 ? <p className="mx-5 mt-4 rounded-3xl bg-card p-6 text-center text-muted-foreground">Nenhuma conta ainda. Toque em + para cadastrar a primeira.</p>
         : (
           <>
-            <ul className="mt-3 flex flex-col gap-2.5 px-5">{active.map(card)}</ul>
-            {accounts.some((a) => a.archived_at) && (<><h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground">ARQUIVADAS</h2><ul className="flex flex-col gap-2.5 px-5 opacity-70">{accounts.filter((a) => a.archived_at).map(card)}</ul></>)}
+            <ul className="mt-3 flex flex-col gap-2.5 px-5 lg:grid lg:grid-cols-2">{active.map(card)}</ul>
+            {accounts.some((a) => a.archived_at) && (<><h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground">ARQUIVADAS</h2><ul className="flex flex-col gap-2.5 px-5 opacity-70 lg:grid lg:grid-cols-2">{accounts.filter((a) => a.archived_at).map(card)}</ul></>)}
             {(data?.transfers.length ?? 0) > 0 && (
               <>
                 <h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground">TRANSFERÊNCIAS</h2>
@@ -86,11 +86,11 @@ function AccountsPage() {
             )}
           </>
         )}
-      <div className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4" style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}>
+      <div className="fab-wrap">
         <button type="button" aria-label="Nova conta" title="Nova conta" aria-haspopup="dialog" onClick={() => setSheet({ kind: "new" })} className="pointer-events-auto ml-auto flex size-14 items-center justify-center rounded-full bg-brand-mint text-brand shadow-(--shadow-fab) transition-transform duration-150 active:scale-[0.96] motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"><Plus className="size-6" aria-hidden="true" /></button>
       </div>
       <Sheet open={!!sheet} onOpenChange={(o) => !o && setSheet(null)}>
-        <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-cream">
+        <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-[480px] overflow-y-auto rounded-t-3xl bg-cream">
           {sheet?.kind === "new" && <AccountForm onDone={() => setSheet(null)} />}
           {sheet?.kind === "edit" && <AccountForm acc={sheet.acc} balance={sheet.balance} onDone={() => setSheet(null)} />}
           {sheet?.kind === "transfer" && <TransferForm accounts={active} onDone={() => setSheet(null)} />}

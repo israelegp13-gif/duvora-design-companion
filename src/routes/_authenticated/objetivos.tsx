@@ -136,7 +136,7 @@ function GoalsPage() {
   const filtered = goals.filter((goal) => filter === "all" || goal.scope === filter);
 
   return (
-    <main className="mx-auto w-full max-w-[480px] pb-24">
+    <main className="mx-auto w-full app-w pb-24">
       <header className="relative overflow-hidden rounded-b-[32px] bg-brand px-5 pt-6 pb-10 text-primary-foreground sm:px-6 sm:pt-7 sm:pb-12">
         <div aria-hidden="true" className="pointer-events-none absolute -right-9 -top-8 size-40 rounded-full border border-white/10" />
         <div aria-hidden="true" className="pointer-events-none absolute -right-2 top-9 size-24 rounded-full border border-white/10" />
@@ -171,7 +171,7 @@ function GoalsPage() {
           {!goals.length && <button type="button" onClick={() => setCreateOpen(true)} className="mt-4 min-h-11 rounded-2xl bg-brand px-5 font-bold text-primary-foreground">Criar objetivo</button>}
         </section>
       ) : (
-        <ul className="mt-5 flex flex-col gap-3 px-5">
+        <ul className="mt-5 flex flex-col gap-3 px-5 lg:grid lg:grid-cols-2">
           {filtered.map((goal) => {
             const percent = Math.min(100, Math.round(goal.current_cents / goal.target_cents * 100));
             const done = goal.current_cents >= goal.target_cents;
@@ -213,8 +213,7 @@ function GoalsPage() {
 
       {createPortal(
         <div
-          className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
-          style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
+          className="fab-wrap"
         >
           <button
             type="button"
