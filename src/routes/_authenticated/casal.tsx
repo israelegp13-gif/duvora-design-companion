@@ -41,7 +41,7 @@ function Couple() {
           comparisonAvailable: false,
           partnerCompleted: comparison?.partner_completed,
         });
-  const topics = available ? compareAlignment(comparison.me!, comparison.partner!).topics : [];
+  const topics = available ? compareAlignment(comparison!.me!, comparison!.partner!).topics : [];
 
   const disconnect = async () => {
     const { error } = await supabase.rpc("disconnect_partner");
@@ -125,7 +125,7 @@ function Couple() {
       {available && (
         <section className="mx-5 mt-3 rounded-3xl bg-card p-5 shadow-(--shadow-float) lg:max-w-[880px]">
           <p className="text-xs font-bold tracking-[1.5px] text-muted-foreground">VISÃO COMPARTILHADA</p>
-          <h2 className="mt-1 font-serif text-2xl text-foreground">{compareAlignment(comparison.me!, comparison.partner!).title}</h2>
+          <h2 className="mt-1 font-serif text-2xl text-foreground">{compareAlignment(comparison!.me!, comparison!.partner!).title}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{compareAlignment(comparison.me!, comparison.partner!).aligned} de 5 temas com respostas iguais. Diferenças são pontos de conversa, não conflitos.</p>
           <div className="mt-4 grid gap-3">
             {topics.map((topic) => (
@@ -137,8 +137,8 @@ function Couple() {
                   </span>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                  <div className="rounded-xl bg-cream p-3"><p className="text-xs text-muted-foreground">{comparison.me!.name}</p><p className="mt-1 font-medium text-foreground">{answerLabel(topic.theme, topic.mine)}</p></div>
-                  <div className="rounded-xl bg-cream p-3"><p className="text-xs text-muted-foreground">{comparison.partner!.name}</p><p className="mt-1 font-medium text-foreground">{answerLabel(topic.theme, topic.theirs)}</p></div>
+                  <div className="rounded-xl bg-cream p-3"><p className="text-xs text-muted-foreground">{comparison!.me!.name}</p><p className="mt-1 font-medium text-foreground">{answerLabel(topic.theme, topic.mine)}</p></div>
+                  <div className="rounded-xl bg-cream p-3"><p className="text-xs text-muted-foreground">{comparison!.partner!.name}</p><p className="mt-1 font-medium text-foreground">{answerLabel(topic.theme, topic.theirs)}</p></div>
                 </div>
                 {topic.status !== "aligned" && <details className="mt-3"><summary className="min-h-10 cursor-pointer py-2 text-sm font-semibold text-brand">Abrir conversa guiada</summary><p className="rounded-xl bg-income-bg p-3 text-sm leading-relaxed text-income-fg">{topic.prompt}</p></details>}
               </article>
@@ -147,10 +147,10 @@ function Couple() {
           <div className="mt-5 rounded-2xl bg-cream p-4">
             <div className="flex items-center gap-2"><CalendarDays className="size-5 text-brand" /><h3 className="font-semibold text-foreground">Reunião mensal do casal</h3></div>
             <p className="mt-1 text-sm text-muted-foreground">Reservem um momento para revisar os combinados com calma.</p>
-            {comparison.meeting_date && <p className="mt-2 text-sm font-semibold text-income-fg">Próxima conversa: {new Date(`${comparison.meeting_date}T12:00:00`).toLocaleDateString("pt-BR")}</p>}
+            {comparison!.meeting_date && <p className="mt-2 text-sm font-semibold text-income-fg">Próxima conversa: {new Date(`${comparison!.meeting_date}T12:00:00`).toLocaleDateString("pt-BR")}</p>}
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <Input type="date" value={meetingDate || comparison.meeting_date || ""} onChange={(event) => setMeetingDate(event.target.value)} min={new Date().toLocaleDateString("en-CA")} className="min-h-12 rounded-xl" aria-label="Data da reunião mensal" />
-              <Button type="button" disabled={!meetingDate && !comparison.meeting_date || scheduling} onClick={() => void scheduleMeeting()} className="min-h-12 rounded-xl bg-brand text-primary-foreground">{scheduling ? "Salvando…" : "Agendar reunião"}</Button>
+              <Input type="date" value={meetingDate || comparison!.meeting_date || ""} onChange={(event) => setMeetingDate(event.target.value)} min={new Date().toLocaleDateString("en-CA")} className="min-h-12 rounded-xl" aria-label="Data da reunião mensal" />
+              <Button type="button" disabled={!meetingDate && !comparison!.meeting_date || scheduling} onClick={() => void scheduleMeeting()} className="min-h-12 rounded-xl bg-brand text-primary-foreground">{scheduling ? "Salvando…" : "Agendar reunião"}</Button>
             </div>
           </div>
         </section>
