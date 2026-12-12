@@ -366,7 +366,7 @@ function Reports() {
                   return (
                     <g key={series.key}>
                       {active && <path d={area} fill={"url(#projection-area-" + series.key + ")"} />}
-                      <path d={series.line} fill="none" stroke={series.key === "less" ? "url(#projection-less-line)" : color} strokeWidth={active ? 3.6 : 1.9} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={series.key === "current" ? "5 5" : undefined} opacity={active ? 1 : 0.48} filter={active ? "url(#projection-line-glow)" : undefined} />
+                      <path d={series.line} fill="none" stroke={series.key === "less" ? "url(#projection-less-line)" : color} strokeWidth={active ? 3.6 : 1.9} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={series.key === "current" ? undefined : "5 5"} opacity={active ? 1 : 0.48} filter={active ? "url(#projection-line-glow)" : undefined} />
                       <circle cx={first.x} cy={first.y} r={active ? 3.5 : 2.5} fill={color} opacity={active ? 1 : 0.55} />
                       <circle cx={last.x} cy={last.y} r={active ? 5.5 : 3.5} fill={color} stroke="var(--card)" strokeWidth="2.5" />
                     </g>
