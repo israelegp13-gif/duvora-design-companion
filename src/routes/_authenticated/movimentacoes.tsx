@@ -47,6 +47,7 @@ function History() {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [del, setDel] = useState<Transaction | null>(null);
+  const [paying, setPaying] = useState(false);
   const touchOrigin = useRef<{ x: number; y: number } | null>(null);
   const ignoreSwipeClick = useRef(false);
   const today = todayISO();
@@ -153,6 +154,23 @@ function History() {
     toast.success("Movimentação excluída");
     setDel(null);
     setDetail(null);
+  };
+
+  const markAsPaid = async () => {
+    if (!detail || detail.type !== "expense" || detail.paid || paying) return;
+    setPaying(true);
+    const { error } = await supabase
+      .from("transactions")
+      .update({ paid: true })
+      .eq("id", detail.id);
+    setPaying(false);
+    if (error) {
+      toast.error("Não foi possível marcar esta despesa como paga. Tente novamente.");
+      return;
+    }
+    setDetail({ ...detail, paid: true });
+    await qc.invalidateQueries({ queryKey: ["tx"] });
+    toast.success("Despesa marcada como paga!");
   };
 
   const transactionCard = (t: Transaction) => {
@@ -425,10 +443,15 @@ function History() {
                 </svg>
               </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className={`mt-3 grid gap-2 ${detail.type === "expense" && !detail.paid ? "grid-cols-3" : "grid-cols-2"}`}>
                 <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                   Excluir
                 </button>
+                {detail.type === "expense" && !detail.paid && (
+                  <button type="button" onClick={markAsPaid} disabled={paying} className="min-h-12 rounded-2xl border border-income-fg/30 bg-income-bg font-bold text-income-fg transition-colors hover:bg-income-bg/80 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-income-fg/50">
+                    {paying ? "Salvando..." : "Pagar"}
+                  </button>
+                )}
                 <button type="button" onClick={() => { setEditing(detail); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
                   Editar
                 </button>
