@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Check, Circle, ReceiptText, Users, Wallet, X } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Check, Circle, HeartHandshake, ReceiptText, Target, Users, Wallet } from "lucide-react";
 import { useAccounts, useCouple, useTransactions, firstName } from "@/lib/data";
+import { useAlignment } from "@/lib/alignment-data";
+import { useSharedGoals } from "@/components/app/SharedGoalsCarousel";
 
 type StepProps = {
   title: string;
@@ -9,7 +11,7 @@ type StepProps = {
   done: boolean;
   optional?: boolean;
   icon: typeof Wallet;
-  to: "/contas" | "/movimentacoes" | "/casal";
+  to: "/contas" | "/movimentacoes" | "/casal" | "/casal/alinhamento" | "/objetivos";
 };
 
 function Step({ title, description, done, optional, icon: Icon, to }: StepProps) {
@@ -40,32 +42,21 @@ export function GettingStartedCard() {
   const { data: couple } = useCouple();
   const { data: accountsData, isPending: accountsPending, isError: accountsError } = useAccounts(couple?.coupleId);
   const { data: transactions = [], isPending: transactionsPending, isError: transactionsError } = useTransactions(couple?.coupleId);
-  const [readyForUser, setReadyForUser] = useState<string | null>(null);
-  const [hiddenForUser, setHiddenForUser] = useState<string | null>(null);
+  const { data: alignment, isPending: alignmentPending, isError: alignmentError } = useAlignment();
+  const { data: goals = [], isPending: goalsPending, isError: goalsError } = useSharedGoals();
+  const [collapsed, setCollapsed] = useState(false);
 
-  const userId = couple?.userId;
-
-  useEffect(() => {
-    if (!userId) return;
-    const key = "duvora:getting-started:dismissed:" + userId;
-    setReadyForUser(null);
-    setHiddenForUser(window.localStorage.getItem(key) === "true" ? userId : null);
-    setReadyForUser(userId);
-  }, [userId]);
-
-  if (!couple || !userId || readyForUser !== userId || hiddenForUser === userId) return null;
-  if (accountsPending || transactionsPending || accountsError || transactionsError || !accountsData) return null;
+  if (!couple || !accountsData) return null;
+  if (accountsPending || transactionsPending || alignmentPending || goalsPending) return null;
+  if (accountsError || transactionsError || alignmentError || goalsError) return null;
 
   const hasAccount = accountsData.accounts.some((account) => !account.archived_at);
   const hasTransaction = transactions.length > 0;
+  const hasAlignment = !!alignment?.completed_at;
+  const hasGoal = goals.length > 0;
   const hasPartner = !!couple.partner;
-  const completed = Number(hasAccount) + Number(hasTransaction) + Number(hasPartner);
-  const essentialsComplete = hasAccount && hasTransaction;
-
-  const dismiss = () => {
-    window.localStorage.setItem("duvora:getting-started:dismissed:" + userId, "true");
-    setHiddenForUser(userId);
-  };
+  const completed = [hasAccount, hasTransaction, hasAlignment, hasGoal, hasPartner].filter(Boolean).length;
+  const essentialsComplete = hasAccount && hasTransaction && hasAlignment && hasGoal;
 
   return (
     <section aria-labelledby="getting-started-title" className="mx-5 mt-4 rounded-3xl border border-brand/10 bg-card p-4 shadow-(--shadow-float) sm:p-5">
@@ -81,47 +72,71 @@ export function GettingStartedCard() {
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               {essentialsComplete
-                ? "Sua estrutura financeira está pronta. Quando quiser, convide seu parceiro para compartilhar essa jornada."
+                ? "Sua jornada já começou. Continue cuidando dos planos e da vida financeira de vocês."
                 : firstName(couple.me, "Vamos") + ", vamos preparar seu espaço financeiro para uma vida a dois mais organizada."}
             </p>
           </div>
         </div>
-        <button type="button" onClick={dismiss} aria-label="Dispensar guia de primeiros passos" className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
-          <X aria-hidden="true" className="size-4" />
+        <button
+          type="button"
+          onClick={() => setCollapsed((value) => !value)}
+          aria-expanded={!collapsed}
+          aria-controls="getting-started-content"
+          aria-label={collapsed ? "Expandir guia de primeiros passos" : "Recolher guia de primeiros passos"}
+          title={collapsed ? "Expandir" : "Recolher"}
+          className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+        >
+          <ArrowDown aria-hidden="true" className={"size-4 transition-transform duration-200 motion-reduce:transition-none " + (collapsed ? "" : "rotate-180")} />
         </button>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold text-foreground">{completed} de 3 etapas concluídas</p>
-        <p className="text-[11px] text-muted-foreground">{essentialsComplete ? "Etapas essenciais concluídas" : "Leva só alguns minutos"}</p>
-      </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track" role="progressbar" aria-label="Progresso da configuração" aria-valuemin={0} aria-valuemax={3} aria-valuenow={completed}>
-        <div className="h-full rounded-full bg-brand transition-[width] duration-500 motion-reduce:transition-none" style={{ width: (completed / 3) * 100 + "%" }} />
-      </div>
+      <div id="getting-started-content" hidden={collapsed}>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-xs font-semibold text-foreground">{completed} de 5 etapas concluídas</p>
+          <p className="text-[11px] text-muted-foreground">{essentialsComplete ? "Etapas principais concluídas" : "Leva só alguns minutos"}</p>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track" role="progressbar" aria-label="Progresso da configuração" aria-valuemin={0} aria-valuemax={5} aria-valuenow={completed}>
+          <div className="h-full rounded-full bg-brand transition-[width] duration-500 motion-reduce:transition-none" style={{ width: (completed / 5) * 100 + "%" }} />
+        </div>
 
-      <div className="mt-4 flex flex-col gap-2">
-        <Step
-          title="Adicionar uma conta"
-          description={hasAccount ? "Sua primeira conta já está cadastrada." : "Cadastre uma conta e informe seu saldo inicial."}
-          done={hasAccount}
-          icon={Wallet}
-          to="/contas"
-        />
-        <Step
-          title="Registrar um lançamento"
-          description={hasTransaction ? "Seu primeiro lançamento já foi registrado." : "Adicione uma receita ou despesa para acompanhar seu dinheiro."}
-          done={hasTransaction}
-          icon={ReceiptText}
-          to="/movimentacoes"
-        />
-        <Step
-          title="Conectar seu parceiro"
-          description={hasPartner ? "Vocês já estão compartilhando o ambiente financeiro." : "Convide seu parceiro para organizar as finanças em conjunto."}
-          done={hasPartner}
-          optional={!hasPartner}
-          icon={Users}
-          to="/casal"
-        />
+        <div className="mt-4 flex flex-col gap-2">
+          <Step
+            title="Adicionar uma conta"
+            description={hasAccount ? "Sua primeira conta já está cadastrada." : "Cadastre uma conta e informe seu saldo inicial."}
+            done={hasAccount}
+            icon={Wallet}
+            to="/contas"
+          />
+          <Step
+            title="Registrar um lançamento"
+            description={hasTransaction ? "Seu primeiro lançamento já foi registrado." : "Adicione uma receita ou despesa para acompanhar seu dinheiro."}
+            done={hasTransaction}
+            icon={ReceiptText}
+            to="/movimentacoes"
+          />
+          <Step
+            title="Responder questionário de casal"
+            description={hasAlignment ? "Você concluiu seu perfil de expectativas." : "Reflita sobre dinheiro, prioridades e planos em conjunto."}
+            done={hasAlignment}
+            icon={HeartHandshake}
+            to="/casal/alinhamento"
+          />
+          <Step
+            title="Registrar um objetivo"
+            description={hasGoal ? "Vocês já têm um objetivo cadastrado." : "Transforme um plano em uma meta que possam acompanhar."}
+            done={hasGoal}
+            icon={Target}
+            to="/objetivos"
+          />
+          <Step
+            title="Conectar seu parceiro"
+            description={hasPartner ? "Vocês já estão compartilhando o ambiente financeiro." : "Convide seu parceiro para organizar as finanças em conjunto."}
+            done={hasPartner}
+            optional={!hasPartner}
+            icon={Users}
+            to="/casal"
+          />
+        </div>
       </div>
     </section>
   );
