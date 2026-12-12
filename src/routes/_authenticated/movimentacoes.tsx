@@ -240,7 +240,7 @@ function History() {
             {t.installment_total ? " · Parcela " + t.installment_number + "/" + t.installment_total : ""}
             {t.transaction_date > today ? " · programada" : ""}
           </span>
-          <span className={"mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold sm:text-[11px] " + (t.paid ? "bg-income-bg text-income-fg" : "bg-cream text-muted-foreground")}>{statusLabel(t.type, t.paid)}</span>
+          <span className={"mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold sm:text-[11px] " + (t.paid ? "bg-cream text-muted-foreground" : "bg-income-bg text-income-fg")}>{statusLabel(t.type, t.paid)}</span>
         </span>
         <span className={"whitespace-nowrap rounded-[10px] px-2 py-1.5 text-[13px] font-bold tabular-nums sm:px-2.5 sm:text-[15px] " + (t.type === "expense" ? "bg-expense-bg text-expense-fg" : "bg-income-bg text-income-fg")}>
           {t.type === "expense" ? "−" : "+"}{brl(t.amount_cents)}
@@ -466,7 +466,7 @@ function History() {
                     <p className="mt-2 max-w-full break-words font-serif text-xl text-foreground">
                       {detail.description || catOf(detail.category_id)?.name || "Lançamento"}
                     </p>
-                    <span className={"mt-2 rounded-full px-3 py-1 text-xs font-bold " + (detail.paid ? "bg-income-bg text-income-fg" : "bg-cream text-muted-foreground")}>
+                    <span className={"mt-2 rounded-full px-3 py-1 text-xs font-bold " + (detail.paid ? "bg-cream text-muted-foreground" : "bg-income-bg text-income-fg")}>
                       {statusLabel(detail.type, detail.paid)}
                     </span>
                   </div>
