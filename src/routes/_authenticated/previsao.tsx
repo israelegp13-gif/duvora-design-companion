@@ -54,31 +54,33 @@ function periodRange(period: ReportPeriod, today: string, offset: number): [stri
   return [from, offset >= 0 ? today : end, label];
 }
 
-function chartGeometry(values: number[]) {
+function chartGeometry(series: { key: SpendingPace; values: number[] }[]) {
   const width = 360, height = 190, bottom = 150, top = 20, left = 68, right = 346;
-  const minValue = Math.min(...values);
-  const maxValue = Math.max(...values);
+  const allValues = series.flatMap((item) => item.values);
+  const minValue = Math.min(...allValues);
+  const maxValue = Math.max(...allValues);
   const pad = (maxValue - minValue) * 0.18 || Math.max(Math.abs(maxValue) * 0.1, 1);
   const low = minValue - pad, high = maxValue + pad;
-  const coords = values.map((value, index) => {
-    const x = left + (right - left) * index / Math.max(1, values.length - 1);
-    const y = bottom - (value - low) / Math.max(1, high - low) * (bottom - top);
-    return { x, y, value };
+  const paths = series.map((item) => {
+    const coords = item.values.map((value, index) => {
+      const x = left + (right - left) * index / Math.max(1, item.values.length - 1);
+      const y = bottom - (value - low) / Math.max(1, high - low) * (bottom - top);
+      return { x, y, value };
+    });
+    const line = coords.reduce((path, point, index) => {
+      if (index === 0) return "M " + point.x.toFixed(1) + " " + point.y.toFixed(1);
+      const previous = coords[index - 1]!;
+      const midX = (previous.x + point.x) / 2;
+      return path + " C " + midX.toFixed(1) + " " + previous.y.toFixed(1) + ", " +
+        midX.toFixed(1) + " " + point.y.toFixed(1) + ", " + point.x.toFixed(1) + " " + point.y.toFixed(1);
+    }, "");
+    return { key: item.key, coords, line };
   });
-  const line = coords.reduce((path, point, index) => {
-    if (index === 0) return "M " + point.x.toFixed(1) + " " + point.y.toFixed(1);
-    const previous = coords[index - 1]!;
-    const midX = (previous.x + point.x) / 2;
-    return path + " C " + midX.toFixed(1) + " " + previous.y.toFixed(1) + ", " +
-      midX.toFixed(1) + " " + point.y.toFixed(1) + ", " + point.x.toFixed(1) + " " + point.y.toFixed(1);
-  }, "");
-  const area = line + " L " + coords[coords.length - 1]!.x.toFixed(1) + " " + bottom +
-    " L " + coords[0]!.x.toFixed(1) + " " + bottom + " Z";
   const grid = [0, 1, 2, 3].map((step) => ({
     y: top + (bottom - top) * step / 3,
     value: high - (high - low) * step / 3,
   }));
-  return { coords, line, area, width, height, grid };
+  return { paths, width, height, grid };
 }
 
 function getCategoryRows(txs: Transaction[], type: "expense" | "income", categories: ReturnType<typeof useCategories>["data"], totalCents: number): CategoryRow[] {
@@ -134,23 +136,42 @@ function Reports() {
     const endDate = addMonths(today, horizon);
     const daysToEnd = Math.round((fromISO(endDate).getTime() - fromISO(today).getTime()) / 86_400_000);
     const overall = forecast(txs, today, daysToEnd);
-    const monthlyChange = pace === "less" ? spendingHistory.monthlyAverage * 0.1 : pace === "more" ? -spendingHistory.monthlyAverage * 0.1 : 0;
     const points = Array.from({ length: horizon + 1 }, (_, month) => {
       const pointDate = addMonths(today, month);
       const days = Math.round((fromISO(pointDate).getTime() - fromISO(today).getTime()) / 86_400_000);
-      const projected = forecast(txs, today, days).projected + monthlyChange * month;
-      return { month, balance: projected };
+      const baseline = forecast(txs, today, days).projected;
+      const adjustment = spendingHistory.monthlyAverage * 0.1 * month;
+      return {
+        month,
+        current: baseline,
+        less: baseline + adjustment,
+        more: baseline - adjustment,
+      };
     });
     return {
       current: overall.current,
-      projected: overall.projected + monthlyChange * horizon,
+      scenarios: {
+        current: overall.projected,
+        less: overall.projected + spendingHistory.monthlyAverage * 0.1 * horizon,
+        more: overall.projected - spendingHistory.monthlyAverage * 0.1 * horizon,
+      },
+      projected: pace === "less"
+        ? overall.projected + spendingHistory.monthlyAverage * 0.1 * horizon
+        : pace === "more"
+          ? overall.projected - spendingHistory.monthlyAverage * 0.1 * horizon
+          : overall.projected,
       items: overall.items,
       endDate,
       points,
     };
   }, [txs, today, horizon, pace, spendingHistory]);
 
-  const geometry = useMemo(() => chartGeometry(projection.points.map((point) => point.balance)), [projection.points]);
+  const geometry = useMemo(() => chartGeometry(
+    (["current", "less", "more"] as const).map((key) => ({
+      key,
+      values: projection.points.map((point) => point[key]),
+    })),
+  ), [projection.points]);
   const menuMonth = fromISO(projection.endDate).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const formattedEndMonth = menuMonth.charAt(0).toLocaleUpperCase("pt-BR") + menuMonth.slice(1);
 
@@ -300,13 +321,8 @@ function Reports() {
             <div className="mt-4">
               <svg viewBox={"0 0 " + geometry.width + " " + geometry.height} className="block w-full overflow-visible" role="img" aria-label={"Projeção do saldo de hoje até " + formattedEndMonth + ". Saldo inicial " + brl(projection.current) + " e saldo final " + brl(projection.projected)}>
                 <defs>
-                  <linearGradient id="projection-area" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#557B69" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#557B69" stopOpacity="0.015" />
-                  </linearGradient>
-                  <linearGradient id="projection-line" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#789783" />
-                    <stop offset="100%" stopColor="#263F36" />
+                  <linearGradient id="projection-less-line" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#789783" /><stop offset="100%" stopColor="#263F36" />
                   </linearGradient>
                 </defs>
                 {geometry.grid.map((item, index) => (
@@ -315,16 +331,25 @@ function Reports() {
                     <text x="60" y={item.y + 3} textAnchor="end" fontSize="9" className="fill-muted-foreground">{brl(item.value)}</text>
                   </g>
                 ))}
-                <path d={geometry.area} fill="url(#projection-area)" />
-                <path d={geometry.line} fill="none" stroke="url(#projection-line)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-                <line x1={geometry.coords[0]!.x} y1={geometry.coords[0]!.y} x2={geometry.coords[0]!.x} y2="150" stroke="#789783" strokeOpacity="0.45" strokeDasharray="3 4" />
-                <line x1={geometry.coords[geometry.coords.length - 1]!.x} y1={geometry.coords[geometry.coords.length - 1]!.y} x2={geometry.coords[geometry.coords.length - 1]!.x} y2="150" stroke="#263F36" strokeOpacity="0.35" strokeDasharray="3 4" />
-                <circle cx={geometry.coords[0]!.x} cy={geometry.coords[0]!.y} r="5" fill="var(--card)" stroke="#789783" strokeWidth="2.5" />
-                <circle cx={geometry.coords[geometry.coords.length - 1]!.x} cy={geometry.coords[geometry.coords.length - 1]!.y} r="6" fill="#263F36" stroke="var(--card)" strokeWidth="2.5" />
+                {geometry.paths.map((series) => {
+                  const active = series.key === pace;
+                  const color = series.key === "current" ? "#9A9A91" : series.key === "less" ? "#557B69" : "#C18A54";
+                  return (
+                    <g key={series.key}>
+                      <path d={series.line} fill="none" stroke={series.key === "less" ? "url(#projection-less-line)" : color} strokeWidth={active ? 3.5 : 2.2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={series.key === "current" ? "5 5" : undefined} opacity={active ? 1 : 0.72} />
+                      <circle cx={series.coords[series.coords.length - 1]!.x} cy={series.coords[series.coords.length - 1]!.y} r={active ? 5 : 3.5} fill={color} stroke="var(--card)" strokeWidth="2" />
+                    </g>
+                  );
+                })}
               </svg>
               <div className="mt-1 flex justify-between text-[11px] font-medium text-muted-foreground">
                 <span>Hoje</span><span>{formattedEndMonth}</span>
               </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-muted-foreground" aria-label="Legenda dos cenários">
+              <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full" style={{ backgroundColor: "#9A9A91" }} /> Ritmo atual</span>
+              <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full" style={{ backgroundColor: "#557B69" }} /> 10% menos</span>
+              <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full" style={{ backgroundColor: "#C18A54" }} /> 10% mais</span>
             </div>
             <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-cream/70 px-3.5 py-3">
               <div>
