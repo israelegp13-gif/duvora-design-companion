@@ -17,7 +17,7 @@ type Mode = "single" | "fixed" | "installment";
 type Freq = "monthly" | "weekly";
 
 const centsToInput = (c: number) => maskMoney(String(c));
-const field = "min-h-12 rounded-2xl bg-card px-4 text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40";
+const field = "min-h-10 rounded-2xl bg-card px-3 text-sm text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40";
 const label = "text-sm font-semibold text-foreground";
 
 export function TransactionDialog({ open, onOpenChange, initialType = "expense", editing }: Props) {
@@ -154,7 +154,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-3xl bg-cream sm:max-w-[440px]">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-3 overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl bg-cream p-4 sm:max-h-[min(88dvh,760px)] sm:max-w-[440px] sm:gap-3 sm:p-5">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl font-normal text-brand">{editing ? "Editar lançamento" : "Novo lançamento"}</DialogTitle>
           <DialogDescription>Registre uma despesa ou receita do casal.</DialogDescription>
@@ -168,11 +168,11 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
           ))}
         </div>
 
-        <label className="flex flex-col items-center gap-1 rounded-3xl bg-card px-4 py-4">
+        <label className="flex flex-col items-center gap-1 rounded-3xl bg-card px-4 py-3">
           <span className="text-xs font-semibold tracking-[1px] text-muted-foreground uppercase">{mode === "installment" && !editing ? "Valor total da compra" : "Valor"}</span>
           <span className="flex items-baseline justify-center gap-1">
             <span className="font-serif text-2xl text-muted-foreground">R$</span>
-            <input id="transaction-amount" name="amount" autoComplete="off" inputMode="numeric" value={amount} onChange={(e) => setAmount(maskMoney(e.target.value))} placeholder="0,00" aria-label="Valor" className={`w-full min-w-0 max-w-[240px] bg-transparent text-center font-serif text-[40px] leading-tight outline-hidden ${type === "expense" ? "text-expense-fg" : "text-income-fg"}`} />
+            <input id="transaction-amount" name="amount" autoComplete="off" inputMode="numeric" value={amount} onChange={(e) => setAmount(maskMoney(e.target.value))} placeholder="0,00" aria-label="Valor" className={`w-full min-w-0 max-w-[240px] bg-transparent text-center font-serif text-[34px] leading-tight outline-hidden ${type === "expense" ? "text-expense-fg" : "text-income-fg"}`} />
           </span>
         </label>
 
@@ -183,7 +183,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
 
         <fieldset className="flex flex-col gap-1">
           <legend className={`mb-1 ${label}`}>Categoria</legend>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid max-h-40 grid-cols-3 gap-2 overflow-y-auto overscroll-contain pr-1 sm:max-h-44">
             {list.map((c) => (
               <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)} className={`flex flex-col items-center gap-1 rounded-2xl border-2 bg-card px-1 py-2 text-[12px] font-semibold text-foreground transition-transform active:scale-95 ${cat === c.id ? "border-brand" : "border-transparent"}`}>
                 <CategoryIcon color={c.color} path={c.icon} size={34} />
