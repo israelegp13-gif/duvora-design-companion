@@ -2,7 +2,7 @@
 -- The recurring transaction remains unchanged; each exception affects only one scheduled date.
 create table if not exists public.recurrence_exceptions (
   id uuid primary key default gen_random_uuid(),
-  couple_id uuid not null,
+  couple_id uuid not null references public.couples(id) on delete cascade,
   transaction_id uuid not null references public.transactions(id) on delete cascade,
   occurrence_date date not null,
   action text not null check (action in ('skip', 'move')),
