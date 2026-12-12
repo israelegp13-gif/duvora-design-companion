@@ -487,6 +487,52 @@ export type Database = {
           },
         ]
       }
+      recurrence_exceptions: {
+        Row: {
+          action: string
+          couple_id: string
+          created_at: string
+          id: string
+          moved_to_date: string | null
+          occurrence_date: string
+          transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          couple_id: string
+          created_at?: string
+          id?: string
+          moved_to_date?: string | null
+          occurrence_date: string
+          transaction_id: string
+        }
+        Update: {
+          action?: string
+          couple_id?: string
+          created_at?: string
+          id?: string
+          moved_to_date?: string | null
+          occurrence_date?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurrence_exceptions_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurrence_exceptions_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
