@@ -75,12 +75,15 @@ function History() {
       if (!tx.is_recurring || !tx.recurrence_type) return [];
       return occurrences(tx, after, end)
         .filter((date) => date > tx.transaction_date && (per !== "m" || date >= selectedMonthStart))
-        .map((date) => ({
-          ...tx,
-          id: "recurring-preview:" + tx.id + ":" + date,
-          transaction_date: date,
-          paid: false,
-        }));
+        .map((date) => {
+          const movedOccurrence = tx.recurrence_exceptions?.find((exception) => exception.action === "move" && exception.moved_to_date === date);
+          return {
+            ...tx,
+            id: "recurring-preview:" + tx.id + ":" + (movedOccurrence?.occurrence_date ?? date),
+            transaction_date: date,
+            paid: false,
+          };
+        });
     });
   }, [txs, today, per, selectedMonthStart, selectedMonthEnd]);
 
@@ -173,8 +176,9 @@ function History() {
     if (!del) return;
     const isRecurringOccurrence = del.id.startsWith("recurring-preview:");
     const originalId = isRecurringOccurrence ? del.id.split(":")[1] : del.id;
+    const occurrenceDate = isRecurringOccurrence ? (del.id.split(":")[2] ?? del.transaction_date) : del.transaction_date;
     const { error } = isRecurringOccurrence
-      ? await supabase.from("recurrence_exceptions").upsert({ couple_id: couple?.coupleId, transaction_id: originalId, occurrence_date: del.transaction_date, action: "skip", moved_to_date: null }, { onConflict: "transaction_id,occurrence_date" })
+      ? await supabase.from("recurrence_exceptions").upsert({ couple_id: couple?.coupleId, transaction_id: originalId, occurrence_date: occurrenceDate, action: "skip", moved_to_date: null }, { onConflict: "transaction_id,occurrence_date" })
       : await supabase.from("transactions").delete().eq("id", del.id);
     if (error) { toast.error("Não foi possível excluir"); return; }
     qc.invalidateQueries({ queryKey: ["tx"] });
@@ -186,11 +190,12 @@ function History() {
   const anticipateOccurrence = async () => {
     if (!detail || !detail.id.startsWith("recurring-preview:") || !couple?.coupleId || recurrenceActionSaving) return;
     const originalId = detail.id.split(":")[1];
+    const occurrenceDate = detail.id.split(":")[2] ?? detail.transaction_date;
     setRecurrenceActionSaving(true);
     const { error } = await supabase.from("recurrence_exceptions").upsert({
       couple_id: couple.coupleId,
       transaction_id: originalId,
-      occurrence_date: detail.transaction_date,
+      occurrence_date: occurrenceDate,
       action: "move",
       moved_to_date: today,
     }, { onConflict: "transaction_id,occurrence_date" });
