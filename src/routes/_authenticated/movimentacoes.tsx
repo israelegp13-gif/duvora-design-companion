@@ -177,8 +177,9 @@ function History() {
     const isRecurringOccurrence = del.id.startsWith("recurring-preview:");
     const originalId = isRecurringOccurrence ? del.id.split(":")[1] : del.id;
     const occurrenceDate = isRecurringOccurrence ? (del.id.split(":")[2] ?? del.transaction_date) : del.transaction_date;
+    if (isRecurringOccurrence && !couple?.coupleId) { toast.error("Não foi possível identificar o casal."); return; }
     const { error } = isRecurringOccurrence
-      ? await supabase.from("recurrence_exceptions").upsert({ couple_id: couple?.coupleId, transaction_id: originalId, occurrence_date: occurrenceDate, action: "skip", moved_to_date: null }, { onConflict: "transaction_id,occurrence_date" })
+      ? await supabase.from("recurrence_exceptions").upsert({ couple_id: couple!.coupleId, transaction_id: originalId, occurrence_date: occurrenceDate, action: "skip", moved_to_date: null }, { onConflict: "transaction_id,occurrence_date" })
       : await supabase.from("transactions").delete().eq("id", del.id);
     if (error) { toast.error("Não foi possível excluir"); return; }
     qc.invalidateQueries({ queryKey: ["tx"] });
