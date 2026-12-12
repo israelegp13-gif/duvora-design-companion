@@ -95,7 +95,7 @@ export function useTransactions(coupleId: string | undefined) {
       const byTransaction = new Map<string, RecurrenceException[]>();
       for (const item of exceptions ?? []) {
         const rows = byTransaction.get(item.transaction_id) ?? [];
-        rows.push({ occurrence_date: item.occurrence_date, action: item.action, moved_to_date: item.moved_to_date });
+        rows.push({ occurrence_date: item.occurrence_date, action: item.action as RecurrenceException["action"], moved_to_date: item.moved_to_date });
         byTransaction.set(item.transaction_id, rows);
       }
       return all.map((tx) => ({ ...tx, recurrence_exceptions: byTransaction.get(tx.id) ?? [] }));
