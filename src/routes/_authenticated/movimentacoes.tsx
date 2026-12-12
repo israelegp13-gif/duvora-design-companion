@@ -48,6 +48,7 @@ function History() {
   const [editOpen, setEditOpen] = useState(false);
   const [del, setDel] = useState<Transaction | null>(null);
   const [paying, setPaying] = useState(false);
+  const [recurrenceActionSaving, setRecurrenceActionSaving] = useState(false);
   const touchOrigin = useRef<{ x: number; y: number } | null>(null);
   const ignoreSwipeClick = useRef(false);
   const today = todayISO();
@@ -170,12 +171,37 @@ function History() {
 
   const remove = async () => {
     if (!del) return;
-    const { error } = await supabase.from("transactions").delete().eq("id", del.id);
+    const isRecurringOccurrence = del.id.startsWith("recurring-preview:");
+    const originalId = isRecurringOccurrence ? del.id.split(":")[1] : del.id;
+    const { error } = isRecurringOccurrence
+      ? await supabase.from("recurrence_exceptions").upsert({ couple_id: couple?.coupleId, transaction_id: originalId, occurrence_date: del.transaction_date, action: "skip", moved_to_date: null }, { onConflict: "transaction_id,occurrence_date" })
+      : await supabase.from("transactions").delete().eq("id", del.id);
     if (error) { toast.error("Não foi possível excluir"); return; }
     qc.invalidateQueries({ queryKey: ["tx"] });
-    toast.success("Movimentação excluída");
+    toast.success(isRecurringOccurrence ? "Receita excluída somente deste mês" : "Movimentação excluída");
     setDel(null);
     setDetail(null);
+  };
+
+  const anticipateOccurrence = async () => {
+    if (!detail || !detail.id.startsWith("recurring-preview:") || !couple?.coupleId || recurrenceActionSaving) return;
+    const originalId = detail.id.split(":")[1];
+    setRecurrenceActionSaving(true);
+    const { error } = await supabase.from("recurrence_exceptions").upsert({
+      couple_id: couple.coupleId,
+      transaction_id: originalId,
+      occurrence_date: detail.transaction_date,
+      action: "move",
+      moved_to_date: today,
+    }, { onConflict: "transaction_id,occurrence_date" });
+    setRecurrenceActionSaving(false);
+    if (error) {
+      toast.error("Não foi possível antecipar esta receita. Tente novamente.");
+      return;
+    }
+    await qc.invalidateQueries({ queryKey: ["tx"] });
+    setDetail(null);
+    toast.success("Receita antecipada para hoje");
   };
 
   const markAsPaid = async () => {
@@ -198,7 +224,7 @@ function History() {
   const transactionCard = (t: Transaction) => {
     const c = catOf(t.category_id);
     return (
-      <button type="button" disabled={t.id.startsWith("recurring-preview:")} onClick={() => setDetail(t)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-[18px] bg-card px-2.5 py-2.5 text-left transition-transform active:scale-[0.99] disabled:cursor-default disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 sm:gap-3 sm:px-3">
+      <button type="button" disabled={t.id.startsWith("recurring-preview:") && t.type !== "income"} onClick={() => setDetail(t)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-[18px] bg-card px-2.5 py-2.5 text-left transition-transform active:scale-[0.99] disabled:cursor-default disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 sm:gap-3 sm:px-3">
         <CategoryIcon color={c?.color ?? "#7A7468"} path={c?.icon ?? ""} />
         <span className="min-w-0">
           <span title={t.description || c?.name} className="block truncate text-sm font-semibold text-foreground sm:text-base">{t.description || c?.name}</span>
@@ -474,19 +500,30 @@ function History() {
                 </svg>
               </div>
 
-              <div className={`mt-3 grid gap-2 ${detail.type === "expense" && !detail.paid ? "grid-cols-3" : "grid-cols-2"}`}>
-                <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
-                  Excluir
-                </button>
-                {detail.type === "expense" && !detail.paid && (
-                  <button type="button" onClick={markAsPaid} disabled={paying} className="min-h-12 rounded-2xl border border-income-fg/30 bg-income-bg font-bold text-income-fg transition-colors hover:bg-income-bg/80 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-income-fg/50">
-                    {paying ? "Salvando..." : "Pagar"}
+              {detail.id.startsWith("recurring-preview:") && detail.type === "income" ? (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card px-2 text-sm font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                    Excluir deste mês
                   </button>
-                )}
-                <button type="button" onClick={() => { setEditing(detail); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
-                  Editar
-                </button>
-              </div>
+                  <button type="button" onClick={anticipateOccurrence} disabled={recurrenceActionSaving} className="min-h-12 rounded-2xl bg-brand px-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-brand/90 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                    {recurrenceActionSaving ? "Salvando..." : "Antecipar para hoje"}
+                  </button>
+                </div>
+              ) : (
+                <div className={`mt-3 grid gap-2 ${detail.type === "expense" && !detail.paid ? "grid-cols-3" : "grid-cols-2"}`}>
+                  <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                    Excluir
+                  </button>
+                  {detail.type === "expense" && !detail.paid && (
+                    <button type="button" onClick={markAsPaid} disabled={paying} className="min-h-12 rounded-2xl border border-income-fg/30 bg-income-bg font-bold text-income-fg transition-colors hover:bg-income-bg/80 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-income-fg/50">
+                      {paying ? "Salvando..." : "Pagar"}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => { setEditing(detail); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                    Editar
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </DialogContent>
@@ -523,12 +560,12 @@ function History() {
       <AlertDialog open={!!del} onOpenChange={(o) => !o && setDel(null)}>
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir movimentação?</AlertDialogTitle>
-            <AlertDialogDescription>{del && del.description + " — " + brl(del.amount_cents) + ". Essa ação não pode ser desfeita."}</AlertDialogDescription>
+            <AlertDialogTitle>{del?.id.startsWith("recurring-preview:") ? "Excluir receita deste mês?" : "Excluir movimentação?"}</AlertDialogTitle>
+            <AlertDialogDescription>{del && (del.id.startsWith("recurring-preview:") ? del.description + " — " + brl(del.amount_cents) + ". Somente esta ocorrência será cancelada; os outros meses permanecem iguais." : del.description + " — " + brl(del.amount_cents) + ". Essa ação não pode ser desfeita.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={remove} className="bg-expense-fg text-white hover:bg-expense-fg/90">Excluir</AlertDialogAction>
+            <AlertDialogAction onClick={remove} className="bg-expense-fg text-white hover:bg-expense-fg/90">{del?.id.startsWith("recurring-preview:") ? "Excluir deste mês" : "Excluir"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
