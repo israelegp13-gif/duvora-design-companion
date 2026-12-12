@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tx } from "@/lib/finance";
+import type { RecurrenceException, Tx } from "@/lib/finance";
 
 export type Profile = { id: string; name: string; email: string | null; avatar_url: string | null; notify_enabled: boolean };
 export type Category = { id: string; name: string; type: "expense" | "income"; icon: string; color: string; sort: number; couple_id: string | null };
@@ -87,7 +87,18 @@ export function useTransactions(coupleId: string | undefined) {
         all.push(...(data as Transaction[]));
         if (!data || data.length < 1000) break;
       }
-      return all;
+      const { data: exceptions, error: exceptionError } = await supabase
+        .from("recurrence_exceptions")
+        .select("transaction_id,occurrence_date,action,moved_to_date")
+        .eq("couple_id", coupleId);
+      if (exceptionError) throw exceptionError;
+      const byTransaction = new Map<string, RecurrenceException[]>();
+      for (const item of exceptions ?? []) {
+        const rows = byTransaction.get(item.transaction_id) ?? [];
+        rows.push({ occurrence_date: item.occurrence_date, action: item.action, moved_to_date: item.moved_to_date });
+        byTransaction.set(item.transaction_id, rows);
+      }
+      return all.map((tx) => ({ ...tx, recurrence_exceptions: byTransaction.get(tx.id) ?? [] }));
     },
   });
 }
@@ -171,6 +182,7 @@ export function useLiveSync(coupleId: string | undefined, userId: string | undef
         supabase
           .channel(`couple:${coupleId}`, { config: { private: true } })
           .on("broadcast", { event: "changed" }, debounced)
+          .on("postgres_changes", { event: "*", schema: "public", table: "recurrence_exceptions", filter: `couple_id=eq.${coupleId}` }, debounced)
           .subscribe((s) => {
             if (s === "SUBSCRIBED") {
               if (!first) refresh();
