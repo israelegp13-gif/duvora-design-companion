@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { AccountForm } from "@/components/app/AccountForm";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -153,18 +153,6 @@ function History() {
     toast.success("Movimentação excluída");
     setDel(null);
     setDetail(null);
-  };
-
-  const payNow = async () => {
-    if (!detail || detail.paid) return;
-    const { error } = await supabase.from("transactions").update({ paid: true }).eq("id", detail.id);
-    if (error) {
-      toast.error(detail.type === "expense" ? "Não foi possível confirmar o pagamento." : "Não foi possível confirmar o recebimento.");
-      return;
-    }
-    setDetail({ ...detail, paid: true });
-    qc.invalidateQueries({ queryKey: ["tx"] });
-    toast.success(detail.type === "expense" ? "Pagamento confirmado!" : "Recebimento confirmado!");
   };
 
   const transactionCard = (t: Transaction) => {
@@ -372,16 +360,7 @@ function History() {
       </div>
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="relative max-h-[92dvh] overflow-hidden rounded-[28px] border-0 bg-brand/10 p-3 pt-10 shadow-(--shadow-float) sm:max-w-[430px] sm:p-4 sm:pt-10">
-          <button
-            type="button"
-            aria-label="Fechar comprovante"
-            title="Fechar"
-            onClick={() => setDetail(null)}
-            className="absolute right-3 top-3 z-10 flex size-9 items-center justify-center rounded-full bg-card/90 text-muted-foreground shadow-sm transition-colors hover:bg-card hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
-          >
-            <X aria-hidden="true" className="size-4" />
-          </button>
+        <DialogContent className="max-h-[92dvh] overflow-hidden rounded-[28px] border-0 bg-brand/10 p-3 pt-10 shadow-(--shadow-float) sm:max-w-[430px] sm:p-4 sm:pt-10">
           {detail && (
             <div className="max-h-[calc(92dvh-56px)] overflow-y-auto">
               <div className="overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)">
@@ -446,16 +425,7 @@ function History() {
                 </svg>
               </div>
 
-              {!detail.paid && (
-                <button
-                  type="button"
-                  onClick={payNow}
-                  className="mb-2 min-h-12 w-full rounded-2xl bg-brand font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
-                >
-                  {detail.type === "expense" ? "Pagar agora" : "Receber agora"}
-                </button>
-              )}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                   Excluir
                 </button>
