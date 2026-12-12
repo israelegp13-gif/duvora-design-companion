@@ -197,7 +197,13 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
           <span className={label}>{type === "expense" ? "Conta de saída" : "Conta de entrada"} <span className="font-normal text-muted-foreground">(opcional)</span></span>
           <select id="transaction-account" name="account_id" value={account} onChange={(e) => setAccount(e.target.value)} className={`${field} px-3`}>
             <option value="">Não informar conta</option>
-            {accountOpts.map((a) => <option key={a.id} value={a.id}>{a.bank} · {a.name}{a.archived_at ? " (arquivada)" : ""}</option>)}
+            {accountOpts.map((a) => {
+              const bank = a.bank?.trim() ?? "";
+              const name = a.name?.trim() ?? "";
+              const sameLabel = bank.localeCompare(name, "pt-BR", { sensitivity: "base" }) === 0;
+              const accountLabel = bank && name && !sameLabel ? `${bank} · ${name}` : (name || bank || "Conta");
+              return <option key={a.id} value={a.id}>{accountLabel}{a.archived_at ? " (arquivada)" : ""}</option>;
+            })}
           </select>
           <span className="text-[12px] text-muted-foreground">O saldo da conta muda só quando o lançamento estiver {type === "expense" ? "pago" : "recebido"} e com data até hoje.</span>
         </label>
