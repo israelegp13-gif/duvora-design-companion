@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, HeartHandshake, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/_authenticated/casal")({
 
 function Couple() {
   const { data } = useCouple();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const alignmentQuery = useAlignment();
   const comparisonQuery = useAlignmentComparison();
@@ -113,8 +114,18 @@ function Couple() {
           </div>
           <span className={`size-2.5 shrink-0 rounded-full ${available ? "bg-income-fg" : alignment?.completed_at ? "bg-amber-500" : "bg-muted-foreground"}`} />
         </div>
-        <Button asChild className="mt-3 min-h-12 w-full rounded-2xl bg-brand text-base text-primary-foreground">
-          <Link to="/casal/alinhamento">{alignment?.completed_at ? "Ver minhas respostas" : alignment ? "Continuar questionário" : "Começar questionário"}<ArrowRight /></Link>
+        <Button
+          type="button"
+          className="mt-3 min-h-12 w-full rounded-2xl bg-brand text-base text-primary-foreground"
+          onClick={() => {
+            void navigate({ to: "/casal/alinhamento" }).catch((error) => {
+              console.error("[DUVORA] Falha ao abrir o questionário de alinhamento:", error);
+              toast.error("Não foi possível abrir o questionário. Atualize a página e tente novamente.");
+            });
+          }}
+        >
+          {alignment?.completed_at ? "Ver minhas respostas" : alignment ? "Continuar questionário" : "Começar questionário"}
+          <ArrowRight />
         </Button>
         <div className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
           <LockKeyhole className="mt-0.5 size-4 shrink-0" />
