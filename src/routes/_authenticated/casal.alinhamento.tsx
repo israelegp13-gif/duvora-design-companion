@@ -78,20 +78,32 @@ function AlignmentPage() {
   const initialized = useRef("");
 
   useEffect(() => {
-    if (!couple?.userId || !ownQuery.isSuccess || initialized.current === couple.userId) return;
-    initialized.current = couple.userId;
-    const restored = own?.answers ?? {};
-    setAnswers(quick ? { ...restored, name: restored.name ?? couple.me.name } : restored);
-    setConsent(own?.share_consent ?? false);
-    if (own?.completed_at) setMode("completed");
-    else if (own?.current_step === "conclusion") setMode("summary");
-    else {
-      const available = questionnaireSteps(restored, quick);
-      const saved = available.includes(own?.current_step as QuestionId) ? own!.current_step as QuestionId : available[0]!;
-      setStep(saved);
+    if (!couple?.userId || !ownQuery.isSuccess) return;
+
+    if (initialized.current !== couple.userId) {
+      initialized.current = couple.userId;
+      const restored = own?.answers ?? {};
+      setAnswers(quick ? { ...restored, name: restored.name ?? couple.me.name } : restored);
+      setConsent(own?.share_consent ?? false);
+      if (own?.completed_at) setMode("completed");
+      else if (own?.current_step === "conclusion") setMode("summary");
+      else {
+        const available = questionnaireSteps(restored, quick);
+        const saved = available.includes(own?.current_step as QuestionId) ? own!.current_step as QuestionId : available[0]!;
+        setStep(saved);
+        setMode("questions");
+      }
+      return;
+    }
+
+    // If the partner finishes while this person has not started, switch to the
+    // shorter five-question path without discarding any answers held in memory.
+    if (quick && !own) {
+      setAnswers((current) => ({ ...current, name: current.name ?? couple.me.name }));
+      setStep("accounts");
       setMode("questions");
     }
-  }, [couple, own, ownQuery.isSuccess, quick]);
+  }, [couple?.userId, couple?.me.name, own, ownQuery.isSuccess, quick]);
 
   useEffect(() => { document.getElementById("alignment-question")?.focus(); }, [step, mode]);
 
