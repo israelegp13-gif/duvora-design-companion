@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, Heart, PieChart, Plus, Target, TrendingDown, TrendingUp } from "lucide-react";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
+import { GettingStartedCard } from "@/components/app/GettingStartedCard";
 import { PersonAvatar } from "@/components/app/Avatar";
 import { Logo } from "@/components/app/Logo";
 import { GOAL_CARD_COLORS, GOAL_ICONS, useSharedGoals, type Goal } from "@/components/app/SharedGoalsCarousel";
@@ -185,6 +186,8 @@ export function DesktopDashboard() {
           )}
           <Logo size={150} className="pointer-events-none absolute top-1/2 right-10 -translate-y-1/2 text-white/10" />
         </section>
+
+        <GettingStartedCard />
 
         <div className="dv-stagger mt-6 grid grid-cols-4 gap-5">
           <Kpi
