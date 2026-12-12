@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { DesktopDashboard } from "@/components/app/DesktopDashboard";
+import { GettingStartedCard } from "@/components/app/GettingStartedCard";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { SharedGoalsCarousel } from "@/components/app/SharedGoalsCarousel";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
@@ -327,6 +328,8 @@ function Index() {
             )}
           </div>
         </section>
+
+        <GettingStartedCard />
 
         <SharedGoalsCarousel />
 
