@@ -85,6 +85,13 @@
       "when": 1797101093053,
       "tag": "0011_couple_alignment_questionnaire",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797101093054,
+      "tag": "0012_couple_alignment_security_hardening",
+      "breakpoints": true
     }
   ]
 }
