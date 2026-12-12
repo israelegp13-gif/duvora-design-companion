@@ -295,10 +295,10 @@ function Reports() {
         </section>
       ) : (
         <section role="tabpanel" aria-label="Projeção" className="mt-3 flex flex-col gap-3 px-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
-          <section aria-label="Saldo hoje e projeção" className={"rounded-3xl border p-4 shadow-(--shadow-soft) lg:col-span-2 " + (projection.current < 0 ? "border-red-300 bg-red-100 text-red-950" : "border-transparent bg-brand text-primary-foreground")}>
-            <p className={"text-sm font-semibold " + (projection.current < 0 ? "text-red-900" : "text-brand-soft")}>Saldo hoje</p>
-            <p className="mt-1 font-serif text-[32px] font-semibold leading-tight tracking-tight">{brl(projection.current)}</p>
-            <p className={"mt-1 text-sm font-medium " + (projection.current < 0 ? "text-red-900" : "text-brand-soft")}>Em {formattedEndMonth}, cerca de {brl(projection.projected)} no ritmo escolhido.</p>
+          <section aria-label="Saldo hoje e projeção" className={"rounded-3xl p-4 shadow-(--shadow-soft) lg:col-span-2 " + (projection.current < 0 ? "bg-expense-bg text-expense-fg" : "bg-brand text-primary-foreground")}>
+            <p className={"text-xs " + (projection.current < 0 ? "text-expense-fg/75" : "text-brand-soft")}>Saldo hoje</p>
+            <p className="mt-1 font-serif text-[30px] leading-tight">{brl(projection.current)}</p>
+            <p className={"mt-1 text-sm " + (projection.current < 0 ? "text-expense-fg/80" : "text-brand-soft")}>Em {formattedEndMonth}, cerca de {brl(projection.projected)} no ritmo escolhido.</p>
           </section>
 
           <fieldset className="lg:col-start-1">
