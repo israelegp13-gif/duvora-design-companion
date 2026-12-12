@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, CircleDollarSign, TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleDollarSign, Download, FileText, TrendingDown, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
+import { Logo } from "@/components/app/Logo";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCategories, useCouple, useTransactions, type Transaction } from "@/lib/data";
 import { addDays, addMonths, byCategory, brl, forecast, fromISO, toISO, todayISO, totals } from "@/lib/finance";
 
@@ -107,6 +109,8 @@ function Reports() {
   const [pace, setPace] = useState<SpendingPace>("current");
   const [horizon, setHorizon] = useState<Horizon>(6);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportScope, setExportScope] = useState<"personal" | "couple">("couple");
   const today = todayISO();
 
   const summary = useMemo(() => {
@@ -188,10 +192,52 @@ function Reports() {
   const menuMonth = fromISO(projection.endDate).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const formattedEndMonth = menuMonth.charAt(0).toLocaleUpperCase("pt-BR") + menuMonth.slice(1);
 
+  const reportMonthStart = toISO(new Date(fromISO(today).getFullYear(), fromISO(today).getMonth(), 1));
+  const reportMonthEnd = toISO(new Date(fromISO(today).getFullYear(), fromISO(today).getMonth() + 1, 0));
+  const reportMonthLabel = fromISO(today).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const reportTransactions = txs
+    .filter((tx) => tx.transaction_date >= reportMonthStart && tx.transaction_date <= reportMonthEnd)
+    .filter((tx) => exportScope === "couple" || tx.user_id === couple?.userId)
+    .sort((a, b) => a.transaction_date.localeCompare(b.transaction_date) || a.created_at.localeCompare(b.created_at));
+  const reportTotals = totals(reportTransactions);
+  const reportExpenses = reportTransactions.filter((tx) => tx.type === "expense");
+  const reportIncome = reportTransactions.filter((tx) => tx.type === "income");
+  const reportPaid = reportTransactions.filter((tx) => tx.paid);
+  const reportPending = reportTransactions.filter((tx) => !tx.paid);
+  const reportCategories = (["expense", "income"] as const).flatMap((kind) => {
+    const total = kind === "expense" ? reportTotals.expense : reportTotals.income;
+    return byCategory(reportTransactions, kind).map((row) => ({
+      id: kind + "-" + row.category_id,
+      name: categories.find((category) => category.id === row.category_id)?.name ?? "Outros",
+      kind,
+      cents: row.cents,
+      percent: total > 0 ? Math.round(row.cents / total * 100) : 0,
+    }));
+  });
+  const dailyReport = Array.from({ length: fromISO(reportMonthEnd).getDate() }, (_, index) => {
+    const date = toISO(new Date(fromISO(today).getFullYear(), fromISO(today).getMonth(), index + 1));
+    const dayRows = reportTransactions.filter((tx) => tx.transaction_date === date);
+    return {
+      day: index + 1,
+      income: dayRows.reduce((sum, tx) => sum + (tx.type === "income" ? tx.amount_cents : 0), 0),
+      expense: dayRows.reduce((sum, tx) => sum + (tx.type === "expense" ? tx.amount_cents : 0), 0),
+    };
+  });
+  const dailyMax = Math.max(1, ...dailyReport.flatMap((day) => [day.income, day.expense]));
+  const exportPdf = () => {
+    setExportOpen(false);
+    window.setTimeout(() => window.print(), 180);
+  };
+
   return (
     <main className="mx-auto w-full app-w pb-5">
       <PageHeader eyebrow="PLANEJAMENTO" title="Relatórios">
-        <p className="text-sm text-brand-soft lg:text-muted-foreground">Resultados do período e próximos passos.</p>
+        <div className="flex w-full flex-wrap items-center justify-center gap-3 lg:justify-start">
+          <p className="text-sm text-brand-soft lg:text-muted-foreground">Resultados do período e próximos passos.</p>
+          <button type="button" onClick={() => setExportOpen(true)} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-white/25 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 lg:border-brand/20 lg:bg-brand lg:text-primary-foreground lg:hover:bg-brand/90">
+            <Download aria-hidden="true" className="size-4" /> Exportar relatório
+          </button>
+        </div>
       </PageHeader>
 
       <div role="tablist" aria-label="Tipo de relatório" className="relative mx-5 -mt-5 grid grid-cols-2 rounded-2xl bg-card p-1 shadow-(--shadow-float) lg:mt-0 lg:max-w-md">
@@ -429,6 +475,116 @@ function Reports() {
           </section>
         </section>
       )}
+
+      <Dialog open={exportOpen} onOpenChange={setExportOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl border-track bg-cream p-5 sm:p-6">
+          <DialogHeader className="pr-7 text-left">
+            <div className="mb-2 flex size-11 items-center justify-center rounded-2xl bg-brand text-primary-foreground"><FileText aria-hidden="true" className="size-5" /></div>
+            <DialogTitle className="font-serif text-2xl text-brand">Exportar relatório</DialogTitle>
+            <DialogDescription>Gere um documento PDF completo, com indicadores, gráficos, categorias e todos os lançamentos de {reportMonthLabel}.</DialogDescription>
+          </DialogHeader>
+          <div className="mt-2 grid gap-3">
+            <button type="button" aria-pressed={exportScope === "personal"} onClick={() => setExportScope("personal")} className={"rounded-2xl border p-4 text-left transition-colors " + (exportScope === "personal" ? "border-brand bg-brand/10 ring-2 ring-brand/15" : "border-track bg-card hover:border-brand/40")}>
+              <span className="flex items-center justify-between gap-3">
+                <span className="font-semibold text-foreground">Relatório particular</span>
+                <span className={"size-4 rounded-full border-4 " + (exportScope === "personal" ? "border-brand bg-white" : "border-muted-foreground/40")} />
+              </span>
+              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Somente receitas e despesas lançadas pela sua conta. Ideal para uma visão financeira individual e privada.</span>
+            </button>
+            <button type="button" aria-pressed={exportScope === "couple"} onClick={() => setExportScope("couple")} className={"rounded-2xl border p-4 text-left transition-colors " + (exportScope === "couple" ? "border-brand bg-brand/10 ring-2 ring-brand/15" : "border-track bg-card hover:border-brand/40")}>
+              <span className="flex items-center justify-between gap-3">
+                <span className="font-semibold text-foreground">Relatório do casal</span>
+                <span className={"size-4 rounded-full border-4 " + (exportScope === "couple" ? "border-brand bg-white" : "border-muted-foreground/40")} />
+              </span>
+              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Consolida os lançamentos compartilhados do casal em uma visão financeira conjunta.</span>
+            </button>
+          </div>
+          <div className="rounded-xl bg-card px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+            O PDF inclui identificação de quem exportou, período, resumo financeiro, gráficos de movimentação, análise por categoria, situação de pagamentos e relação detalhada dos lançamentos.
+          </div>
+          <button type="button" onClick={exportPdf} disabled={!couple || isLoading || isError} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-transform active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">
+            <Download aria-hidden="true" className="size-4" /> Gerar PDF profissional
+          </button>
+        </DialogContent>
+      </Dialog>
+
+      <section id="duvora-export-report" aria-label="Relatório financeiro exportado" className="hidden">
+        <style>{`
+          @page { size: A4; margin: 14mm; }
+          @media print {
+            body * { visibility: hidden !important; }
+            #duvora-export-report, #duvora-export-report * { visibility: visible !important; }
+            #duvora-export-report { display: block !important; position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; color: #263b32 !important; background: #fff !important; font-family: Arial, sans-serif !important; font-size: 10px !important; }
+            #duvora-export-report .report-page-break { break-before: page; }
+            #duvora-export-report table { width: 100%; border-collapse: collapse; }
+            #duvora-export-report th, #duvora-export-report td { padding: 6px 5px; border-bottom: 1px solid #e6e9e4; text-align: left; }
+            #duvora-export-report th { background: #f1f4ef; color: #263b32; }
+            #duvora-export-report .report-card { break-inside: avoid; }
+          }
+        `}</style>
+        <div style={{ color: "#263b32", background: "#fff", padding: "8px", fontFamily: "Arial, sans-serif" }}>
+          <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "3px solid #385747", paddingBottom: "14px", marginBottom: "18px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <Logo size={58} className="text-[#385747]" />
+              <div><div style={{ fontSize: "25px", fontWeight: 700, letterSpacing: "3px" }}>DUVORA</div><div style={{ color: "#718077", fontSize: "9px", letterSpacing: "2px" }}>CLAREZA FINANCEIRA A DOIS</div></div>
+            </div>
+            <div style={{ textAlign: "right" }}><div style={{ color: "#718077", fontSize: "9px", textTransform: "uppercase" }}>Relatório financeiro</div><strong style={{ fontSize: "15px" }}>{exportScope === "personal" ? "PARTICULAR" : "DO CASAL"}</strong><div style={{ marginTop: "4px" }}>{reportMonthLabel}</div></div>
+          </header>
+          <section style={{ display: "flex", justifyContent: "space-between", gap: "20px", marginBottom: "18px", color: "#58675f" }}>
+            <div><strong style={{ color: "#263b32" }}>Exportado por:</strong> {couple?.me.name || "Usuário DUVORA"}<br /><strong style={{ color: "#263b32" }}>Perfil:</strong> {exportScope === "personal" ? "Visão individual e privada" : "Visão financeira consolidada do casal"}{exportScope === "couple" && couple?.partner ? <><br /><strong style={{ color: "#263b32" }}>Parceiro(a):</strong> {couple.partner.name}</> : null}</div>
+            <div style={{ textAlign: "right" }}><strong style={{ color: "#263b32" }}>Gerado em:</strong> {new Date().toLocaleString("pt-BR")}<br /><strong style={{ color: "#263b32" }}>Período analisado:</strong> {reportMonthStart.split("-").reverse().join("/")} a {reportMonthEnd.split("-").reverse().join("/")}</div>
+          </section>
+          <h2 style={{ fontSize: "15px", margin: "18px 0 9px", color: "#263b32" }}>01 · Resumo executivo</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px", marginBottom: "14px" }}>
+            {[
+              ["Receitas", brl(reportTotals.income), "#287653"],
+              ["Despesas", brl(reportTotals.expense), "#B9654B"],
+              ["Resultado do mês", brl(reportTotals.balance), reportTotals.balance < 0 ? "#B9654B" : "#287653"],
+              ["Lançamentos", String(reportTransactions.length), "#385747"],
+            ].map(([label, value, color]) => <div className="report-card" key={label} style={{ border: "1px solid #e3e9e3", borderRadius: "8px", padding: "10px" }}><div style={{ color: "#718077", fontSize: "9px", marginBottom: "5px" }}>{label}</div><strong style={{ color, fontSize: "14px" }}>{value}</strong></div>)}
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "16px" }}>
+            <div className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "8px", padding: "10px" }}>
+              <h3 style={{ margin: "0 0 8px", fontSize: "11px" }}>Situação dos lançamentos</h3>
+              <div style={{ marginBottom: "7px" }}>Confirmados / pagos: <strong>{reportPaid.length}</strong> · {brl(reportPaid.reduce((sum, tx) => sum + tx.amount_cents, 0))}</div>
+              <div>Pendentes / a receber: <strong>{reportPending.length}</strong> · {brl(reportPending.reduce((sum, tx) => sum + tx.amount_cents, 0))}</div>
+            </div>
+            <div className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "8px", padding: "10px" }}>
+              <h3 style={{ margin: "0 0 8px", fontSize: "11px" }}>Indicadores</h3>
+              <div>Comprometimento da receita: <strong>{reportTotals.income > 0 ? Math.round(reportTotals.expense / reportTotals.income * 100) : 0}%</strong></div>
+              <div style={{ marginTop: "6px" }}>Margem restante: <strong>{reportTotals.income > 0 ? Math.round(reportTotals.balance / reportTotals.income * 100) : 0}%</strong></div>
+              <div style={{ marginTop: "6px" }}>Média por lançamento: <strong>{reportTransactions.length ? brl(Math.round(reportTransactions.reduce((sum, tx) => sum + tx.amount_cents, 0) / reportTransactions.length)) : brl(0)}</strong></div>
+            </div>
+          </div>
+          <h2 style={{ fontSize: "15px", margin: "18px 0 9px" }}>02 · Evolução diária das movimentações</h2>
+          <div className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "8px", padding: "10px" }}>
+            <div style={{ display: "flex", gap: "14px", marginBottom: "8px", fontSize: "9px" }}><span style={{ color: "#287653" }}>■ Receitas</span><span style={{ color: "#B9654B" }}>■ Despesas</span></div>
+            <svg viewBox={"0 0 700 190"} role="img" aria-label="Gráfico diário de receitas e despesas" style={{ width: "100%", height: "auto" }}>
+              {[0, 1, 2, 3].map((n) => <line key={n} x1="24" x2="690" y1={12 + n * 42} y2={12 + n * 42} stroke="#e8ece8" strokeWidth="1" />)}
+              {dailyReport.map((day) => {
+                const x = 28 + (day.day - 1) * (650 / Math.max(1, dailyReport.length));
+                const hIncome = day.income / dailyMax * 120;
+                const hExpense = day.expense / dailyMax * 120;
+                return <g key={day.day}><rect x={x} y={150 - hIncome} width="4" height={hIncome} rx="1" fill="#43866a" /><rect x={x + 5} y={150 - hExpense} width="4" height={hExpense} rx="1" fill="#B9654B" />{(day.day === 1 || day.day % 5 === 0 || day.day === dailyReport.length) && <text x={x + 4} y="169" textAnchor="middle" fontSize="9" fill="#718077">{day.day}</text>}</g>;
+              })}
+            </svg>
+            <div style={{ color: "#718077", fontSize: "8px", textAlign: "center" }}>Dia do mês · valores em R$</div>
+          </div>
+          <h2 style={{ fontSize: "15px", margin: "18px 0 9px" }}>03 · Análise por categoria</h2>
+          <table><thead><tr><th>Categoria</th><th>Tipo</th><th>Participação</th><th>Valor</th></tr></thead><tbody>
+            {reportCategories.length ? reportCategories.map((row) => <tr key={row.id}><td>{row.name}</td><td>{row.kind === "income" ? "Receita" : "Despesa"}</td><td>{row.percent}%</td><td>{brl(row.cents)}</td></tr>) : <tr><td colSpan={4}>Nenhum lançamento categorizado neste período.</td></tr>}
+          </tbody></table>
+          <div className="report-page-break" />
+          <h2 style={{ fontSize: "15px", margin: "18px 0 9px" }}>04 · Relação completa de lançamentos</h2>
+          <p style={{ color: "#718077", fontSize: "9px", marginBottom: "8px" }}>Todos os registros do escopo selecionado no mês, incluindo itens pendentes e programados.</p>
+          <table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th>Status</th><th>Responsável</th><th>Valor</th></tr></thead><tbody>
+            {reportTransactions.length ? reportTransactions.map((tx) => <tr key={tx.id}><td>{fromISO(tx.transaction_date).toLocaleDateString("pt-BR")}</td><td>{tx.description || "Lançamento"}</td><td>{categories.find((category) => category.id === tx.category_id)?.name ?? "Outros"}</td><td>{tx.type === "income" ? "Receita" : "Despesa"}</td><td>{tx.paid ? (tx.type === "income" ? "Recebido" : "Pago") : (tx.type === "income" ? "A receber" : "Pendente")}</td><td>{tx.user_id === couple?.userId ? (couple?.me.name || "Você") : (couple?.partner?.name || "Parceiro(a)")}</td><td>{brl(tx.amount_cents)}</td></tr>) : <tr><td colSpan={7}>Nenhum lançamento encontrado para este relatório.</td></tr>}
+          </tbody></table>
+          <footer style={{ borderTop: "1px solid #dce4dc", marginTop: "22px", paddingTop: "10px", display: "flex", justifyContent: "space-between", color: "#718077", fontSize: "8px" }}>
+            <span>DUVORA · Relatório confidencial · Dados do ambiente do usuário</span><span>Documento gerado em {new Date().toLocaleDateString("pt-BR")}</span>
+          </footer>
+        </div>
+      </section>
 
       <TransactionDialog open={dialogOpen} onOpenChange={setDialogOpen} />
     </main>
