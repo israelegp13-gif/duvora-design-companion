@@ -134,7 +134,7 @@ function Index() {
 
   return (
     <main className="bg-cream">
-      <div className="mx-auto flex w-full max-w-[480px] flex-col">
+      <div className="mx-auto flex w-full app-w flex-col">
         <header className="relative flex flex-col items-center gap-1.5 rounded-b-[32px] bg-brand px-6 pt-6 pb-16">
           <div className="absolute top-3 right-3">
             <NotificationsBell />
@@ -333,8 +333,7 @@ function Index() {
 
       {createPortal(
         <div
-          className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
-          style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
+          className="fab-wrap"
         >
           <button
             type="button"

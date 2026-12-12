@@ -25,7 +25,7 @@ function Couple() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[480px]">
+    <main className="mx-auto w-full app-w">
       <PageHeader eyebrow="CONEXÃO DO CASAL" title="Nosso casal" />
       <section className="mx-5 -mt-5 flex flex-col gap-4 rounded-3xl bg-card px-5 py-5 shadow-(--shadow-float)">
         <div className="grid grid-cols-2 gap-3">

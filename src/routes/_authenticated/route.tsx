@@ -16,7 +16,7 @@ function Layout() {
   const { data } = useCouple();
   useLiveSync(data?.coupleId, data?.userId);
   return (
-    <div className="min-h-screen bg-cream pb-[76px]">
+    <div className="min-h-screen bg-cream pb-[76px] lg:pb-0 lg:pl-60">
       <div key={useRouterState({ select: (r) => r.location.pathname })} className="animate-fade-in"><Outlet /></div>
       <BottomNav />
     </div>

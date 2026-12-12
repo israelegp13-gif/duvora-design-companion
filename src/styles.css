@@ -316,3 +316,39 @@
     transition-duration: 1ms !important;
   }
 }
+
+/*
+ * Layout responsivo. A coluna de conteúdo cresce com a tela (celular 480px, tablet 640px,
+ * desktop 800px) e os botões flutuantes acompanham essa mesma coluna. No desktop (lg) a
+ * navegação vira barra lateral de 15rem, então a coluna e os botões se centralizam no
+ * espaço restante.
+ */
+@utility app-w {
+  max-width: 480px;
+  @media (min-width: 768px) {
+    max-width: 640px;
+  }
+  @media (min-width: 1024px) {
+    max-width: 800px;
+  }
+}
+
+@utility fab-wrap {
+  pointer-events: none;
+  position: fixed;
+  inset-inline: 0;
+  z-index: 50;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 480px;
+  padding-inline: 1rem;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  @media (min-width: 768px) {
+    max-width: 640px;
+  }
+  @media (min-width: 1024px) {
+    left: 15rem;
+    max-width: min(800px, calc(100% - 15rem));
+    bottom: 1.5rem;
+  }
+}

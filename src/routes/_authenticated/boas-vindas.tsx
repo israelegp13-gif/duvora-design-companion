@@ -14,7 +14,7 @@ function Welcome() {
   const { data } = useCouple();
   useEffect(() => localStorage.setItem(WELCOMED_KEY, "1"), []);
   return (
-    <main className="mx-auto w-full max-w-[480px]">
+    <main className="mx-auto w-full app-w">
       <header className="flex flex-col items-center gap-2 rounded-b-[32px] bg-brand px-6 pt-10 pb-16 text-center">
         <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft">BOAS-VINDAS</span>
         <h1 className="font-serif text-[36px] leading-tight text-primary-foreground">Olá, {firstName(data?.me, "")}!</h1>

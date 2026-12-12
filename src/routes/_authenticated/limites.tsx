@@ -61,7 +61,7 @@ function LimitsPage() {
   const diag = set.length ? `${left} ${parts.join(parts.length > 2 ? ", " : " e ").replace(/, ([^,]*)$/, " e $1")}.` : `${left} Definam um teto para o Duvora avisar antes de passar.`;
 
   return (
-    <main className="mx-auto w-full max-w-[480px] pb-24">
+    <main className="mx-auto w-full app-w pb-24">
       <PageHeader eyebrow="PREFERÊNCIAS" title="Limites por categoria">
         <Link to="/configuracoes" aria-label="Voltar para Configurações" className="absolute top-3 left-3 flex size-11 items-center justify-center rounded-full text-primary-foreground hover:bg-brand-soft/10">
           <ChevronLeft className="size-6" />
@@ -89,7 +89,7 @@ function LimitsPage() {
 
       {(catsError || txError || limitsError) && <p role="alert" className="px-5 pt-4 text-expense-fg">Não foi possível carregar seus limites. <Button variant="link" onClick={() => { void window.location.reload(); }}>Tentar novamente</Button></p>}
       {(pendingCats || pendingTx || pendingLimits) && <p role="status" className="px-5 pt-4 text-muted-foreground">Carregando seus limites...</p>}
-      <ul className="mt-4 flex flex-col gap-3 px-5">
+      <ul className="mt-4 flex flex-col gap-3 px-5 lg:grid lg:grid-cols-2">
         {rows.map((r, i) => (
           <li key={r.cat.id} className="animate-rise" style={{ animationDelay: `${120 + i * 50}ms` }}>
             <LimitCard row={r} today={today} onOpen={() => setEditing(r)} />
@@ -100,8 +100,7 @@ function LimitsPage() {
       {!pendingCats && !catsError && rows.length === 0 && <p className="px-5 py-6 text-center text-muted-foreground">Nenhuma categoria de despesa ainda.</p>}
       {createPortal(
         <div
-          className="pointer-events-none fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-4"
-          style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
+          className="fab-wrap"
         >
           <Button
             type="button"
