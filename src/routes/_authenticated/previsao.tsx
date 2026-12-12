@@ -251,8 +251,16 @@ function Reports() {
       return { id: kind + "-" + id, name: categories.find((category) => category.id === id)?.name ?? "Outros", kind, current, previous, variance: current - previous };
     });
   }).sort((a, b) => b.current - a.current).slice(0, 10);
+  const reportExportTitle = `Relatório financeiro - ${reportMonthLabel} - DUVORA`;
   const exportPdf = () => {
     setExportOpen(false);
+    const previousTitle = document.title;
+    document.title = reportExportTitle;
+    const restoreTitle = () => {
+      document.title = previousTitle;
+      window.removeEventListener("afterprint", restoreTitle);
+    };
+    window.addEventListener("afterprint", restoreTitle);
     window.setTimeout(() => window.print(), 180);
   };
 
@@ -558,8 +566,8 @@ function Reports() {
           <article className="report-page">
             <header style={{ background: "#385747", color: "#fff", margin: "-15mm -16mm 16px", padding: "13mm 16mm 10mm", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
-                <div style={{ fontSize: "8px", letterSpacing: "2.5px", opacity: .8, marginBottom: "7px" }}>DUVORA · FINANCIAL INTELLIGENCE</div>
-                <h1 style={{ fontSize: "24px", lineHeight: 1.15, fontWeight: 700, margin: 0 }}>Relatório financeiro</h1>
+                <div style={{ fontSize: "8px", letterSpacing: "2.5px", opacity: .8, marginBottom: "7px" }}>DUVORA · INTELIGÊNCIA FINANCEIRA</div>
+                <h1 style={{ fontSize: "24px", lineHeight: 1.15, fontWeight: 700, margin: 0 }}>{`Relatório financeiro — ${reportMonthLabel}`}</h1>
                 <div style={{ fontSize: "11px", marginTop: "7px", opacity: .9, textTransform: "capitalize" }}>{reportMonthLabel}</div>
               </div>
               <div style={{ textAlign: "right", minWidth: "95px" }}>
@@ -587,7 +595,7 @@ function Reports() {
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1.1fr .9fr", gap: "12px", marginBottom: "14px" }}>
               <section className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "10px", padding: "11px" }}>
-                <h2 style={{ color: "#385747", fontSize: "13px", margin: "0 0 4px" }}>Money spent · Despesas por categoria</h2>
+                <h2 style={{ color: "#385747", fontSize: "13px", margin: "0 0 4px" }}>Despesas por categoria</h2>
                 <p style={{ color: "#78847c", fontSize: "8px", margin: "0 0 10px" }}>Distribuição dos principais grupos de gastos.</p>
                 <svg viewBox="0 0 390 175" role="img" aria-label="Gráfico de despesas por categoria" style={{ width: "100%", height: "auto" }}>
                   {[0,1,2,3].map(n => <line key={n} x1="8" x2="382" y1={20+n*40} y2={20+n*40} stroke="#edf0ec" />)}
@@ -607,7 +615,7 @@ function Reports() {
               </section>
             </div>
             <section className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "10px", padding: "11px", marginBottom: "12px" }}>
-              <h2 style={{ color: "#385747", fontSize: "13px", margin: "0 0 4px" }}>Expense by sub-category · Detalhamento dos gastos</h2>
+              <h2 style={{ color: "#385747", fontSize: "13px", margin: "0 0 4px" }}>Detalhamento das despesas por categoria</h2>
               <p style={{ color: "#78847c", fontSize: "8px", margin: "0 0 9px" }}>Categorias com maior participação nas despesas.</p>
               {reportCategories.filter(row=>row.kind==="expense").sort((a,b)=>b.cents-a.cents).slice(0,6).map(row=><div key={row.id} style={{ display:"grid", gridTemplateColumns:"minmax(0,1fr) 2fr auto", gap:"8px", alignItems:"center", marginBottom:"7px" }}><span style={{ display:"flex", alignItems:"center", gap:"6px" }}><i style={{ width:"7px", height:"7px", borderRadius:"50%", background:row.name===topExpense?.name?"#B9654B":"#557B69" }} />{row.name}</span><div style={{ height:"7px", background:"#edf0ec", borderRadius:"8px", overflow:"hidden" }}><div style={{ width:(row.cents/reportCategoryMax*100)+"%", height:"7px", background:row.name===topExpense?.name?"#B9654B":"#557B69", borderRadius:"8px" }} /></div><strong>{brl(row.cents)}</strong></div>)}
               {!reportCategories.some(row=>row.kind==="expense") && <div style={{ color:"#78847c" }}>Ainda não há despesas registradas neste mês.</div>}
@@ -617,7 +625,7 @@ function Reports() {
 
           <article className="report-page">
             <header style={{ display:"flex", justifyContent:"space-between", alignItems:"center", borderBottom:"2px solid #385747", paddingBottom:"9px", marginBottom:"13px" }}>
-              <div><div style={{ color:"#385747", fontSize:"8px", letterSpacing:"2px", fontWeight:700 }}>DUVORA · FINANCIAL INTELLIGENCE</div><h2 style={{ color:"#263b32", fontSize:"19px", margin:"4px 0 0" }}>Análise financeira</h2><div style={{ color:"#78847c", fontSize:"8px", textTransform:"capitalize" }}>{reportMonthLabel} · {exportScope==="personal"?"Relatório particular":"Relatório do casal"}</div></div>
+              <div><div style={{ color:"#385747", fontSize:"8px", letterSpacing:"2px", fontWeight:700 }}>DUVORA · INTELIGÊNCIA FINANCEIRA</div><h2 style={{ color:"#263b32", fontSize:"19px", margin:"4px 0 0" }}>Análise financeira</h2><div style={{ color:"#78847c", fontSize:"8px", textTransform:"capitalize" }}>{reportMonthLabel} · {exportScope==="personal"?"Relatório particular":"Relatório do casal"}</div></div>
               <Logo size={40} className="text-[#385747]" />
             </header>
             <section className="report-card" style={{ border:"1px solid #e3e9e3", borderRadius:"10px", padding:"11px", marginBottom:"12px" }}>
