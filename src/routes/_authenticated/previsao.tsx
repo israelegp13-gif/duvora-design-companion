@@ -232,9 +232,6 @@ function Reports() {
   const expenseChange = previousMonthTotals.expense > 0
     ? Math.round((reportTotals.expense - previousMonthTotals.expense) / previousMonthTotals.expense * 100)
     : null;
-  const incomeChange = previousMonthTotals.income > 0
-    ? Math.round((reportTotals.income - previousMonthTotals.income) / previousMonthTotals.income * 100)
-    : null;
   const topExpense = reportCategories.filter((row) => row.kind === "expense").sort((a, b) => b.cents - a.cents)[0];
   const topExpenseShare = topExpense && reportTotals.expense > 0 ? Math.round(topExpense.cents / reportTotals.expense * 100) : 0;
   const reportSavingsRate = reportTotals.income > 0 ? Math.round(reportTotals.balance / reportTotals.income * 100) : null;
@@ -595,7 +592,6 @@ function Reports() {
                 <svg viewBox="0 0 390 175" role="img" aria-label="Gráfico de despesas por categoria" style={{ width: "100%", height: "auto" }}>
                   {[0,1,2,3].map(n => <line key={n} x1="8" x2="382" y1={20+n*40} y2={20+n*40} stroke="#edf0ec" />)}
                   {reportCategories.filter(row => row.kind === "expense").sort((a,b)=>b.cents-a.cents).slice(0,5).map((row,index) => {
-                    const rows=reportCategories.filter(item=>item.kind==="expense").sort((a,b)=>b.cents-a.cents).slice(0,5);
                     const x=16+index*75; const h=row.cents/reportCategoryMax*105;
                     return <g key={row.id}><rect x={x} y={132-h} width="42" height={h} rx="5" fill={index===0?"#B9654B":"#557B69"} /><text x={x+21} y={Math.max(12,124-h)} textAnchor="middle" fontSize="9" fontWeight="700" fill="#385747">{Math.round(row.cents/100)}</text><text x={x+21} y="148" textAnchor="middle" fontSize="8" fill="#68766d">{row.name.slice(0,10)}</text></g>;
                   })}
