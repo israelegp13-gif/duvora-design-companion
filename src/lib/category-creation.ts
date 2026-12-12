@@ -59,7 +59,6 @@ export const categoryIcons = [
   { name: "Cartão", path: "M2 5h20v14H2zM2 10h20M6 15h4" },
   { name: "Investimento", path: "M3 20V10M9 20V4M15 20v-7M21 20V2M2 20h20" },
   { name: "Meta", path: "M12 22a10 10 0 1 0-10-10M12 17a5 5 0 1 0-5-5M12 12l7-7M15 5h4v4" },
-  { name: "Presente", path: "M3 10h18v11H3zM2 6h20v4H2zM12 6v15" },
   { name: "Relógio", path: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 6v6l4 2" },
   { name: "Calendário", path: "M3 5h18v16H3zM7 2v6M17 2v6M3 10h18M7 14h3M7 17h3" },
   { name: "Estrela", path: "m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z" },
