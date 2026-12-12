@@ -30,13 +30,17 @@ function Couple() {
   const alignment = alignmentQuery.data;
   const comparison = comparisonQuery.data;
   const available = comparison?.available === true && !!comparison.me && !!comparison.partner;
-  const status = alignmentStatus({
-    exists: !!alignment,
-    completed: !!alignment?.completed_at,
-    hasPartner: !!data?.partner,
-    comparisonAvailable: available,
-    partnerCompleted: comparison?.partner_completed,
-  });
+  const status = available
+    ? "Alinhamento disponível"
+    : alignment?.completed_at && data?.partner && alignment.share_consent && comparison?.partner_completed && !comparison.partner_consented
+      ? "Aguardando autorização do parceiro"
+      : alignmentStatus({
+          exists: !!alignment,
+          completed: !!alignment?.completed_at,
+          hasPartner: !!data?.partner,
+          comparisonAvailable: false,
+          partnerCompleted: comparison?.partner_completed,
+        });
   const topics = available ? compareAlignment(comparison.me!, comparison.partner!).topics : [];
 
   const disconnect = async () => {
