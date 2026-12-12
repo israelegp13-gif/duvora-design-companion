@@ -78,7 +78,7 @@ function Settings() {
   return (
     <main className="mx-auto w-full app-w">
       <PageHeader eyebrow="PERFIL" title="Configurações" />
-      <section className="mx-5 -mt-5 flex items-center gap-4 rounded-3xl bg-card px-5 py-4 shadow-(--shadow-float)">
+      <section className="mx-5 -mt-5 flex items-center gap-4 rounded-3xl bg-card px-5 py-4 shadow-(--shadow-float) lg:mt-0 lg:max-w-[880px]">
         <PersonAvatar name={data?.me.name} url={data?.me.avatar_url} size={60} />
         <div className="min-w-0">
           <p className="truncate font-serif text-xl text-foreground">{data?.me.name}</p>
@@ -86,8 +86,9 @@ function Settings() {
         </div>
       </section>
 
-      <h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground">CASAL</h2>
-      <section className="mx-5 overflow-hidden rounded-3xl bg-card">
+      <div className="lg:columns-2 lg:gap-x-2">
+      <h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground lg:break-after-avoid">CASAL</h2>
+      <section className="mx-5 overflow-hidden rounded-3xl bg-card lg:break-inside-avoid">
         <Link to="/casal" className={row}>
           <span className="flex min-w-0 items-center gap-3">
             {data?.partner && <PersonAvatar name={data.partner.name} url={data.partner.avatar_url} size={36} />}
@@ -100,8 +101,8 @@ function Settings() {
         </Link>
       </section>
 
-      <h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground">PREFERÊNCIAS</h2>
-      <section className="mx-5 divide-y divide-track overflow-hidden rounded-3xl bg-card">
+      <h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground lg:break-after-avoid">PREFERÊNCIAS</h2>
+      <section className="mx-5 divide-y divide-track overflow-hidden rounded-3xl bg-card lg:break-inside-avoid">
         <Link to="/limites" className={row}>
           <span className="min-w-0">
             <span className="block font-semibold text-foreground">Limites por categoria</span>
@@ -138,8 +139,8 @@ function Settings() {
         </label>
       </section>
 
-      <h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground">CONTA</h2>
-      <section className="mx-5 mb-6 divide-y divide-track overflow-hidden rounded-3xl bg-card">
+      <h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground lg:break-after-avoid">CONTA</h2>
+      <section className="mx-5 mb-6 divide-y divide-track overflow-hidden rounded-3xl bg-card lg:break-inside-avoid">
         <Confirm
           title="Sair da conta?"
           description="Você poderá entrar novamente com o Google quando quiser."
@@ -161,6 +162,7 @@ function Settings() {
           trigger={<button type="button" className={`${row} w-full font-semibold text-expense-fg`}>Excluir conta</button>}
         />
       </section>
+      </div>
     </main>
   );
 }

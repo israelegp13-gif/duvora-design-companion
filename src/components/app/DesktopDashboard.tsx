@@ -1,13 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, PieChart, Plus, Target, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, Heart, PieChart, Plus, Target, TrendingDown, TrendingUp } from "lucide-react";
+import { CategoryIcon } from "@/components/app/CategoryIcon";
+import { PersonAvatar } from "@/components/app/Avatar";
 import { Logo } from "@/components/app/Logo";
 import { GOAL_CARD_COLORS, GOAL_ICONS, useSharedGoals, type Goal } from "@/components/app/SharedGoalsCarousel";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
-import { firstName, useCouple, useLimits, useTransactions } from "@/lib/data";
-import { brl, fromISO, inRange, spentThisMonth, todayISO, toISO, totals } from "@/lib/finance";
+import { useCountUp } from "@/hooks/use-count-up";
+import { firstName, useCategories, useCouple, useLimits, useTransactions } from "@/lib/data";
+import { brl, forecast, fromISO, inRange, spentThisMonth, todayISO, toISO, totals } from "@/lib/finance";
 
 const cap = (s: string) => s.charAt(0).toLocaleUpperCase("pt-BR") + s.slice(1);
 const pct = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
@@ -22,11 +25,27 @@ function variation(current: number, previous: number) {
   return previous === 0 ? null : ((current - previous) / Math.abs(previous)) * 100;
 }
 
-function Card({ className = "", children }: { className?: string; children: React.ReactNode }) {
-  return <section className={"rounded-2xl border border-track bg-card p-6 shadow-sm " + className}>{children}</section>;
+/** Valor em reais que "sobe" até o número final; mostra — ao carregar e máscara quando oculto. */
+function Money({ cents, hidden, unavailable }: { cents: number; hidden: boolean; unavailable: boolean }) {
+  const shown = useCountUp(cents);
+  if (unavailable) return <>—</>;
+  return <>{hidden ? "R$ ••••" : brl(shown)}</>;
 }
 
-function Kpi({ label, value, icon, children }: { label: string; value: string; icon: React.ReactNode; children: React.ReactNode }) {
+function dueLabel(date: string, today: string) {
+  const days = Math.round((fromISO(date).getTime() - fromISO(today).getTime()) / 86_400_000);
+  return days <= 1 ? "Vence amanhã" : "Vence em " + days + " dias";
+}
+
+function shortDate(iso: string) {
+  return new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" }).format(fromISO(iso)).replace(".", "");
+}
+
+function Card({ className = "", children }: { className?: string; children: React.ReactNode }) {
+  return <section className={"dv-lift rounded-2xl border border-track bg-card p-6 shadow-sm " + className}>{children}</section>;
+}
+
+function Kpi({ label, value, icon, children }: { label: string; value: React.ReactNode; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <Card>
       <div className="flex items-start justify-between gap-3">
@@ -46,6 +65,7 @@ export function DesktopDashboard() {
   const { data: txs = [], isLoading, isError } = useTransactions(couple?.coupleId);
   const { data: limits = [] } = useLimits(couple?.coupleId);
   const { data: goals = [] } = useSharedGoals();
+  const { data: cats = [] } = useCategories();
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
 
@@ -84,7 +104,17 @@ export function DesktopDashboard() {
     return { current, previous, prevMonthName, limitTotal, limitSpent, months };
   }, [txs, limits, today]);
 
-  const money = (cents: number) => (isLoading || isError ? "—" : hidden ? "R$ ••••" : brl(cents));
+  const unavailable = isLoading || isError;
+  const money = (cents: number) => <Money cents={cents} hidden={hidden} unavailable={unavailable} />;
+
+  const catOf = (id: string) => cats.find((c) => c.id === id);
+  const personOf = (userId: string) => (couple?.me.id === userId ? couple.me : couple?.partner?.id === userId ? couple.partner : null);
+  const latest = useMemo(
+    () => [...txs].filter((t) => t.transaction_date <= today).sort((a, b) => b.transaction_date.localeCompare(a.transaction_date) || b.created_at.localeCompare(a.created_at)).slice(0, 5),
+    [txs, today],
+  );
+  const upcoming = useMemo(() => forecast(txs, today, 30).items.filter((i) => i.tx.type === "expense").slice(0, 3), [txs, today]);
+  const monthName = cap(new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(now));
   const compare = (cur: number, prev: number) => {
     const v = variation(cur, prev);
     if (isLoading || isError || v === null) return <span>Sem dados de {data.prevMonthName} para comparar</span>;
@@ -105,7 +135,7 @@ export function DesktopDashboard() {
 
   return (
     <main className="min-h-screen bg-cream px-10 py-8">
-      <div className="mx-auto w-full max-w-[1400px]">
+      <div className="dv-stagger mx-auto w-full max-w-[1400px]">
         <header className="flex items-start justify-between gap-6">
           <div>
             <p className="text-xs text-muted-foreground">{dateLabel}</p>
@@ -114,7 +144,13 @@ export function DesktopDashboard() {
             </h1>
             <p className="mt-2 text-xs text-muted-foreground">Um novo dia para cuidar do presente e sonhar com o futuro.</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            {couple && (
+              <div className="mr-1 flex -space-x-3" aria-label={"Perfis: " + [couple.me.name, couple.partner?.name].filter(Boolean).join(" e ")}>
+                <span className="rounded-full ring-2 ring-cream"><PersonAvatar name={couple.me.name} url={couple.me.avatar_url} size={44} /></span>
+                {couple.partner && <span className="rounded-full ring-2 ring-cream"><PersonAvatar name={couple.partner.name} url={couple.partner.avatar_url} size={44} /></span>}
+              </div>
+            )}
             <div className="[&_button:hover]:bg-brand/10 [&_button]:text-brand">
               <NotificationsBell />
             </div>
@@ -150,7 +186,7 @@ export function DesktopDashboard() {
           <Logo size={150} className="pointer-events-none absolute top-1/2 right-10 -translate-y-1/2 text-white/10" />
         </section>
 
-        <div className="mt-6 grid grid-cols-4 gap-5">
+        <div className="dv-stagger mt-6 grid grid-cols-4 gap-5">
           <Kpi
             label="Saldo do mês"
             value={money(data.current.balance)}
@@ -176,7 +212,7 @@ export function DesktopDashboard() {
             {data.limitTotal > 0 ? (
               <>
                 <div className="h-1.5 overflow-hidden rounded-full bg-track" role="progressbar" aria-label="Orçamento utilizado" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(budgetPct))}>
-                  <div className={"h-full rounded-full " + (budgetPct > 100 ? "bg-expense-fg" : "bg-brand")} style={{ width: Math.min(100, budgetPct) + "%" }} />
+                  <div className={"dv-bar h-full rounded-full " + (budgetPct > 100 ? "bg-expense-fg" : "bg-brand")} style={{ width: Math.min(100, budgetPct) + "%" }} />
                 </div>
                 <p className="mt-2">de um planejamento de {hidden ? "R$ ••••" : brl(data.limitTotal)}</p>
               </>
@@ -186,7 +222,7 @@ export function DesktopDashboard() {
           </Kpi>
         </div>
 
-        <div className="mt-6 grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] gap-5">
+        <div className="dv-stagger mt-6 grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] gap-5">
           <Card>
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -255,7 +291,7 @@ export function DesktopDashboard() {
                         </div>
                         <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">{hidden ? "R$ ••••" : brl(goal.current_cents)} de {hidden ? "R$ ••••" : brl(goal.target_cents)}</p>
                         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track" role="progressbar" aria-label={"Progresso de " + goal.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p}>
-                          <div className="h-full rounded-full bg-brand" style={{ width: p + "%" }} />
+                          <div className="dv-bar h-full rounded-full bg-brand" style={{ width: p + "%" }} />
                         </div>
                       </div>
                     </li>
@@ -264,6 +300,102 @@ export function DesktopDashboard() {
               </ul>
             )}
           </Card>
+        </div>
+
+        <div className="dv-stagger mt-6 grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] gap-5">
+          <Card>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-foreground">Últimas movimentações</h2>
+              <Link to="/movimentacoes" className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground hover:text-brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                Ver todas <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </div>
+            {unavailable ? (
+              <p className="mt-6 text-xs text-muted-foreground">{isError ? "Não foi possível carregar as movimentações." : "Carregando…"}</p>
+            ) : latest.length === 0 ? (
+              <p className="mt-6 rounded-xl bg-secondary/60 px-4 py-6 text-center text-xs text-muted-foreground">Nenhuma movimentação ainda. Use “Novo lançamento” para começar.</p>
+            ) : (
+              <table className="mt-5 w-full text-left">
+                <thead>
+                  <tr className="border-b border-track text-[11px] font-normal text-muted-foreground">
+                    <th scope="col" className="pb-3 font-normal">Movimentação</th>
+                    <th scope="col" className="pb-3 font-normal">Quem</th>
+                    <th scope="col" className="pb-3 text-right font-normal">Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {latest.map((t) => {
+                    const c = catOf(t.category_id);
+                    const who = personOf(t.user_id);
+                    const income = t.type === "income";
+                    return (
+                      <tr key={t.id} className="border-b border-track last:border-0">
+                        <td className="py-3.5 pr-4">
+                          <div className="flex items-center gap-3.5">
+                            <CategoryIcon color={c?.color ?? "#7A7468"} path={c?.icon ?? ""} size={40} />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-foreground">{t.description || c?.name || "Lançamento"}</p>
+                              <p className="mt-0.5 text-[11px] text-muted-foreground">{shortDate(t.transaction_date)}{c ? " · " + c.name : ""}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 pr-4">
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <PersonAvatar name={who?.name} url={who?.avatar_url} size={28} />
+                            {who ? firstName(who) : "—"}
+                          </div>
+                        </td>
+                        <td className={"py-3.5 text-right text-sm font-medium tabular-nums " + (income ? "text-income-fg" : "text-foreground")}>
+                          {hidden ? "R$ ••••" : (income ? "+ " : "- ") + brl(t.amount_cents)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </Card>
+
+          <div className="flex flex-col gap-5">
+            <Card>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-semibold text-foreground">Próximas contas</h2>
+                <span className="text-xs text-muted-foreground">{monthName}</span>
+              </div>
+              {unavailable ? (
+                <p className="mt-6 text-xs text-muted-foreground">{isError ? "Não foi possível carregar." : "Carregando…"}</p>
+              ) : upcoming.length === 0 ? (
+                <p className="mt-6 rounded-xl bg-secondary/60 px-4 py-6 text-center text-xs text-muted-foreground">Nenhuma conta a vencer nos próximos 30 dias.</p>
+              ) : (
+                <ul className="mt-5 flex flex-col">
+                  {upcoming.map(({ tx, date }) => {
+                    const c = catOf(tx.category_id);
+                    return (
+                      <li key={tx.id + date} className="flex items-center gap-3.5 border-b border-track py-3.5 last:border-0 last:pb-0">
+                        <CategoryIcon color={c?.color ?? "#7A7468"} path={c?.icon ?? ""} size={40} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-foreground">{(tx as { description?: string }).description || c?.name || "Conta"}</p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">{c?.name ?? "Sem categoria"}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-medium tabular-nums text-foreground">{hidden ? "R$ ••••" : brl(tx.amount_cents)}</p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">{dueLabel(date, today)}</p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+
+            <div className="flex items-start gap-3 px-2 text-xs text-muted-foreground">
+              <Heart aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand" />
+              <div>
+                <p className="text-sm font-medium text-foreground">Mais do que números. A vida de vocês.</p>
+                <p className="mt-1">Pequenos alinhamentos constroem grandes conquistas.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -137,19 +137,19 @@ function GoalsPage() {
 
   return (
     <main className="mx-auto w-full app-w pb-24">
-      <header className="relative overflow-hidden rounded-b-[32px] bg-brand px-5 pt-6 pb-10 text-primary-foreground sm:px-6 sm:pt-7 sm:pb-12">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-9 -top-8 size-40 rounded-full border border-white/10" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-2 top-9 size-24 rounded-full border border-white/10" />
-        <span className="text-xs font-semibold tracking-[3px] text-brand-soft">SONHOS DO CASAL</span>
-        <h1 className="mt-2 font-serif text-2xl sm:text-3xl">Objetivos</h1>
-        <p className="mt-1 max-w-xs text-sm leading-relaxed text-brand-soft">Planos que vocês constroem juntos.</p>
-        <div className="mt-4 flex min-w-0 items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-sm text-primary-foreground">
+      <header className="relative overflow-hidden rounded-b-[32px] bg-brand px-5 pt-6 pb-10 text-primary-foreground sm:px-6 sm:pt-7 sm:pb-12 lg:rounded-none lg:bg-transparent lg:px-5 lg:pt-10 lg:pb-6 lg:text-foreground">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-9 -top-8 size-40 rounded-full border border-white/10 lg:hidden" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-2 top-9 size-24 rounded-full border border-white/10 lg:hidden" />
+        <span className="text-xs font-semibold tracking-[3px] text-brand-soft lg:text-brand">SONHOS DO CASAL</span>
+        <h1 className="mt-2 font-serif text-2xl sm:text-3xl lg:font-sans lg:text-[32px] lg:font-medium">Objetivos</h1>
+        <p className="mt-1 max-w-xs text-sm leading-relaxed text-brand-soft lg:text-muted-foreground">Planos que vocês constroem juntos.</p>
+        <div className="mt-4 flex min-w-0 items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-sm text-primary-foreground lg:inline-flex lg:bg-brand/10 lg:text-brand">
           <Target aria-hidden="true" className="size-4 text-brand-mint" />
           <span className="min-w-0 break-words text-xs leading-snug sm:text-sm">{goals.filter((goal) => goal.current_cents < goal.target_cents).length} {goals.filter((goal) => goal.current_cents < goal.target_cents).length === 1 ? "objetivo no caminho" : "objetivos no caminho"}</span>
         </div>
       </header>
 
-      <div className="-mt-4 px-5">
+      <div className="-mt-4 px-5 lg:mt-0 lg:max-w-md">
         <div role="group" aria-label="Filtrar objetivos" className="flex w-full rounded-2xl bg-card p-1 shadow-(--shadow-float)">
           {([["all", "Todos"], ["couple", "Casal"], ["individual", "Só eu"]] as ["all" | Scope, string][]).map(([value, label]) => (
             <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={"min-h-10 min-w-0 flex-1 rounded-xl px-2 text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 " + (filter === value ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
@@ -171,7 +171,7 @@ function GoalsPage() {
           {!goals.length && <button type="button" onClick={() => setCreateOpen(true)} className="mt-4 min-h-11 rounded-2xl bg-brand px-5 font-bold text-primary-foreground">Criar objetivo</button>}
         </section>
       ) : (
-        <ul className="mt-5 flex flex-col gap-3 px-5 lg:grid lg:grid-cols-2">
+        <ul className="mt-5 flex flex-col gap-3 px-5 lg:grid lg:grid-cols-2 xl:grid-cols-3 dv-stagger">
           {filtered.map((goal) => {
             const percent = Math.min(100, Math.round(goal.current_cents / goal.target_cents * 100));
             const done = goal.current_cents >= goal.target_cents;
