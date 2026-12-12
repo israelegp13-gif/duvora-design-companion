@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUpRight, Check, Circle, HeartHandshake, ReceiptText, Target, Users, Wallet } from "lucide-react";
 import { useAccounts, useCouple, useTransactions, firstName } from "@/lib/data";
 import { useAlignment } from "@/lib/alignment-data";
-import { useSharedGoals } from "@/components/app/SharedGoalsCarousel";
+import { supabase } from "@/integrations/supabase/client";
 
 type StepProps = {
   title: string;
@@ -43,7 +44,16 @@ export function GettingStartedCard() {
   const { data: accountsData, isPending: accountsPending, isError: accountsError } = useAccounts(couple?.coupleId);
   const { data: transactions = [], isPending: transactionsPending, isError: transactionsError } = useTransactions(couple?.coupleId);
   const { data: alignment, isPending: alignmentPending, isError: alignmentError } = useAlignment();
-  const { data: goals = [], isPending: goalsPending, isError: goalsError } = useSharedGoals();
+  const { data: goals = [], isPending: goalsPending, isError: goalsError } = useQuery({
+    queryKey: ["getting-started-goals", couple?.coupleId],
+    enabled: !!couple?.coupleId,
+    queryFn: async () => {
+      if (!couple?.coupleId) return [];
+      const { data, error } = await supabase.from("goals").select("id").eq("couple_id", couple.coupleId).limit(1);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const [collapsed, setCollapsed] = useState(false);
 
   if (!couple || !accountsData) return null;
