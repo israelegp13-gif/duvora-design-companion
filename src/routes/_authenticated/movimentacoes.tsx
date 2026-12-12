@@ -371,7 +371,7 @@ function History() {
           </div>
           {hasFilters && <button type="button" onClick={clearFilters} className="min-h-10 self-start rounded-xl px-2 text-xs font-semibold text-brand">Limpar filtros</button>}
         </div>}
-      </section>      </section>
+      </section>
       </div>
 
       <div className="lg:col-start-1 lg:row-start-1">
