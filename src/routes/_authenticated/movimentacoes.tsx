@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { firstName, useAccounts, useCategories, useCouple, useTransactions, type BankAccount, type Transaction } from "@/lib/data";
-import { accountBalance, addDays, addMonths, brl, fromISO, periodRange, statusLabel, todayISO, type Period } from "@/lib/finance";
+import { accountBalance, addDays, addMonths, brl, fromISO, occurrences, periodRange, statusLabel, todayISO, type Period } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/movimentacoes")({
   head: () => ({ meta: [{ title: "Movimentações — Duvora" }, { name: "description", content: "Histórico de receitas e despesas do casal." }, { property: "og:title", content: "Movimentações — Duvora" }, { property: "og:description", content: "Histórico de receitas e despesas do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -63,7 +63,30 @@ function History() {
     : selectedMonth < currentMonth
       ? "bg-secondary text-muted-foreground"
       : "bg-income-bg text-income-fg";
-  const monthBalance = txs.filter((t) => t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd).reduce((sum, t) => sum + (t.type === "income" ? t.amount_cents : -t.amount_cents), 0);
+  const recurringPreview = useMemo(() => {
+    const end = per === "m"
+      ? selectedMonthEnd
+      : per === "future"
+        ? addMonths(today, 12)
+        : per === "all"
+          ? addMonths(today, 12)
+          : today;
+    return txs.flatMap((tx) => {
+      if (!tx.is_recurring || !tx.recurrence_type) return [];
+      return occurrences(tx, today, end)
+        .filter((date) => date > today)
+        .map((date) => ({
+          ...tx,
+          id: "recurring-preview:" + tx.id + ":" + date,
+          transaction_date: date,
+          paid: false,
+        }));
+    });
+  }, [txs, today, per, selectedMonthEnd]);
+
+  const monthBalance = [...txs, ...recurringPreview]
+    .filter((t) => t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd)
+    .reduce((sum, t) => sum + (t.type === "income" ? t.amount_cents : -t.amount_cents), 0);
 
   const { data: accData } = useAccounts(couple?.coupleId);
   const accountBal = (a: BankAccount) => accountBalance(a, txs, accData?.adjustments ?? [], accData?.transfers ?? [], today);
@@ -79,7 +102,7 @@ function History() {
 
   const list = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
-    return txs.filter((t) => {
+    return [...txs, ...recurringPreview].filter((t) => {
       if (kind !== "all" && t.type !== kind) return false;
       if (cat && t.category_id !== cat) return false;
       if (who && t.user_id !== who) return false;
@@ -97,7 +120,7 @@ function History() {
       }
       return true;
     });
-  }, [txs, cats, kind, cat, who, status, query, per, today, selectedMonthStart, selectedMonthEnd]);
+  }, [txs, recurringPreview, cats, kind, cat, who, status, query, per, today, selectedMonthStart, selectedMonthEnd]);
 
   const entries = useMemo<HistoryEntry[]>(() => {
     const single: HistoryEntry[] = [];
@@ -176,13 +199,13 @@ function History() {
   const transactionCard = (t: Transaction) => {
     const c = catOf(t.category_id);
     return (
-      <button type="button" onClick={() => setDetail(t)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-[18px] bg-card px-2.5 py-2.5 text-left transition-transform active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 sm:gap-3 sm:px-3">
+      <button type="button" disabled={t.id.startsWith("recurring-preview:")} onClick={() => setDetail(t)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-[18px] bg-card px-2.5 py-2.5 text-left transition-transform active:scale-[0.99] disabled:cursor-default disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 sm:gap-3 sm:px-3">
         <CategoryIcon color={c?.color ?? "#7A7468"} path={c?.icon ?? ""} />
         <span className="min-w-0">
           <span title={t.description || c?.name} className="block truncate text-sm font-semibold text-foreground sm:text-base">{t.description || c?.name}</span>
           <span className="block truncate text-[11px] text-muted-foreground sm:text-[13px]">
             {dateLabel(t.transaction_date)} · {c?.name} · {nameOf(t.user_id)}
-            {t.is_recurring ? " · ↻ Fixo" : ""}
+            {t.is_recurring ? (t.id.startsWith("recurring-preview:") ? " · ↻ Fixo previsto" : " · ↻ Fixo") : ""}
             {t.installment_total ? " · Parcela " + t.installment_number + "/" + t.installment_total : ""}
             {t.transaction_date > today ? " · programada" : ""}
           </span>
