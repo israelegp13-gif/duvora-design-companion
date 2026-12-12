@@ -487,6 +487,34 @@ export type Database = {
           },
         ]
       }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notify_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          id: string
+          name?: string
+          notify_enabled?: boolean
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notify_enabled?: boolean
+        }
+        Relationships: []
+      }
       recurrence_exceptions: {
         Row: {
           action: string
@@ -532,34 +560,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      profiles: {
-        Row: {
-          avatar_url: string | null
-          created_at: string
-          email: string | null
-          id: string
-          name: string
-          notify_enabled: boolean
-        }
-        ComputedFields: never
-        Insert: {
-          avatar_url?: string | null
-          created_at?: string
-          email?: string | null
-          id: string
-          name?: string
-          notify_enabled?: boolean
-        }
-        Update: {
-          avatar_url?: string | null
-          created_at?: string
-          email?: string | null
-          id?: string
-          name?: string
-          notify_enabled?: boolean
-        }
-        Relationships: []
       }
       transactions: {
         Row: {
