@@ -9,7 +9,9 @@ export type Tx = {
   is_recurring: boolean;
   recurrence_type: Recurrence;
   category_id: string;
+  recurrence_exceptions?: RecurrenceException[];
 };
+export type RecurrenceException = { occurrence_date: string; action: "skip" | "move"; moved_to_date: string | null };
 export type Period = "d" | "w" | "m" | "a";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -70,18 +72,30 @@ export function byCategory(txs: Tx[], type: TxType) {
 
 /** Dates a transaction occurs strictly after `after` and up to `until`. */
 export function occurrences(t: Tx, after: string, until: string): string[] {
-  const out: string[] = [];
   if (!t.is_recurring || !t.recurrence_type) {
-    if (t.transaction_date > after && t.transaction_date <= until) out.push(t.transaction_date);
-    return out;
+    return t.transaction_date > after && t.transaction_date <= until ? [t.transaction_date] : [];
   }
+  const exceptions = new Map((t.recurrence_exceptions ?? []).map((item) => [item.occurrence_date, item]));
+  const out: string[] = [];
   const day = fromISO(t.transaction_date).getDate();
   let cur = t.transaction_date;
   for (let i = 0; cur <= until && i < 1000; i++) {
-    if (cur > after) out.push(cur);
+    if (cur > t.transaction_date) {
+      const exception = exceptions.get(cur);
+      if (!exception && cur > after) out.push(cur);
+      if (exception?.action === "move" && exception.moved_to_date && exception.moved_to_date > after && exception.moved_to_date <= until) {
+        out.push(exception.moved_to_date);
+      }
+    }
     cur = t.recurrence_type === "weekly" ? addDays(t.transaction_date, 7 * (i + 1)) : addMonths(t.transaction_date, i + 1, day);
   }
-  return out;
+  // A moved occurrence may now sit before the requested range's original scheduled date.
+  for (const exception of t.recurrence_exceptions ?? []) {
+    if (exception.action === "move" && exception.moved_to_date && exception.moved_to_date > after && exception.moved_to_date <= until && !out.includes(exception.moved_to_date)) {
+      out.push(exception.moved_to_date);
+    }
+  }
+  return [...new Set(out)].sort();
 }
 
 /**
@@ -91,7 +105,15 @@ export function occurrences(t: Tx, after: string, until: string): string[] {
  */
 export function forecast(txs: Tx[], today: string, days: number) {
   const until = addDays(today, days);
-  const current = totals(txs.filter((t) => t.transaction_date <= today)).balance;
+  const realized = totals(txs.filter((t) => t.transaction_date <= today)).balance;
+  const anticipatedToday = txs.reduce((sum, t) => {
+    if (!t.is_recurring) return sum;
+    return sum + (t.recurrence_exceptions ?? []).reduce((value, exception) => {
+      if (exception.action !== "move" || !exception.moved_to_date || exception.moved_to_date > today || exception.occurrence_date <= t.transaction_date) return value;
+      return value + (t.type === "income" ? t.amount_cents : -t.amount_cents);
+    }, 0);
+  }, 0);
+  const current = realized + anticipatedToday;
   let futureIncome = 0;
   let futureExpense = 0;
   const items: { tx: Tx; date: string }[] = [];

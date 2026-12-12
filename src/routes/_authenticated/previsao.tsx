@@ -55,21 +55,30 @@ function periodRange(period: ReportPeriod, today: string, offset: number): [stri
 }
 
 function chartGeometry(values: number[]) {
-  const width = 320, bottom = 138, top = 15, left = 12, right = 308;
+  const width = 360, height = 190, bottom = 150, top = 20, left = 68, right = 346;
   const minValue = Math.min(...values);
   const maxValue = Math.max(...values);
-  const pad = (maxValue - minValue) * 0.14 || Math.max(Math.abs(maxValue) * 0.08, 1);
+  const pad = (maxValue - minValue) * 0.18 || Math.max(Math.abs(maxValue) * 0.1, 1);
   const low = minValue - pad, high = maxValue + pad;
   const coords = values.map((value, index) => {
     const x = left + (right - left) * index / Math.max(1, values.length - 1);
     const y = bottom - (value - low) / Math.max(1, high - low) * (bottom - top);
-    return { x, y };
+    return { x, y, value };
   });
-  const line = coords.map((point, index) => (index === 0 ? "M " : "L ") + point.x.toFixed(1) + " " + point.y.toFixed(1)).join(" ");
-  const area = "M " + coords[0]!.x.toFixed(1) + " " + bottom + " " +
-    coords.map((point) => "L " + point.x.toFixed(1) + " " + point.y.toFixed(1)).join(" ") +
-    " L " + coords[coords.length - 1]!.x.toFixed(1) + " " + bottom + " Z";
-  return { coords, line, area, width };
+  const line = coords.reduce((path, point, index) => {
+    if (index === 0) return "M " + point.x.toFixed(1) + " " + point.y.toFixed(1);
+    const previous = coords[index - 1]!;
+    const midX = (previous.x + point.x) / 2;
+    return path + " C " + midX.toFixed(1) + " " + previous.y.toFixed(1) + ", " +
+      midX.toFixed(1) + " " + point.y.toFixed(1) + ", " + point.x.toFixed(1) + " " + point.y.toFixed(1);
+  }, "");
+  const area = line + " L " + coords[coords.length - 1]!.x.toFixed(1) + " " + bottom +
+    " L " + coords[0]!.x.toFixed(1) + " " + bottom + " Z";
+  const grid = [0, 1, 2, 3].map((step) => ({
+    y: top + (bottom - top) * step / 3,
+    value: high - (high - low) * step / 3,
+  }));
+  return { coords, line, area, width, height, grid };
 }
 
 function getCategoryRows(txs: Transaction[], type: "expense" | "income", categories: ReturnType<typeof useCategories>["data"], totalCents: number): CategoryRow[] {
@@ -280,25 +289,49 @@ function Reports() {
             </div>
           </fieldset>
 
-          <figure className="rounded-3xl bg-card p-4 shadow-(--shadow-soft) lg:col-start-1">
-            <figcaption className="mb-3 text-xs text-muted-foreground">Saldo previsto até {formattedEndMonth}</figcaption>
-            <svg viewBox={"0 0 " + geometry.width + " 160"} className="w-full" role="img" aria-label={"Projeção do saldo de hoje até " + formattedEndMonth}>
-              <line x1="12" y1="50" x2="308" y2="50" className="stroke-track" strokeWidth="1" />
-              <line x1="12" y1="94" x2="308" y2="94" className="stroke-track" strokeWidth="1" />
-              <path d={geometry.area} fill="rgba(38,63,54,0.10)" />
-              <path d={geometry.line} fill="none" stroke="#263F36" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-              {geometry.coords.map((point, index) => (
-                index === 0 || index === geometry.coords.length - 1 || index % 3 === 0
-                  ? <circle key={index} cx={point.x} cy={point.y} r="3.5" fill="white" stroke="#263F36" strokeWidth="2" />
-                  : null
-              ))}
-            </svg>
-            <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
-              <span>Hoje</span><span>{formattedEndMonth}</span>
+          <figure className="overflow-hidden rounded-3xl border border-track/70 bg-card p-4 shadow-(--shadow-soft) lg:col-start-1">
+            <figcaption className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-foreground">Evolução do saldo</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">Estimativa para os próximos {horizon} meses</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-income-bg px-2.5 py-1 text-[10px] font-semibold text-income-fg">PROJEÇÃO</span>
+            </figcaption>
+            <div className="mt-4">
+              <svg viewBox={"0 0 " + geometry.width + " " + geometry.height} className="block w-full overflow-visible" role="img" aria-label={"Projeção do saldo de hoje até " + formattedEndMonth + ". Saldo inicial " + brl(projection.current) + " e saldo final " + brl(projection.projected)}>
+                <defs>
+                  <linearGradient id="projection-area" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#557B69" stopOpacity="0.25" />
+                    <stop offset="100%" stopColor="#557B69" stopOpacity="0.015" />
+                  </linearGradient>
+                  <linearGradient id="projection-line" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#789783" />
+                    <stop offset="100%" stopColor="#263F36" />
+                  </linearGradient>
+                </defs>
+                {geometry.grid.map((item, index) => (
+                  <g key={index}>
+                    <line x1="68" y1={item.y} x2="346" y2={item.y} className="stroke-track" strokeWidth="1" strokeDasharray={index === 3 ? "0" : "3 5"} />
+                    <text x="60" y={item.y + 3} textAnchor="end" fontSize="9" className="fill-muted-foreground">{brl(item.value)}</text>
+                  </g>
+                ))}
+                <path d={geometry.area} fill="url(#projection-area)" />
+                <path d={geometry.line} fill="none" stroke="url(#projection-line)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                <line x1={geometry.coords[0]!.x} y1={geometry.coords[0]!.y} x2={geometry.coords[0]!.x} y2="150" stroke="#789783" strokeOpacity="0.45" strokeDasharray="3 4" />
+                <line x1={geometry.coords[geometry.coords.length - 1]!.x} y1={geometry.coords[geometry.coords.length - 1]!.y} x2={geometry.coords[geometry.coords.length - 1]!.x} y2="150" stroke="#263F36" strokeOpacity="0.35" strokeDasharray="3 4" />
+                <circle cx={geometry.coords[0]!.x} cy={geometry.coords[0]!.y} r="5" fill="var(--card)" stroke="#789783" strokeWidth="2.5" />
+                <circle cx={geometry.coords[geometry.coords.length - 1]!.x} cy={geometry.coords[geometry.coords.length - 1]!.y} r="6" fill="#263F36" stroke="var(--card)" strokeWidth="2.5" />
+              </svg>
+              <div className="mt-1 flex justify-between text-[11px] font-medium text-muted-foreground">
+                <span>Hoje</span><span>{formattedEndMonth}</span>
+              </div>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-track pt-3">
-              <span className="text-sm text-muted-foreground">Saldo previsto</span>
-              <span className={"font-serif text-xl tabular-nums " + (projection.projected < 0 ? "text-expense-fg" : "text-brand")}>{brl(projection.projected)}</span>
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-cream/70 px-3.5 py-3">
+              <div>
+                <p className="text-[11px] text-muted-foreground">Saldo previsto</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">Ao final do período</p>
+              </div>
+              <span className={"font-serif text-xl font-semibold tabular-nums " + (projection.projected < 0 ? "text-expense-fg" : "text-brand")}>{brl(projection.projected)}</span>
             </div>
           </figure>
 
