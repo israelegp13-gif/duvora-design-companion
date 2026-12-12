@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
+import { DesktopDashboard } from "@/components/app/DesktopDashboard";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { SharedGoalsCarousel } from "@/components/app/SharedGoalsCarousel";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
+import { useDevice } from "@/hooks/use-device";
 import { useCategories, useCouple, useTransactions } from "@/lib/data";
 import { brl, byCategory, forecast, fromISO, inRange, todayISO, toISO, totals } from "@/lib/finance";
 
@@ -43,6 +45,7 @@ function Index() {
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const { isDesktop } = useDevice();
   const touchStartX = useRef<number | null>(null);
   const { data: couple } = useCouple();
   const { data: cats = [] } = useCategories();
@@ -131,6 +134,9 @@ function Index() {
   const emptyMessage = isForecast
     ? "Sem lançamentos programados para este mês."
     : "Nenhuma " + (tipo === "d" ? "despesa" : "receita") + " neste mês. Toque no + para registrar.";
+
+  // Desktop: painel de visão geral (a tela abaixo é a versão de celular e tablet)
+  if (isDesktop) return <DesktopDashboard />;
 
   return (
     <main className="bg-cream">

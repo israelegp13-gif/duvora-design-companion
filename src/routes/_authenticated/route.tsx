@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/app/BottomNav";
+import { DesktopSidebar } from "@/components/app/DesktopSidebar";
 import { useCouple, useLiveSync } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -19,6 +20,7 @@ function Layout() {
     <div className="min-h-screen bg-cream pb-[76px] lg:pb-0 lg:pl-60">
       <div key={useRouterState({ select: (r) => r.location.pathname })} className="animate-fade-in"><Outlet /></div>
       <BottomNav />
+      <DesktopSidebar />
     </div>
   );
 }
