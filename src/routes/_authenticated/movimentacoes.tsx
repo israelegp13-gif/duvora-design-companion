@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
 import { AccountForm } from "@/components/app/AccountForm";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -381,7 +381,16 @@ function History() {
         <DialogContent className="max-h-[92dvh] overflow-hidden rounded-[28px] border-0 bg-brand/10 p-3 pt-10 shadow-(--shadow-float) sm:max-w-[430px] sm:p-4 sm:pt-10">
           {detail && (
             <div className="max-h-[calc(92dvh-56px)] overflow-y-auto">
-              <div className="overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)">
+              <div className="relative overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)">
+                <button
+                  type="button"
+                  aria-label="Fechar comprovante"
+                  title="Fechar"
+                  onClick={() => setDetail(null)}
+                  className="absolute right-3 top-3 z-10 flex size-8 items-center justify-center rounded-full bg-cream text-muted-foreground transition-colors hover:bg-brand/10 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </button>
                 <svg aria-hidden="true" viewBox="0 0 240 12" preserveAspectRatio="none" className="block h-3 w-full text-card">
                   <path d="M0 12 L12 0 L24 12 L36 0 L48 12 L60 0 L72 12 L84 0 L96 12 L108 0 L120 12 L132 0 L144 12 L156 0 L168 12 L180 0 L192 12 L204 0 L216 12 L228 0 L240 12 L240 12 H0 Z" fill="currentColor" />
                 </svg>
