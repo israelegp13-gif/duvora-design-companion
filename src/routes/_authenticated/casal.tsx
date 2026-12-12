@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, HeartHandshake, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +23,7 @@ export const Route = createFileRoute("/_authenticated/casal")({
 function Couple() {
   const { data } = useCouple();
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const qc = useQueryClient();
   const alignmentQuery = useAlignment();
   const comparisonQuery = useAlignmentComparison();
@@ -65,6 +66,8 @@ function Couple() {
       setScheduling(false);
     }
   };
+
+  if (pathname === "/casal/alinhamento") return <Outlet />;
 
   return (
     <main className="mx-auto w-full app-w">
