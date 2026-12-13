@@ -104,21 +104,7 @@ function History() {
   };
   const hasFilters = kind !== "all" || (per !== "m" && per !== "all") || selectedMonth !== currentMonth || !!cat || !!who || !!query || status !== "all";
   const clearFilters = () => { setKind("all"); setPer("m"); setSelectedMonth(currentMonth); setCat(""); setWho(""); setQuery(""); setStatus("all"); };
-  const exportMovements = () => {
-    if (!list.length) { toast.error("Não há movimentações para exportar."); return; }
-    const rows = [
-      ["Data", "Descrição", "Tipo", "Categoria", "Responsável", "Status", "Valor"],
-      ...list.map((t) => [fromISO(t.transaction_date).toLocaleDateString("pt-BR"), t.description || catOf(t.category_id)?.name || "Lançamento", t.type === "expense" ? "Despesa" : "Receita", catOf(t.category_id)?.name ?? "Outros", nameOf(t.user_id), statusLabel(t.type, t.paid), (t.amount_cents / 100).toFixed(2).replace(".", ",")])
-    ];
-    const csv = "\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(";")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "movimentacoes-duvora-" + today + ".csv";
-    anchor.click();
-    URL.revokeObjectURL(url);
-    toast.success("Movimentações exportadas.");
-  };
+
 
   const list = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
