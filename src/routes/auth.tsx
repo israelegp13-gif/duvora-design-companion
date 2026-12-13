@@ -31,9 +31,17 @@ function AuthPage() {
   const [err, setErr] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [intro, setIntro] = useState(() => !localStorage.getItem(INTRO_KEY));
-  const [recovery, setRecovery] = useState(() => new URLSearchParams(window.location.search).get("mode") === "recovery" || new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery");
+  const initialSearch = new URLSearchParams(window.location.search);
+  const initialHash = new URLSearchParams(window.location.hash.slice(1));
+  const [recovery, setRecovery] = useState(() => initialSearch.get("mode") === "recovery" || initialSearch.get("type") === "recovery" || initialHash.get("type") === "recovery");
   const recoveryRef = useRef(recovery);
-  const recoveryLinkRef = useRef(new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery");
+  // Supabase may return recovery through an implicit hash or a PKCE ?code= callback.
+  // Only accept a PKCE code when the redirect explicitly requested recovery mode.
+  const recoveryLinkRef = useRef(
+    initialSearch.get("type") === "recovery" ||
+    initialHash.get("type") === "recovery" ||
+    (initialSearch.get("mode") === "recovery" && initialSearch.has("code")),
+  );
   const [recoverySession, setRecoverySession] = useState(false);
   const finishRecovery = () => {
     recoveryRef.current = false;
