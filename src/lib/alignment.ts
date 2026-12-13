@@ -9,6 +9,7 @@ export const EXPECTATION_OPTIONS = [
 export const CONTRIBUTION_OPTIONS = ["dinheiro", "tempo", "casa", "tudo"] as const;
 export const CHILD_PHASES = ["bebe", "pre_escola", "escola", "adolescente"] as const;
 export const AUTONOMY_LEVELS = ["none", "small", "medium", "large"] as const;
+export type AutonomyLevel = typeof AUTONOMY_LEVELS[number];
 
 export type AlignmentAnswers = {
   name?: string | undefined;
@@ -88,7 +89,7 @@ export function parseAlignmentAnswers(value: unknown): AlignmentAnswers {
   };
   const name = string("name", 80); if (name !== undefined) out.name = name;
   const children = oneOf("children", ["yes", "planning", "no"] as const); if (children) out.children = children;
-  if ([1, 2, 3, 4].includes(Number(source.children_count))) out.children_count = Number(source.children_count) as 1 | 2 | 3 | 4;
+  if ([1, 2, 3, 4].includes(Number(source["children_count"]))) out.children_count = Number(source["children_count"]) as 1 | 2 | 3 | 4;
   const phases = strings("child_phases", CHILD_PHASES); if (phases) out.child_phases = phases;
   const childExpenses = oneOf("child_expenses", ["me", "partner", "split", "undefined"] as const); if (childExpenses) out.child_expenses = childExpenses;
   const accounts = oneOf("accounts", ["one", "half", "proportional", "undecided"] as const); if (accounts) out.accounts = accounts;
@@ -105,8 +106,8 @@ export function parseAlignmentAnswers(value: unknown): AlignmentAnswers {
     const amount = source[key];
     if (typeof amount === "number" && Number.isSafeInteger(amount) && amount >= 0 && amount <= 1_000_000_000_000) out[key] = amount;
   }
-  if (typeof source.pay_day === "number" && Number.isInteger(source.pay_day) && source.pay_day >= 1 && source.pay_day <= 31) out.pay_day = source.pay_day;
-  if (source.finances_skipped === true) out.finances_skipped = true;
+  if (typeof source["pay_day"] === "number" && Number.isInteger(source["pay_day"]) && source["pay_day"] >= 1 && source["pay_day"] <= 31) out.pay_day = source["pay_day"];
+  if (source["finances_skipped"] === true) out.finances_skipped = true;
   return out;
 }
 
@@ -194,8 +195,9 @@ export function compareAlignment(me: ComparisonPerson, partner: ComparisonPerson
     if (!mine || !theirs) return [];
     let status: ComparisonStatus = mine === theirs ? "aligned" : "talk";
     if (theme === "autonomy" && mine !== theirs) {
-      const distance = Math.abs(AUTONOMY_LEVELS.indexOf(mine) - AUTONOMY_LEVELS.indexOf(theirs));
-      if (distance === 1) status = "almost";
+      const level = (value: string) => AUTONOMY_LEVELS.indexOf(value as AutonomyLevel);
+      const [mineLevel, partnerLevel] = [level(mine), level(theirs)];
+      if (mineLevel >= 0 && partnerLevel >= 0 && Math.abs(mineLevel - partnerLevel) === 1) status = "almost";
     }
     return [{ theme, mine, theirs, status, prompt: PROMPTS[theme] }];
   });
@@ -221,7 +223,7 @@ export function alignmentSuggestions(a: AlignmentAnswers): AlignmentSuggestion[]
   return suggestions;
 }
 
-export function alignmentStatus(input: { exists: boolean; completed: boolean; hasPartner: boolean; comparisonAvailable: boolean; partnerCompleted?: boolean }) {
+export function alignmentStatus(input: { exists: boolean; completed: boolean; hasPartner: boolean; comparisonAvailable: boolean; partnerCompleted?: boolean | undefined }) {
   if (input.comparisonAvailable) return "Alinhamento disponível";
   if (input.completed && input.hasPartner && !input.partnerCompleted) return "Aguardando parceiro";
   if (input.completed) return "Concluído";

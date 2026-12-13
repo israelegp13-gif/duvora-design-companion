@@ -55,14 +55,14 @@ export function useAlignmentComparison() {
       if (error) throw error;
       const raw = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
       const result: AlignmentComparison = {
-        available: raw.available === true,
-        partner_completed: raw.partner_completed === true,
-        partner_consented: raw.partner_consented === true,
-        meeting_date: typeof raw.meeting_date === "string" ? raw.meeting_date : null,
+        available: raw["available"] === true,
+        partner_completed: raw["partner_completed"] === true,
+        partner_consented: raw["partner_consented"] === true,
+        meeting_date: typeof raw["meeting_date"] === "string" ? raw["meeting_date"] : null,
       };
       if (result.available) {
-        result.me = person(raw.me, "Você");
-        result.partner = person(raw.partner, "Parceiro(a)");
+        result.me = person(raw["me"], "Você");
+        result.partner = person(raw["partner"], "Parceiro(a)");
       }
       return result;
     },

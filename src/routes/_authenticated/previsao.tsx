@@ -269,9 +269,6 @@ function Reports() {
       <PageHeader eyebrow="PLANEJAMENTO" title="Relatórios">
         <div className="flex w-full flex-wrap items-center justify-center gap-3 lg:justify-start">
           <p className="text-sm text-brand-soft lg:text-muted-foreground">Resultados do período e próximos passos.</p>
-          <button type="button" onClick={() => setExportOpen(true)} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-white/25 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 lg:border-brand/20 lg:bg-brand lg:text-primary-foreground lg:hover:bg-brand/90">
-            <Download aria-hidden="true" className="size-4" /> Exportar relatório
-          </button>
         </div>
       </PageHeader>
 

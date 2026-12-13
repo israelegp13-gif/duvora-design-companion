@@ -179,6 +179,7 @@ function History() {
     if (!del) return;
     const isRecurringOccurrence = del.id.startsWith("recurring-preview:");
     const originalId = isRecurringOccurrence ? del.id.split(":")[1] : del.id;
+    if (!originalId) { toast.error("Não foi possível identificar a movimentação."); return; }
     const occurrenceDate = isRecurringOccurrence ? (del.id.split(":")[2] ?? del.transaction_date) : del.transaction_date;
     if (isRecurringOccurrence && !couple?.coupleId) { toast.error("Não foi possível identificar o casal."); return; }
     const { error } = isRecurringOccurrence
@@ -194,6 +195,7 @@ function History() {
   const anticipateOccurrence = async () => {
     if (!detail || !detail.id.startsWith("recurring-preview:") || !couple?.coupleId || recurrenceActionSaving) return;
     const originalId = detail.id.split(":")[1];
+    if (!originalId) return;
     const occurrenceDate = detail.id.split(":")[2] ?? detail.transaction_date;
     setRecurrenceActionSaving(true);
     const { error } = await supabase.from("recurrence_exceptions").upsert({
