@@ -356,7 +356,7 @@ function History() {
             <SlidersHorizontal aria-hidden="true" className="size-[17px]" strokeWidth={1.8} /> Filtros
             {hasFilters && <span className="size-1.5 rounded-full bg-brand" aria-label="Filtros ativos" />}
           </button>
-          <button type="button" aria-label="Exportar movimentações em CSV" title="Exportar movimentações" onClick={exportMovements} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+          <button type="button" aria-label="Exportar movimentações em CSV" title="Exportar movimentações" onClick={() => { window.location.assign("/previsao?abrirExportacao=1"); }} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
             <Download aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
           </button>
         </div>
