@@ -13,3 +13,8 @@
 - [ ] Questionário retomável com ramificações, perfil, sugestões e fluxo curto do parceiro.
 - [ ] Comparação, conversa guiada, reunião mensal, exportação, revogação e exclusão.
 - [ ] Testes das regras e verificação ponta a ponta no aplicativo.
+
+# Acesso por e-mail
+- [ ] Cadastro, confirmação e reenvio; entrada por e-mail sem alterar Google ou convites.
+- [ ] Recuperação segura, formulários compartilhados e orientação na landing.
+- [ ] Testes, revisão e commit; documentos legais aguardam conteúdo do proprietário.

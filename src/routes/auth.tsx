@@ -1,11 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
 import { useDevice } from "@/hooks/use-device";
 import { loadCouple } from "@/lib/data";
 import { AuthDesktop } from "@/components/app/AuthDesktop";
 import { GoogleButton } from "@/components/app/GoogleButton";
+import { AuthEmailForm } from "@/components/app/AuthEmailForm";
 import { Intro, INTRO_KEY } from "@/components/app/Intro";
 import { Logo } from "@/components/app/Logo";
 import { takePendingInvite, WELCOMED_KEY } from "@/lib/pending-invite";
@@ -30,6 +31,16 @@ function AuthPage() {
   const [err, setErr] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [intro, setIntro] = useState(() => !localStorage.getItem(INTRO_KEY));
+  const [recovery, setRecovery] = useState(() => new URLSearchParams(window.location.search).get("mode") === "recovery" || new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery");
+  const recoveryRef = useRef(recovery);
+  const recoveryLinkRef = useRef(new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery");
+  const [recoverySession, setRecoverySession] = useState(false);
+  const finishRecovery = () => {
+    recoveryRef.current = false;
+    setRecovery(false);
+    setRecoverySession(false);
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+  };
 
   useEffect(() => {
     let active = true;
@@ -43,6 +54,11 @@ function AuthPage() {
       try {
         const { data } = await supabase.auth.getSession();
         if (!active || currentRequest !== requestId) return;
+        if (recoveryRef.current) {
+          setRecoverySession(recoveryLinkRef.current && !!data.session?.user);
+          setCheckingSession(false);
+          return;
+        }
         if (!data.session?.user) {
           setCheckingSession(false);
           return;
@@ -71,7 +87,7 @@ function AuthPage() {
           await new Promise<void>((resolve) => window.setTimeout(resolve, remainingSplashMs));
         }
 
-        if (!active || currentRequest !== requestId) return;
+        if (!active || currentRequest !== requestId || recoveryRef.current) return;
         void navigate({ to: "/inicio", replace: true });
       } catch {
         if (active && currentRequest === requestId) setCheckingSession(false);
@@ -79,7 +95,17 @@ function AuthPage() {
     };
 
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN") void route();
+      if (event === "PASSWORD_RECOVERY") {
+        requestId += 1;
+        recoveryRef.current = true;
+        recoveryLinkRef.current = true;
+        setRecovery(true);
+        setRecoverySession(true);
+        setCheckingSession(false);
+      } else if (event === "SIGNED_IN") {
+        // Run outside the auth callback so getSession cannot deadlock the client.
+        queueMicrotask(() => { if (active) void route(); });
+      }
     });
     void route();
 
@@ -119,10 +145,12 @@ function AuthPage() {
     );
   }
 
-  if (intro) return <Intro onDone={() => setIntro(false)} />;
+  if (intro && !recovery) return <Intro onDone={() => setIntro(false)} />;
+
+  const action = <AuthEmailForm recovery={recovery} recoverySession={recoverySession} onRecoveryDone={finishRecovery} google={<GoogleButton onClick={google} busy={busy} />} />;
 
   // Desktop: tela dividida (apresentação + entrada). Celular e tablet usam o cartão abaixo.
-  if (isDesktop) return <AuthDesktop error={err} action={<GoogleButton onClick={google} busy={busy} />} />;
+  if (isDesktop) return <AuthDesktop error={err} action={action} />;
 
   return (
     <main className="min-h-[100svh] bg-cream">
@@ -136,7 +164,7 @@ function AuthPage() {
         </header>
         <section aria-labelledby="auth-title" className="mx-5 -mt-8 flex flex-col gap-4 rounded-3xl border border-border/50 bg-card px-5 py-5 shadow-(--shadow-float) animate-rise [animation-delay:300ms]">
           <h2 id="auth-title" className="text-center font-serif text-2xl text-foreground">Comecem juntos</h2>
-          <GoogleButton onClick={google} busy={busy} />
+          {action}
           {err && <p role="alert" className="text-center text-sm font-semibold text-expense-fg">{err}</p>}
           <p className="text-center text-xs leading-relaxed text-muted-foreground">Ao se conectar, vocês compartilham o mesmo ambiente financeiro.</p>
         </section>

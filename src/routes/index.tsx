@@ -394,7 +394,7 @@ function LandingPage() {
           </Reveal>
           <div className="mx-auto mt-10 grid max-w-5xl gap-5 md:grid-cols-3">
             {[
-              { number: "01", icon: Users, title: "Entrem no Duvora", body: "Acessem com a conta Google para abrir o espaço financeiro de vocês." },
+              { number: "01", icon: Users, title: "Entrem no Duvora", body: "Acessem com Google ou e-mail e senha para abrir o espaço financeiro de vocês." },
               { number: "02", icon: Heart, title: "Conectem o casal", body: "Compartilhem um convite para que os dois acompanhem o mesmo ambiente." },
               { number: "03", icon: Wallet, title: "Organizem o mês", body: "Registrem lançamentos, acompanhem limites e avancem nos objetivos." },
             ].map((step) => {
@@ -430,7 +430,7 @@ function LandingPage() {
                 { question: "O Duvora é feito para duas pessoas?", answer: "Sim. O app permite conectar um parceiro por convite para compartilhar o mesmo ambiente financeiro." },
                 { question: "Preciso conectar meu parceiro antes de começar?", answer: "Não. Você pode entrar primeiro e enviar o convite depois pela área de conexão do casal." },
                 { question: "O que aparece na demonstração?", answer: "A demonstração usa valores ilustrativos para mostrar como alternar receitas, despesas e períodos. Ela não representa dados de uma conta real." },
-                { question: "Como faço para entrar?", answer: "Use o botão “Entrar” ou “Começar” e continue com sua conta Google." },
+                { question: "Como faço para entrar?", answer: "Use o botão “Entrar” ou “Começar” e continue com Google ou seu e-mail e senha." },
               ].map((faq) => (
                 <details key={faq.question} className="group rounded-2xl border border-white/15 bg-white/[0.06] open:bg-white/[0.09]">
                   <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-semibold text-cream marker:content-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream">
