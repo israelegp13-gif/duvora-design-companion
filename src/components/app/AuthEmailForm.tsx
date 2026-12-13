@@ -11,7 +11,7 @@ import {
   signupSchema,
 } from "@/lib/auth-validation";
 
-type Mode = "login" | "signup" | "forgot" | "confirmation";
+type Mode = "login" | "signup" | "forgot";
 
 function PasswordField({
   id,
@@ -86,16 +86,10 @@ export function AuthEmailForm({
   const lock = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(0);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     title.current?.focus();
   }, [mode, recovery]);
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = window.setTimeout(() => setCooldown((v) => Math.max(0, v - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [cooldown]);
   const changeMode = (next: Mode) => {
     setMode(next);
     setError(null);
@@ -118,23 +112,6 @@ export function AuthEmailForm({
       setBusy(false);
     }
   };
-  const resend = () =>
-    run(async () => {
-      if (cooldown > 0) return;
-      setCooldown(60);
-      const result = await supabase.auth.resend({
-        type: "signup",
-        email,
-        options: { emailRedirectTo: window.location.origin + "/auth" },
-      });
-      if (result.error) {
-        setError(authErrorMessage(result.error.code));
-        return;
-      }
-      setMessage(
-        "Se houver uma confirmação pendente, enviamos um novo link. Confira também a pasta de spam.",
-      );
-    });
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     void run(async () => {
@@ -200,16 +177,22 @@ export function AuthEmailForm({
           },
         });
         if (result.error) {
-          setError(authErrorMessage(result.error.code));
+          const duplicateEmail =
+            result.error.code === "user_already_exists" ||
+            result.error.code === "email_exists" ||
+            /already registered|user exists|email.*already/i.test(result.error.message ?? "");
+          setError(
+            duplicateEmail
+              ? "Este e-mail já está cadastrado. Entre com sua senha ou use “Esqueceu sua senha?” para recuperar o acesso."
+              : authErrorMessage(result.error.code),
+          );
           return;
         }
-        // Auth may deliberately hide existing accounts. Never infer existence from identities.
         setEmail(parsed.data.email);
         setPassword("");
         setConfirmation("");
         if (!result.data.session) {
-          setMode("confirmation");
-          setCooldown(60);
+          setMessage("O cadastro foi recebido, mas o acesso imediato ainda depende de desativar a confirmação de e-mail nas configurações do Supabase.");
         }
         return;
       }
@@ -242,30 +225,10 @@ export function AuthEmailForm({
             ? "Crie uma nova senha"
             : mode === "signup"
               ? "Criar conta"
-              : mode === "forgot"
-                ? "Recuperar senha"
-                : "Confirme seu e-mail"}
+              : "Recuperar senha"}
         </h3>
       )}
-      {!recovery && mode === "confirmation" ? (
-        <>
-          <p role="status" className="text-sm leading-relaxed">
-            Enviamos um link para seu e-mail. Confirme seu endereço para acessar o DUVORA.
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Se você já tem uma conta, entre ou recupere sua senha. Confira também a pasta de spam.
-          </p>
-          <Button
-            type="button"
-            onClick={() => void resend()}
-            disabled={busy || cooldown > 0}
-            className="min-h-12 rounded-xl"
-          >
-            {cooldown > 0 ? `Reenviar em ${cooldown}s` : "Reenviar confirmação"}
-          </Button>
-        </>
-      ) : (
-        <form onSubmit={submit} noValidate className="flex flex-col gap-4" aria-busy={busy}>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4" aria-busy={busy}>
           {signup && (
             <div className="space-y-2">
               <label htmlFor="auth-name" className="text-sm font-medium">
@@ -369,7 +332,6 @@ export function AuthEmailForm({
                     : "Entrar"}
           </Button>
         </form>
-      )}
       {error && (
         <p role="alert" className="text-sm font-medium text-expense-fg">
           {error}
