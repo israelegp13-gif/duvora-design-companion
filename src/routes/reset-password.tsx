@@ -22,8 +22,11 @@ export const Route = createFileRoute("/reset-password")({
 
 function ResetPassword() {
   useEffect(() => {
-    // Keep recovery tokens in the fragment, never send them to a server or logs.
-    window.location.replace(window.location.origin + "/auth?mode=recovery" + window.location.hash);
+    // Preserve Supabase PKCE query parameters and implicit-flow tokens in the fragment.
+    // The auth client exchanges them on /auth; they are never copied to app storage or logs.
+    const params = new URLSearchParams(window.location.search);
+    params.set("mode", "recovery");
+    window.location.replace(window.location.origin + "/auth?" + params.toString() + window.location.hash);
   }, []);
   return (
     <main className="flex min-h-screen items-center justify-center bg-cream">
