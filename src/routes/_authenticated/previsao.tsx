@@ -109,7 +109,7 @@ function Reports() {
   const [pace, setPace] = useState<SpendingPace>("current");
   const [horizon, setHorizon] = useState<Horizon>(6);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(() => new URLSearchParams(window.location.search).get("abrirExportacao") === "1");
   const [exportScope, setExportScope] = useState<"personal" | "couple">("couple");
   const today = todayISO();
 
