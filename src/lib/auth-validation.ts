@@ -40,9 +40,9 @@ export function authErrorMessage(code?: string) {
   if (code === "invalid_credentials")
     return "E-mail ou senha incorretos. Confira seus dados e tente novamente.";
   if (code === "email_not_confirmed")
-    return "Confirme seu e-mail antes de entrar. Use Criar conta para reenviar a confirmação.";
+    return "Este acesso ainda exige confirmação de e-mail. Desative essa exigência nas configurações do Supabase para liberar o login imediato.";
   if (code === "user_already_exists" || code === "email_exists")
-    return "Este e-mail já está cadastrado. Entre ou recupere sua senha.";
+    return "Este e-mail já está cadastrado. Entre com sua senha ou use “Esqueceu sua senha?” para recuperar o acesso.";
   if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit")
     return "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.";
   if (code === "same_password") return "Escolha uma senha diferente da anterior.";
