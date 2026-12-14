@@ -222,19 +222,41 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange }: P
               </section>
             )}
 
+            {isComplete && conversation.audience === "individual" && (
+              <section className="space-y-3">
+                <h3 className="font-serif text-xl text-brand">Suas reflexões</h3>
+                {prompts.map((prompt, index) => (
+                  <article key={index} className="rounded-2xl border border-border bg-card p-3">
+                    <p className="text-xs font-semibold text-muted-foreground">{prompt}</p>
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{own.answers?.[String(index)] || "Sem resposta registrada."}</p>
+                  </article>
+                ))}
+              </section>
+            )}
+
             {bothComplete && conversation.audience === "couple" && partner && (
               <section className="space-y-3">
                 <h3 className="font-serif text-xl text-brand">O que vocês compartilharam</h3>
                 {prompts.map((prompt, index) => (
                   <article key={index} className="rounded-2xl border border-border bg-card p-3">
                     <p className="text-xs font-semibold text-muted-foreground">{prompt}</p>
-                    <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{partner.answers?.[String(index)] || "Sem resposta registrada."}</p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-xl bg-cream p-3">
+                        <p className="text-[11px] font-bold text-brand">VOCÊ</p>
+                        <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{own.answers?.[String(index)] || "Sem resposta registrada."}</p>
+                      </div>
+                      <div className="rounded-xl bg-cream p-3">
+                        <p className="text-[11px] font-bold text-brand">PARCEIRO(A)</p>
+                        <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{partner.answers?.[String(index)] || "Sem resposta registrada."}</p>
+                      </div>
+                    </div>
                   </article>
                 ))}
-                {partner.agreement && (
+                {(own.agreement || partner.agreement) && (
                   <div className="rounded-2xl bg-income-bg p-4">
-                    <p className="text-xs font-bold text-income-fg">COMBINADO REGISTRADO</p>
-                    <p className="mt-1 text-sm text-income-fg">{partner.agreement}</p>
+                    <p className="text-xs font-bold text-income-fg">COMBINADOS REGISTRADOS</p>
+                    {own.agreement && <p className="mt-2 text-sm text-income-fg"><strong>Você:</strong> {own.agreement}</p>}
+                    {partner.agreement && <p className="mt-2 text-sm text-income-fg"><strong>Parceiro(a):</strong> {partner.agreement}</p>}
                   </div>
                 )}
               </section>
