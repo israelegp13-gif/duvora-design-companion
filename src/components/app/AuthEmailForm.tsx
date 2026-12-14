@@ -150,7 +150,7 @@ export function AuthEmailForm({
           return;
         }
         const result = await supabase.auth.resetPasswordForEmail(parsed.data, {
-          redirectTo: window.location.origin + "/auth?mode=recovery",
+          redirectTo: window.location.origin + "/reset-password",
         });
         if (result.error) {
           setError(authErrorMessage(result.error.code));
@@ -291,8 +291,7 @@ export function AuthEmailForm({
           )}
           {recovery && !recoverySession && (
             <p role="alert" className="text-sm text-expense-fg">
-              Abra um link de recuperação válido enviado ao seu e-mail. Se ele expirou, solicite
-              outro.
+              Este link de recuperação é inválido, expirou ou já foi utilizado. Volte ao login e solicite um novo link para cadastrar sua senha.
             </p>
           )}
           <Button
