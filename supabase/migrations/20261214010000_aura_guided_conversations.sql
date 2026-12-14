@@ -121,7 +121,9 @@ begin
   if p_topic is null or char_length(p_topic) not between 1 and 80 then raise exception 'Tema inválido'; end if;
   if p_prompts is null or jsonb_typeof(p_prompts) is distinct from 'array' then raise exception 'Roteiro de conversa inválido'; end if;
   if jsonb_array_length(p_prompts) not between 2 and 8 then raise exception 'Roteiro de conversa inválido'; end if;
+  if exists (select 1 from jsonb_array_elements(p_prompts) as prompt_item(value) where jsonb_typeof(prompt_item.value) <> 'string' or char_length(prompt_item.value #>> '{}') > 300) then raise exception 'Cada pergunta deve ser um texto curto'; end if;
   if jsonb_typeof(coalesce(p_context, '{}'::jsonb)) <> 'object' or pg_column_size(coalesce(p_context, '{}'::jsonb)) > 8192 then raise exception 'Contexto inválido'; end if;
+  if exists (select 1 from public.aura_conversations c where c.created_by = uid and c.created_at > now() - interval '1 day' group by c.created_by having count(*) >= 20) then raise exception 'Limite diário de conversas da Aura atingido'; end if;
 
   select cm.couple_id into cid
   from public.couple_members cm
@@ -193,6 +195,7 @@ begin
   if uid is null then raise exception 'Não autenticado'; end if;
   if p_current_step is null or p_current_step not between 0 and 7 then raise exception 'Etapa inválida'; end if;
   if jsonb_typeof(coalesce(p_answers, '{}'::jsonb)) <> 'object' or pg_column_size(coalesce(p_answers, '{}'::jsonb)) > 65536 then raise exception 'Respostas inválidas'; end if;
+  if exists (select 1 from jsonb_each(coalesce(p_answers, '{}'::jsonb)) as answer_item(key, value) where jsonb_typeof(answer_item.value) <> 'string' or char_length(answer_item.value #>> '{}') > 1200) then raise exception 'Cada resposta deve ser um texto de até 1.200 caracteres'; end if;
   if char_length(coalesce(p_agreement, '')) > 600 then raise exception 'Combinado muito longo'; end if;
 
   select c.* into conversation
