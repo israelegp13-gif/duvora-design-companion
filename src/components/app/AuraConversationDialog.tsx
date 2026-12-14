@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, CheckCircle2, HeartHandshake, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useCouple } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -32,6 +33,7 @@ type Props = {
   conversationId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onConversationCreated?: (conversationId: string) => void;
 };
 
 const FALLBACK_PROMPTS = [
@@ -42,13 +44,15 @@ const FALLBACK_PROMPTS = [
   "Qual pequeno passo seria realista e positivo para começar?",
 ];
 
-export function AuraConversationDialog({ conversationId, open, onOpenChange }: Props) {
+export function AuraConversationDialog({ conversationId, open, onOpenChange, onConversationCreated }: Props) {
   const queryClient = useQueryClient();
+  const { data: couple } = useCouple();
   const [draft, setDraft] = useState("");
   const [agreement, setAgreement] = useState("");
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [inviting, setInviting] = useState(false);
 
   const { data: userId } = useQuery({
     queryKey: ["aura-current-user"],
@@ -145,6 +149,40 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange }: P
     }
   };
 
+  const invitePartner = async () => {
+    if (!conversation || !couple?.partner || inviting) return;
+    setInviting(true);
+    try {
+      const { data, error } = await supabase.rpc("create_aura_conversation", {
+        p_trigger_key: `shared:followup:${conversation.id}`,
+        p_audience: "couple",
+        p_title: "Vamos conversar sobre isso?",
+        p_message: "Você abriu um espaço para conversar com seu parceiro. A Aura preparou um roteiro neutro para que os dois possam se escutar, sem compartilhar suas reflexões privadas.",
+        p_topic: conversation.topic,
+        p_prompts: [
+          "O que cada um gostaria de colocar em palavras sobre esse assunto?",
+          "Como essa situação aparece na rotina de vocês?",
+          "O que cada um gostaria que o outro compreendesse?",
+          "Que necessidade ou prioridade vocês têm em comum?",
+          "Que alternativas parecem respeitosas e possíveis para os dois?",
+          "Qual pequeno combinado vocês querem experimentar e quando vão revisá-lo?",
+        ],
+        p_context: { source: "user_invited" },
+      });
+      if (error) throw error;
+      if (typeof data !== "string") throw new Error("Não foi possível abrir a conversa compartilhada.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notif"] }),
+        queryClient.invalidateQueries({ queryKey: ["aura-conversation-history"] }),
+      ]);
+      toast.success("Convite de conversa enviado ao seu parceiro.");
+      onConversationCreated?.(data);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível convidar seu parceiro.");
+    } finally {
+      setInviting(false);
+    }
+  };
   const back = () => {
     if (step === 0) return;
     const previous = step - 1;
@@ -231,6 +269,16 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange }: P
                     <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{own.answers?.[String(index)] || "Sem resposta registrada."}</p>
                   </article>
                 ))}
+              </section>
+            )}
+
+            {isComplete && conversation.audience === "individual" && couple?.partner && (
+              <section className="rounded-2xl border border-brand/15 bg-card p-4">
+                <h3 className="font-semibold text-foreground">Quer abrir esse diálogo com seu parceiro?</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Você pode convidá-lo para uma nova conversa guiada. Suas respostas privadas não serão compartilhadas; o convite leva apenas o tema e um roteiro neutro.</p>
+                <Button type="button" onClick={() => void invitePartner()} disabled={inviting} className="mt-3 w-full rounded-xl bg-brand text-primary-foreground">
+                  {inviting ? "Preparando convite…" : "Convidar meu parceiro para conversar"} <ArrowRight />
+                </Button>
               </section>
             )}
 
