@@ -27,9 +27,6 @@ export const signupSchema = z
     email: emailSchema,
     password: passwordSchema,
     confirmation: z.string(),
-    accepted: z
-      .boolean()
-      .refine(Boolean, "Aceite os Termos de Uso e a Política de Privacidade para continuar."),
   })
   .refine((v) => v.password === v.confirmation, {
     message: "As senhas não coincidem.",
