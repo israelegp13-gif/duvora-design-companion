@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, HeartHandshake, Lightbulb, Sparkles } from "lucide-react";
 import { useAlignment, useAlignmentComparison } from "@/lib/alignment-data";
-import { answerLabel, compareAlignment, THEME_LABELS } from "@/lib/alignment";
+import { compareAlignment, THEME_LABELS } from "@/lib/alignment";
 import { useCouple, useTransactions } from "@/lib/data";
 
 type Insight = { title: string; message: string; action: string; tone?: "warm" | "notice" };
@@ -92,14 +92,14 @@ export function AuraInsights() {
         <span className="rounded-full bg-income-bg px-2.5 py-1 text-[10px] font-semibold text-income-fg">Inicial</span>
       </div>
       <div className="mt-4 grid gap-3">
-        {insights.map((insight, index) => (
+        {insights.map((insight) => (
           <article key={insight.title} className="rounded-2xl border border-border/70 bg-cream/60 p-4">
             <div className="flex items-center gap-2">
               {insight.tone === "notice" ? <Lightbulb className="size-4 text-brand" /> : <HeartHandshake className="size-4 text-brand" />}
               <h3 className="text-sm font-semibold text-foreground">{insight.title}</h3>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{insight.message}</p>
-            <Link to="/casal/alinhamento" className="mt-3 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-brand">
+            <Link to={insight.action === "Revisar movimentações" ? "/movimentacoes" : "/casal/alinhamento"} className="mt-3 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-brand">
               {insight.action}<ArrowRight className="size-3.5" />
             </Link>
           </article>
