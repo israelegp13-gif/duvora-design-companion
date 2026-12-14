@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAlignment, useAlignmentComparison } from "@/lib/alignment-data";
 import { compareAlignment, THEME_LABELS } from "@/lib/alignment";
 import { supabase } from "@/integrations/supabase/client";
-import { useCouple, useTransactions } from "@/lib/data";
+import { useCouple } from "@/lib/data";
 
 type AuraEvent = {
   key: string;
@@ -77,14 +78,39 @@ export function AuraAutomation() {
   const { data: couple } = useCouple();
   const { data: alignment, isLoading: alignmentLoading } = useAlignment();
   const { data: comparison, isLoading: comparisonLoading } = useAlignmentComparison();
-  const { data: transactions = [], isLoading: transactionsLoading } = useTransactions(couple?.coupleId);
+  const now = new Date();
+  const period = monthKey();
+  const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  const monthEndDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const monthEnd = `${monthEndDate.getFullYear()}-${String(monthEndDate.getMonth() + 1).padStart(2, "0")}-${String(monthEndDate.getDate()).padStart(2, "0")}`;
+  const { data: monthTransactions = [], isLoading: transactionsLoading } = useQuery({
+    queryKey: ["aura-finance-snapshot", couple?.coupleId ?? "", period],
+    enabled: !!couple?.coupleId,
+    staleTime: 60_000,
+    queryFn: async () => {
+      if (!couple?.coupleId) return [];
+      const rows: { amount_cents: number; type: string }[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from("transactions")
+          .select("amount_cents,type")
+          .eq("couple_id", couple.coupleId)
+          .eq("paid", true)
+          .gte("transaction_date", monthStart)
+          .lte("transaction_date", monthEnd)
+          .range(from, from + 999);
+        if (error) throw error;
+        rows.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      return rows;
+    },
+  });
   const submitted = useRef(new Set<string>());
 
   useEffect(() => {
     if (!couple || alignmentLoading || comparisonLoading || transactionsLoading) return;
 
     const events: AuraEvent[] = [];
-    const period = monthKey();
 
     // Personal reflections use only the signed-in user's private alignment answers.
     const feeling = alignment?.completed_at ? alignment.answers?.feeling : undefined;
@@ -122,11 +148,6 @@ export function AuraAutomation() {
     }
 
     // Financial alert uses only paid movements in the current month and is shared with the couple.
-    const now = new Date();
-    const monthTransactions = transactions.filter((tx) => {
-      const date = new Date(`${tx.transaction_date}T12:00:00`);
-      return tx.paid && date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
-    });
     const income = monthTransactions.filter((tx) => tx.type === "income").reduce((sum, tx) => sum + tx.amount_cents, 0);
     const expenses = monthTransactions.filter((tx) => tx.type === "expense").reduce((sum, tx) => sum + tx.amount_cents, 0);
     if (income > 0 && expenses > income && !!couple.partner) {
@@ -166,7 +187,7 @@ export function AuraAutomation() {
         }
       });
     }
-  }, [alignment, alignmentLoading, comparison, comparisonLoading, couple, transactions, transactionsLoading]);
+  }, [alignment, alignmentLoading, comparison, comparisonLoading, couple, monthTransactions, transactionsLoading]);
 
   return null;
 }
