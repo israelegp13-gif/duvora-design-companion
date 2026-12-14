@@ -81,7 +81,6 @@ export function AuthEmailForm({
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -163,7 +162,7 @@ export function AuthEmailForm({
         return;
       }
       if (mode === "signup") {
-        const parsed = signupSchema.safeParse({ name, email, password, confirmation, accepted });
+        const parsed = signupSchema.safeParse({ name, email, password, confirmation });
         if (!parsed.success) {
           setError(parsed.error.issues[0]?.message ?? "Confira os campos.");
           return;
@@ -288,26 +287,6 @@ export function AuthEmailForm({
                 disabled={busy}
                 fresh
               />
-            </>
-          )}
-          {signup && (
-            <>
-              <label className="flex items-start gap-3 text-sm leading-relaxed">
-                <input
-                  type="checkbox"
-                  checked={accepted}
-                  onChange={(e) => setAccepted(e.target.checked)}
-                  disabled={busy}
-                  required
-                  className="mt-1 size-5 shrink-0 accent-brand"
-                />
-                Aceito os Termos de Uso e a Política de Privacidade.
-              </label>
-              {/* TODO: Add links to approved legal pages before launch. No legal documents currently exist. */}
-              <p className="text-xs text-muted-foreground">
-                Os documentos completos serão disponibilizados antes do lançamento do cadastro por
-                e-mail.
-              </p>
             </>
           )}
           {recovery && !recoverySession && (
