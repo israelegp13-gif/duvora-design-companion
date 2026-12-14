@@ -18,7 +18,7 @@ export type Transaction = Tx & {
   installment_total: number | null;
   account_id: string | null;
 };
-export type Notification = { id: string; title: string; message: string; is_read: boolean; created_at: string; type: string; sender_id: string | null };
+export type Notification = { id: string; title: string; message: string; is_read: boolean; created_at: string; type: string; sender_id: string | null; related_entity_id: string | null; related_entity_type: string | null };
 
 export const keys = {
   couple: ["couple"] as const,
@@ -148,7 +148,7 @@ export function useNotifications() {
   return useQuery({
     queryKey: keys.notif,
     queryFn: async () => {
-      const { data, error } = await supabase.from("notifications").select("id,title,message,is_read,created_at,type,sender_id").order("created_at", { ascending: false }).limit(50);
+      const { data, error } = await supabase.from("notifications").select("id,title,message,is_read,created_at,type,sender_id,related_entity_id,related_entity_type").order("created_at", { ascending: false }).limit(50);
       if (error) throw error;
       return data as Notification[];
     },
