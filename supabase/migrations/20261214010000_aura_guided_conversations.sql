@@ -8,7 +8,7 @@ create table public.aura_conversations (
   title text not null check (char_length(title) between 1 and 120),
   message text not null check (char_length(message) between 1 and 600),
   topic text not null check (char_length(topic) between 1 and 80),
-  prompts jsonb not null check (jsonb_typeof(prompts) = 'array' and jsonb_array_length(prompts) between 2 and 8),
+  prompts jsonb not null check (case when jsonb_typeof(prompts) = 'array' then jsonb_array_length(prompts) between 2 and 8 else false end),
   context jsonb not null default '{}'::jsonb check (jsonb_typeof(context) = 'object' and pg_column_size(context) <= 8192),
   status text not null default 'open' check (status in ('open', 'in_progress', 'completed')),
   created_at timestamptz not null default now(),
@@ -119,7 +119,8 @@ begin
   if p_title is null or char_length(p_title) not between 1 and 120 then raise exception 'Título inválido'; end if;
   if p_message is null or char_length(p_message) not between 1 and 600 then raise exception 'Mensagem inválida'; end if;
   if p_topic is null or char_length(p_topic) not between 1 and 80 then raise exception 'Tema inválido'; end if;
-  if jsonb_typeof(p_prompts) <> 'array' or jsonb_array_length(p_prompts) not between 2 and 8 then raise exception 'Roteiro de conversa inválido'; end if;
+  if p_prompts is null or jsonb_typeof(p_prompts) is distinct from 'array' then raise exception 'Roteiro de conversa inválido'; end if;
+  if jsonb_array_length(p_prompts) not between 2 and 8 then raise exception 'Roteiro de conversa inválido'; end if;
   if jsonb_typeof(coalesce(p_context, '{}'::jsonb)) <> 'object' or pg_column_size(coalesce(p_context, '{}'::jsonb)) > 8192 then raise exception 'Contexto inválido'; end if;
 
   select cm.couple_id into cid
