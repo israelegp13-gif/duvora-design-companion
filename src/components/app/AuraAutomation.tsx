@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAlignment, useAlignmentComparison } from "@/lib/alignment-data";
 import { compareAlignment, THEME_LABELS } from "@/lib/alignment";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,6 +75,7 @@ const TOPIC_PROMPTS: Record<string, string[]> = {
 };
 
 export function AuraAutomation() {
+  const queryClient = useQueryClient();
   const { data: couple } = useCouple();
   const { data: alignment, isLoading: alignmentLoading } = useAlignment();
   const { data: comparison, isLoading: comparisonLoading } = useAlignmentComparison();
@@ -184,10 +185,13 @@ export function AuraAutomation() {
         if (error) {
           submitted.current.delete(event.key);
           console.error("[DUVORA] Aura conversation creation failed:", error.message);
+        } else {
+          void queryClient.invalidateQueries({ queryKey: ["notif"] });
+          void queryClient.invalidateQueries({ queryKey: ["aura-conversation-history"] });
         }
       });
     }
-  }, [alignment, alignmentLoading, comparison, comparisonLoading, couple, monthTransactions, transactionsLoading]);
+  }, [alignment, alignmentLoading, comparison, comparisonLoading, couple, monthTransactions, queryClient, transactionsLoading]);
 
   return null;
 }
