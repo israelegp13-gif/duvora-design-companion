@@ -60,7 +60,7 @@ export function AuraConversationHistory() {
           );
         })}
       </div>
-      <AuraConversationDialog conversationId={selectedId} open={!!selectedId} onOpenChange={(open) => { if (!open) setSelectedId(null); }} />
+      <AuraConversationDialog conversationId={selectedId} open={!!selectedId} onOpenChange={(open) => { if (!open) setSelectedId(null); }} onConversationCreated={setSelectedId} />
     </section>
   );
 }
