@@ -1,13 +1,17 @@
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/app/Avatar";
+import { AuraConversationDialog } from "@/components/app/AuraConversationDialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { keys, useCouple, useNotifications } from "@/lib/data";
 
 export function NotificationsBell() {
   const { data = [] } = useNotifications();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
   const { data: couple } = useCouple();
   const qc = useQueryClient();
   const unread = data.filter((n) => !n.is_read).length;
@@ -32,7 +36,8 @@ export function NotificationsBell() {
   };
 
   return (
-    <Sheet>
+    <>
+    <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
       <SheetTrigger asChild>
         <button type="button" aria-label={unread ? `Notificações, ${unread} não lidas` : "Notificações"} className="relative flex size-11 items-center justify-center rounded-full text-primary-foreground hover:bg-white/10">
           <Bell className="size-6" />
@@ -62,7 +67,7 @@ export function NotificationsBell() {
               : null;
             return (
               <li key={n.id}>
-                <button type="button" onClick={() => markOne(n.id)} className={`flex w-full items-start gap-3 rounded-[18px] bg-card px-4 py-3 text-left transition-colors hover:bg-card/80 ${n.is_read ? "opacity-75" : ""}`}>
+                <div className={`flex items-start gap-3 rounded-[18px] bg-card px-4 py-3 transition-colors ${n.is_read ? "opacity-75" : ""}`}>
                   {sender ? (
                     <PersonAvatar name={sender.name} url={sender.avatar_url} size={40} />
                   ) : (
@@ -80,13 +85,36 @@ export function NotificationsBell() {
                       {sender && <span>{sender.name} · </span>}
                       {new Date(n.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
                     </span>
+                    {n.type === "aura_conversation" && n.related_entity_id ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void markOne(n.id);
+                          setSheetOpen(false);
+                          setSelectedConversation(n.related_entity_id);
+                        }}
+                        className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand px-3.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-brand/90"
+                      >
+                        Conversar sobre isso
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => void markOne(n.id)} className="mt-2 min-h-8 text-xs font-semibold text-brand">
+                        Marcar como lida
+                      </button>
+                    )}
                   </span>
-                </button>
+                </div>
               </li>
             );
           })}
         </ul>
       </SheetContent>
     </Sheet>
+    <AuraConversationDialog
+      conversationId={selectedConversation}
+      open={!!selectedConversation}
+      onOpenChange={(open) => { if (!open) setSelectedConversation(null); }}
+    />
+    </>
   );
 }
