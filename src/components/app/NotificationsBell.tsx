@@ -85,7 +85,7 @@ export function NotificationsBell() {
                       {sender && <span>{sender.name} · </span>}
                       {new Date(n.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
                     </span>
-                    {n.type === "aura_conversation" && n.related_entity_id ? (
+                    {n.type === "aura_conversation" && n.related_entity_type === "aura_conversation" && n.related_entity_id ? (
                       <button
                         type="button"
                         onClick={() => {
