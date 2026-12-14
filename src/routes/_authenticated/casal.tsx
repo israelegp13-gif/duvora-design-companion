@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, HeartHandshake, LockKeyhole } from "lucide-react";
+import { AuraInsights } from "@/components/app/AuraInsights";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/app/Avatar";
 import { Confirm } from "@/components/app/Confirm";
@@ -135,6 +136,8 @@ function Couple() {
           <p>Você pode responder mesmo sem parceiro conectado. Suas respostas são privadas; a comparação só é liberada quando os dois concluem e autorizam.</p>
         </div>
       </section>
+
+      <AuraInsights />
 
       {available && (
         <section className="mx-5 mt-3 rounded-3xl bg-card p-5 shadow-(--shadow-float) lg:max-w-[880px]">
