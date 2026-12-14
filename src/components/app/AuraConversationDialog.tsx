@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, CheckCircle2, HeartHandshake, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -87,6 +87,10 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange, onC
   });
 
   const own = participants.find((participant) => participant.user_id === userId);
+  const ownRef = useRef<Participant | undefined>(own);
+  ownRef.current = own;
+  const ownUpdatedAt = own?.updated_at;
+  const ownCurrentStep = own?.current_step;
   const partner = participants.find((participant) => participant.user_id !== userId && participant.completed_at);
   const prompts = useMemo(() => {
     if (!Array.isArray(conversation?.prompts)) return FALLBACK_PROMPTS;
@@ -95,13 +99,14 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange, onC
   }, [conversation?.prompts]);
 
   useEffect(() => {
-    if (!open || !own) return;
-    const savedAnswers = own.answers && typeof own.answers === "object" ? own.answers : {};
+    const participant = ownRef.current;
+    if (!open || !participant) return;
+    const savedAnswers = participant.answers && typeof participant.answers === "object" ? participant.answers : {};
     setAnswers(savedAnswers);
-    setStep(Math.min(own.current_step, prompts.length - 1));
-    setAgreement(own.agreement ?? "");
-    setDraft(savedAnswers[String(Math.min(own.current_step, prompts.length - 1))] ?? "");
-  }, [open, own, prompts.length]);
+    setStep(Math.min(participant.current_step, prompts.length - 1));
+    setAgreement(participant.agreement ?? "");
+    setDraft(savedAnswers[String(Math.min(participant.current_step, prompts.length - 1))] ?? "");
+  }, [open, ownUpdatedAt, ownCurrentStep, prompts.length]);
 
   const saveProgress = async (nextStep: number, nextAnswers: Record<string, string>, completed: boolean) => {
     if (!conversationId) return false;
