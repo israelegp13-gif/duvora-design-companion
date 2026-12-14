@@ -14,6 +14,87 @@ export type Database = {
   }
   public: {
     Tables: {
+      aura_conversations: {
+        Row: {
+          audience: string
+          completed_at: string | null
+          context: Json
+          couple_id: string
+          created_at: string
+          created_by: string
+          id: string
+          message: string
+          prompts: Json
+          status: string
+          title: string
+          topic: string
+          trigger_key: string
+          updated_at: string
+        }
+        Insert: {
+          audience: string
+          completed_at?: string | null
+          context?: Json
+          couple_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          message: string
+          prompts: Json
+          status?: string
+          title: string
+          topic: string
+          trigger_key: string
+          updated_at?: string
+        }
+        Update: {
+          audience?: string
+          completed_at?: string | null
+          context?: Json
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          message?: string
+          prompts?: Json
+          status?: string
+          title?: string
+          topic?: string
+          trigger_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      aura_conversation_participants: {
+        Row: {
+          agreement: string
+          answers: Json
+          completed_at: string | null
+          conversation_id: string
+          current_step: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          agreement?: string
+          answers?: Json
+          completed_at?: string | null
+          conversation_id: string
+          current_step?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          agreement?: string
+          answers?: Json
+          completed_at?: string | null
+          conversation_id?: string
+          current_step?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       account_adjustments: {
         Row: {
           account_id: string
@@ -526,6 +607,8 @@ export type Database = {
           is_read: boolean
           message: string
           recipient_id: string
+          related_entity_id: string | null
+          related_entity_type: string | null
           sender_id: string | null
           title: string
           type: string
@@ -538,6 +621,8 @@ export type Database = {
           is_read?: boolean
           message: string
           recipient_id: string
+          related_entity_id?: string | null
+          related_entity_type?: string | null
           sender_id?: string | null
           title: string
           type: string
@@ -549,6 +634,8 @@ export type Database = {
           is_read?: boolean
           message?: string
           recipient_id?: string
+          related_entity_id?: string | null
+          related_entity_type?: string | null
           sender_id?: string | null
           title?: string
           type?: string
@@ -728,6 +815,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_aura_conversation: {
+        Args: {
+          p_audience: string
+          p_context?: Json
+          p_message: string
+          p_prompts: Json
+          p_title: string
+          p_topic: string
+          p_trigger_key: string
+        }
+        Returns: string
+      }
+      save_aura_conversation_progress: {
+        Args: {
+          p_agreement?: string
+          p_answers: Json
+          p_completed?: boolean
+          p_conversation_id: string
+          p_current_step: number
+        }
+        Returns: undefined
+      }
       accept_invitation: { Args: { _code: string }; Returns: string }
       contribute_to_goal: {
         Args: {
