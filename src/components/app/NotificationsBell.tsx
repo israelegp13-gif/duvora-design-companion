@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, BellRing } from "lucide-react";
+import { Bell, BellRing, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/app/Avatar";
 import { AuraConversationDialog } from "@/components/app/AuraConversationDialog";
@@ -68,7 +68,11 @@ export function NotificationsBell() {
             return (
               <li key={n.id}>
                 <div className={`flex items-start gap-3 rounded-[18px] bg-card px-4 py-3 transition-colors ${n.is_read ? "opacity-75" : ""}`}>
-                  {sender ? (
+                  {n.type === "aura_conversation" ? (
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-income-bg text-income-fg" aria-label="Notificação da Aura">
+                      <Sparkles className="size-5" aria-hidden="true" />
+                    </span>
+                  ) : sender ? (
                     <PersonAvatar name={sender.name} url={sender.avatar_url} size={40} />
                   ) : (
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand" aria-label="Notificação do Duvora">
@@ -78,7 +82,7 @@ export function NotificationsBell() {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-start gap-2">
                       {!n.is_read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-expense-fg" aria-label="Não lida" />}
-                      <span className="font-semibold text-foreground">{n.title}</span>
+                      <span className="font-semibold text-foreground">{n.title}</span>{n.type === "aura_conversation" && <span className="rounded-full bg-income-bg px-2 py-0.5 text-[9px] font-bold tracking-wide text-income-fg">AURA</span>}
                     </span>
                     <span className="mt-0.5 block text-[15px] text-foreground">{n.message}</span>
                     <span className="mt-1 block text-xs text-muted-foreground">
