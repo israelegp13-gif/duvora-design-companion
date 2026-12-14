@@ -260,39 +260,6 @@ function History() {
     return next;
   });
 
-  const exportMovementsCsv = () => {
-    if (list.length === 0) {
-      toast.error("Não há movimentações para exportar com os filtros atuais.");
-      return;
-    }
-
-    const columns = ["Data", "Descrição", "Tipo", "Categoria", "Responsável", "Conta", "Status", "Valor"];
-    const escapeCsv = (value: string | number) => '"' + String(value).replace(/"/g, '""') + '"';
-    const rows = [...list]
-      .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date))
-      .map((tx) => [
-        tx.transaction_date,
-        tx.description || catOf(tx.category_id)?.name || "Lançamento",
-        tx.type === "expense" ? "Despesa" : "Receita",
-        catOf(tx.category_id)?.name ?? "Outros",
-        nameOf(tx.user_id),
-        accountName(tx.account_id),
-        statusLabel(tx.type, tx.paid),
-        (tx.type === "expense" ? "-" : "") + (tx.amount_cents / 100).toFixed(2).replace(".", ","),
-      ]);
-
-    const csv = "\uFEFF" + [columns, ...rows].map((row) => row.map(escapeCsv).join(";")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "duvora-movimentacoes-" + today + ".csv";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-    toast.success("Movimentações exportadas com sucesso.");
-  };
-
   const changeMonth = (amount: number) => {
     setSelectedMonth((month) => addMonths(month + "-01", amount).slice(0, 7));
     setPer("m");
@@ -377,7 +344,7 @@ function History() {
             <SlidersHorizontal aria-hidden="true" className="size-[17px]" strokeWidth={1.8} /> Filtros
             {hasFilters && <span className="size-1.5 rounded-full bg-brand" aria-label="Filtros ativos" />}
           </button>
-          <button type="button" aria-label="Exportar movimentações em CSV" title="Exportar movimentações" onClick={exportMovementsCsv} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+          <button type="button" aria-label="Exportar movimentações em CSV" title="Exportar movimentações" onClick={() => { window.location.assign("/previsao?abrirExportacao=1"); }} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
             <Download aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
           </button>
         </div>
