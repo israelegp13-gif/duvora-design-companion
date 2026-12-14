@@ -268,7 +268,8 @@ function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: boolean; 
   };
 
   return (
-    <main className={"mx-auto w-full app-w pb-5" + (exportOnly ? " hidden" : "")}>
+    <main className="mx-auto w-full app-w pb-5">
+      <div className={exportOnly ? "hidden" : ""}>
       <PageHeader eyebrow="PLANEJAMENTO" title="Relatórios">
         <div className="flex w-full flex-wrap items-center justify-center gap-3 lg:justify-start">
           <p className="text-sm text-brand-soft lg:text-muted-foreground">Resultados do período e próximos passos.</p>
@@ -510,6 +511,8 @@ function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: boolean; 
           </section>
         </section>
       )}
+
+      </div>
 
       <Dialog open={exportOpen} onOpenChange={(open) => { setExportOpen(open); if (!open && exportOnly && !printingExport.current) onCloseExport?.(); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl border-track bg-cream p-5 sm:p-6">
