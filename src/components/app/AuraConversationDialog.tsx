@@ -97,7 +97,7 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange }: P
     setStep(Math.min(own.current_step, prompts.length - 1));
     setAgreement(own.agreement ?? "");
     setDraft(savedAnswers[String(Math.min(own.current_step, prompts.length - 1))] ?? "");
-  }, [open, own?.updated_at, own?.current_step, prompts.length]);
+  }, [open, own, prompts.length]);
 
   const saveProgress = async (nextStep: number, nextAnswers: Record<string, string>, completed: boolean) => {
     if (!conversationId) return false;
