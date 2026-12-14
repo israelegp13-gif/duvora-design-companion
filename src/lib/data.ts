@@ -170,6 +170,7 @@ export function useLiveSync(coupleId: string | undefined, userId: string | undef
     let first = true;
     const refresh = () => {
       qc.invalidateQueries({ queryKey: ["tx"] });
+      qc.invalidateQueries({ queryKey: ["aura-finance-snapshot"] });
       qc.invalidateQueries({ queryKey: keys.notif });
       qc.invalidateQueries({ queryKey: ["limits"] });
       qc.invalidateQueries({ queryKey: ["accounts"] });
