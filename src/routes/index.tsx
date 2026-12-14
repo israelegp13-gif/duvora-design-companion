@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
+  MessageCircleHeart,
   PiggyBank,
   ReceiptText,
   ShieldCheck,
@@ -23,9 +24,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Duvora — Finanças a dois, com mais clareza" },
-      { name: "description", content: "Organizem receitas, despesas, limites e objetivos juntos. Conheçam o Duvora, o espaço financeiro do casal." },
+      { name: "description", content: "Organizem receitas, despesas, contas e objetivos. Acompanhem previsões e conversem melhor sobre decisões financeiras com a ajuda da Aura." },
       { property: "og:title", content: "Duvora — Finanças a dois" },
-      { property: "og:description", content: "Duas vidas. Um caminho em comum. Organizem as finanças do casal com mais clareza." },
+      { property: "og:description", content: "Duas vidas. Um caminho em comum. Organizem as finanças, alinhem prioridades e transformem assuntos difíceis em conversas construtivas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -328,12 +329,12 @@ function LandingPage() {
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-2 text-xs font-semibold tracking-wide text-brand-soft"><Heart size={14} /> FINANÇAS A DOIS</span>
               <h1 className="mt-6 max-w-[680px] font-serif text-[clamp(2.8rem,7vw,5.2rem)] font-medium leading-[1.02] tracking-[-0.045em] text-balance">O dinheiro fica mais leve quando o plano é de vocês.</h1>
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-brand-soft sm:text-lg">Juntem receitas, despesas e objetivos em um só lugar — e encontrem mais clareza para decidir o próximo passo, lado a lado.</p>
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-brand-soft sm:text-lg">Juntem receitas, despesas, contas e objetivos em um só lugar. Acompanhem o que está por vir e contem com a Aura para transformar sinais importantes em conversas guiadas, sempre com respeito à privacidade de cada um.</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link to="/auth" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-brand-mint px-6 text-sm font-bold text-brand shadow-lg transition-[box-shadow] duration-150 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-brand">Começar a organizar juntos <ArrowRight size={17} /></Link>
                 <a href="#demonstracao" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-white/25 px-6 text-sm font-semibold text-cream transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream">Ver como funciona <ChevronDown size={16} /></a>
               </div>
-              <p className="mt-5 flex items-center gap-2 text-xs text-brand-soft"><ShieldCheck size={15} /> Um espaço compartilhado para acompanhar a vida financeira do casal.</p>
+              <p className="mt-5 flex items-center gap-2 text-xs text-brand-soft"><ShieldCheck size={15} /> Dados financeiros compartilhados com controle de acesso e reflexões individuais protegidas.</p>
             </div>
             <ProductPreview />
           </div>
@@ -356,9 +357,9 @@ function LandingPage() {
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <Reveal>
               <div className="max-w-2xl">
-                <p className="text-xs font-bold tracking-[0.18em] text-brand">UM ESPAÇO, VÁRIAS PEÇAS DO PLANO</p>
-                <h2 className="mt-4 font-serif text-3xl leading-tight text-brand text-balance sm:text-5xl">Clareza para o mês. Espaço para os planos.</h2>
-                <p className="mt-5 max-w-xl leading-relaxed text-muted-foreground">O Duvora reúne o acompanhamento cotidiano e os objetivos que vocês querem construir juntos.</p>
+                <p className="text-xs font-bold tracking-[0.18em] text-brand">FINANÇAS, ALINHAMENTO E DIÁLOGO</p>
+                <h2 className="mt-4 font-serif text-3xl leading-tight text-brand text-balance sm:text-5xl">Mais do que organizar números: construir acordos.</h2>
+                <p className="mt-5 max-w-xl leading-relaxed text-muted-foreground">Do controle do dia a dia ao alinhamento de expectativas, o Duvora reúne ferramentas para cuidar da vida financeira e da parceria.</p>
               </div>
             </Reveal>
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -368,7 +369,10 @@ function LandingPage() {
                 { icon: TrendingUp, title: "Previsão do mês", body: "Visualizem lançamentos previstos e recorrentes para planejar o período.", tone: "bg-[#e5e7dc]" },
                 { icon: PiggyBank, title: "Limites por categoria", body: "Definam limites mensais e acompanhem o andamento de cada categoria.", tone: "bg-[#eee7d6]" },
                 { icon: Target, title: "Objetivos compartilhados", body: "Criem objetivos, acompanhem contribuições e visualizem o progresso.", tone: "bg-[#e1e9e1]" },
-                { icon: Bell, title: "Avisos do que mudou", body: "Recebam notificações sobre atividades financeiras do ambiente compartilhado.", tone: "bg-[#f2e4d9]" },
+                { icon: Bell, title: "Notificações do casal", body: "Acompanhem avisos e atividades importantes em uma central organizada.", tone: "bg-[#f2e4d9]" },
+                { icon: Sparkles, title: "Aura, assistente do casal", body: "Recebam percepções contextuais sobre finanças e alinhamento, com sugestões neutras para os próximos passos.", tone: "bg-[#e1e9e1]" },
+                { icon: Heart, title: "Alinhamento do casal", body: "Respondam a um questionário individual e comparem prioridades somente quando ambos concluírem e autorizarem o compartilhamento.", tone: "bg-[#f2e4d9]" },
+                { icon: ShieldCheck, title: "Privacidade por participante", body: "Reflexões individuais permanecem privadas. A comparação respeita as permissões e o consentimento de cada pessoa.", tone: "bg-[#e5e7dc]" },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
@@ -385,18 +389,69 @@ function LandingPage() {
           </div>
         </section>
 
+        <section id="aura" className="scroll-mt-20 overflow-hidden bg-brand py-16 text-cream sm:py-24">
+          <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+            <Reveal>
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-2 text-xs font-semibold tracking-wide text-brand-soft"><Sparkles size={14} /> CONHEÇA A AURA</span>
+                <h2 className="mt-5 font-serif text-3xl leading-tight text-balance sm:text-5xl">Porque cuidar do dinheiro também é cuidar da relação.</h2>
+                <p className="mt-5 max-w-xl text-base leading-relaxed text-brand-soft">A Aura observa sinais importantes na rotina financeira e no alinhamento compartilhado. Em vez de apontar culpados, ela sugere caminhos para que vocês conversem com mais calma e construam decisões em conjunto.</p>
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-brand-soft">A experiência inicial funciona com regras e informações disponíveis no Duvora. A Aura não diagnostica, não toma partido e não substitui acompanhamento profissional.</p>
+                <Link to="/auth" className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-mint px-5 text-sm font-bold text-brand transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream">Conhecer o Duvora <ArrowRight size={16} /></Link>
+              </div>
+            </Reveal>
+            <Reveal>
+              <div className="rounded-[28px] border border-white/15 bg-white/[0.06] p-4 shadow-2xl sm:p-6">
+                <div className="flex items-center gap-3 border-b border-white/10 pb-4">
+                  <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-mint text-brand"><Sparkles size={21} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold tracking-[0.15em] text-brand-soft">AURA · UM OLHAR PARA O CASAL</p>
+                    <p className="mt-1 font-semibold text-cream">Uma conversa pode começar assim</p>
+                  </div>
+                  <span className="rounded-full bg-brand-mint/15 px-2.5 py-1 text-[10px] font-bold text-brand-mint">EXEMPLO</span>
+                </div>
+                <div className="mt-5 rounded-2xl bg-cream p-4 text-brand sm:p-5">
+                  <p className="text-[10px] font-bold tracking-[0.14em] text-brand/65">PERCEPÇÃO FINANCEIRA</p>
+                  <h3 className="mt-2 font-serif text-xl font-semibold">As despesas pagas superaram as receitas neste mês.</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-brand/75">Talvez seja um bom momento para olhar o orçamento juntos e entender quais ajustes fazem sentido para os dois.</p>
+                  <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#e3ebe3] p-3 text-sm font-semibold text-brand"><MessageCircleHeart size={18} /> Conversar sobre isso</div>
+                </div>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {[
+                    ["01", "Acolhimento", "Sem julgamentos ou culpados."],
+                    ["02", "Percepção individual", "Cada um expressa como se sente."],
+                    ["03", "Escuta mútua", "Conheçam a perspectiva um do outro."],
+                    ["04", "Construção conjunta", "Encontrem possibilidades em comum."],
+                    ["05", "Combinado do casal", "Registrem uma pequena ação."],
+                    ["06", "Continuidade", "Pausar, retomar e acompanhar."],
+                  ].map(([number, title, description]) => (
+                    <div key={number} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                      <span className="font-serif text-xl text-brand-mint/70">{number}</span>
+                      <div>
+                        <p className="text-sm font-semibold text-cream">{title}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-brand-soft">{description}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-4 text-center text-[11px] text-brand-soft">Exemplo ilustrativo. A Aura não compartilha respostas individuais sem autorização.</p>
+              </div>
+            </Reveal>
+          </div>
+        </section>
         <section id="como-funciona" className="scroll-mt-20 mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24">
           <Reveal>
             <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-bold tracking-[0.18em] text-brand">COMEÇAR É SIMPLES</p>
-              <h2 className="mt-4 font-serif text-3xl leading-tight text-brand text-balance sm:text-5xl">Um primeiro passo, depois outro.</h2>
+              <p className="text-xs font-bold tracking-[0.18em] text-brand">DO PRIMEIRO ACESSO À ROTINA A DOIS</p>
+              <h2 className="mt-4 font-serif text-3xl leading-tight text-brand text-balance sm:text-5xl">Organizem. Alinhem. Evoluam juntos.</h2>
             </div>
           </Reveal>
           <div className="mx-auto mt-10 grid max-w-5xl gap-5 md:grid-cols-3">
             {[
               { number: "01", icon: Users, title: "Entrem no Duvora", body: "Acessem com Google ou e-mail e senha para abrir o espaço financeiro de vocês." },
               { number: "02", icon: Heart, title: "Conectem o casal", body: "Compartilhem um convite para que os dois acompanhem o mesmo ambiente." },
-              { number: "03", icon: Wallet, title: "Organizem o mês", body: "Registrem lançamentos, acompanhem limites e avancem nos objetivos." },
+              { number: "03", icon: Wallet, title: "Organizem o mês", body: "Registrem receitas e despesas, acompanhem previsões, limites, contas e objetivos." },
+              { number: "04", icon: Sparkles, title: "Conversem com a Aura", body: "Quando surgir um ponto importante, explorem uma reflexão individual ou iniciem um diálogo guiado a dois." },
             ].map((step) => {
               const Icon = step.icon;
               return (
@@ -429,6 +484,9 @@ function LandingPage() {
               {[
                 { question: "O Duvora é feito para duas pessoas?", answer: "Sim. O app permite conectar um parceiro por convite para compartilhar o mesmo ambiente financeiro." },
                 { question: "Preciso conectar meu parceiro antes de começar?", answer: "Não. Você pode entrar primeiro e enviar o convite depois pela área de conexão do casal." },
+                { question: "O que a Aura faz?", answer: "A Aura apresenta percepções iniciais com base em informações financeiras e no alinhamento compartilhado. Quando apropriado, pode propor uma conversa guiada para ajudar o casal a se escutar e construir combinados." },
+                { question: "A Aura compartilha minhas respostas privadas?", answer: "Não. Reflexões individuais permanecem privadas. A comparação do alinhamento depende da conclusão e da autorização de ambos. Em conversas guiadas, as respostas só são compartilhadas depois que os participantes concluem o processo." },
+                { question: "A Aura substitui terapia ou aconselhamento financeiro?", answer: "Não. Ela é uma ferramenta de apoio à reflexão e à organização do casal, não realiza diagnósticos nem substitui profissionais." },
                 { question: "O que aparece na demonstração?", answer: "A demonstração usa valores ilustrativos para mostrar como alternar receitas, despesas e períodos. Ela não representa dados de uma conta real." },
                 { question: "Como faço para entrar?", answer: "Use o botão “Entrar” ou “Começar” e continue com Google ou seu e-mail e senha." },
               ].map((faq) => (
@@ -448,8 +506,8 @@ function LandingPage() {
           <Reveal>
             <div className="mx-auto max-w-5xl overflow-hidden rounded-[32px] bg-[#e3ebe3] px-6 py-10 text-center sm:px-12 sm:py-14">
               <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-brand text-brand-mint"><Sparkles size={22} /></span>
-              <h2 className="mx-auto mt-5 max-w-3xl font-serif text-3xl leading-tight text-brand text-balance sm:text-5xl">Um caminho em comum começa com uma conversa.</h2>
-              <p className="mx-auto mt-4 max-w-xl leading-relaxed text-muted-foreground">Deem o primeiro passo para enxergar as finanças do casal com mais clareza.</p>
+              <h2 className="mx-auto mt-5 max-w-3xl font-serif text-3xl leading-tight text-brand text-balance sm:text-5xl">Um caminho em comum se constrói com clareza e conversa.</h2>
+              <p className="mx-auto mt-4 max-w-xl leading-relaxed text-muted-foreground">Organizem a rotina, alinhem expectativas e transformem pequenas decisões em planos compartilhados.</p>
               <Link to="/auth" className="mt-7 inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-brand px-6 text-sm font-bold text-cream shadow-sm transition-[box-shadow] duration-150 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Começar a organizar juntos <ArrowRight size={17} /></Link>
             </div>
           </Reveal>
@@ -461,7 +519,7 @@ function LandingPage() {
           <a href="#topo" className="flex items-center gap-2 text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" aria-label="Voltar ao início do Duvora">
             <Logo size={32} className="text-brand" /><span className="font-serif text-lg font-semibold">Duvora</span>
           </a>
-          <p className="text-xs text-muted-foreground">Duas vidas. Um caminho em comum.</p>
+          <p className="text-xs text-muted-foreground">Duas vidas. Um caminho em comum. · Finanças a dois com mais diálogo.</p>
           <a href="#topo" className="text-xs font-semibold text-brand transition-colors hover:text-brand/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Voltar ao topo ↑</a>
         </div>
       </footer>
