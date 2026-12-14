@@ -8,6 +8,7 @@ import { AccountForm } from "@/components/app/AccountForm";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
+import { MovementReportExport } from "./previsao";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -48,6 +49,7 @@ function History() {
   const [detail, setDetail] = useState<Transaction | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [reportExportOpen, setReportExportOpen] = useState(false);
   const [del, setDel] = useState<Transaction | null>(null);
   const [paying, setPaying] = useState(false);
   const [recurrenceActionSaving, setRecurrenceActionSaving] = useState(false);
@@ -344,7 +346,7 @@ function History() {
             <SlidersHorizontal aria-hidden="true" className="size-[17px]" strokeWidth={1.8} /> Filtros
             {hasFilters && <span className="size-1.5 rounded-full bg-brand" aria-label="Filtros ativos" />}
           </button>
-          <button type="button" aria-label="Exportar movimentações em CSV" title="Exportar movimentações" onClick={() => { window.location.assign("/previsao?abrirExportacao=1"); }} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+          <button type="button" aria-label="Exportar movimentações em CSV" title="Exportar movimentações" onClick={() => setReportExportOpen(true)} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
             <Download aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
           </button>
         </div>
@@ -548,6 +550,8 @@ function History() {
         </div>,
         document.body,
       )}
+
+      {reportExportOpen && <MovementReportExport onClose={() => setReportExportOpen(false)} />}
 
       <TransactionDialog open={editOpen} onOpenChange={setEditOpen} initialType={kind === "income" ? "income" : "expense"} editing={editing} />
 
