@@ -547,53 +547,53 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
             body * { visibility: hidden !important; }
             #duvora-export-report, #duvora-export-report * { visibility: visible !important; }
             #duvora-export-report { display: block !important; position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; color: #263b32 !important; background: #fff !important; font-family: Inter, Arial, sans-serif !important; font-size: 9px !important; }
-            #duvora-export-report .report-page { box-sizing: border-box; width: 210mm; min-height: 297mm; padding: 15mm 16mm 13mm; position: relative; break-after: page; page-break-after: always; background: #fff; }
+            #duvora-export-report .report-page { box-sizing: border-box; width: 210mm; min-height: 297mm; padding: 11mm 12mm 12mm; position: relative; break-after: page; page-break-after: always; background: #fff; }
             #duvora-export-report .report-page:last-child { break-after: auto; page-break-after: auto; }
             #duvora-export-report .report-grid { background-image: linear-gradient(to right, #edf1ed 1px, transparent 1px), linear-gradient(to bottom, #edf1ed 1px, transparent 1px); background-size: 18px 18px; }
             #duvora-export-report table { width: 100%; border-collapse: collapse; }
             #duvora-export-report th { background: #385747; color: #fff; font-weight: 600; }
-            #duvora-export-report th, #duvora-export-report td { padding: 7px 8px; border-bottom: 1px solid #e7ebe6; text-align: left; }
+            #duvora-export-report th, #duvora-export-report td { padding: 5px 6px; border-bottom: 1px solid #e7ebe6; text-align: left; }
             #duvora-export-report tbody tr:nth-child(even) { background: #f4f6f2; }
             #duvora-export-report .report-card { break-inside: avoid; }
-            #duvora-export-report .report-footer { position: absolute; left: 16mm; right: 16mm; bottom: 8mm; border-top: 1px solid #e3e9e3; padding-top: 6px; display: flex; justify-content: space-between; color: #78847c; font-size: 7px; }
+            #duvora-export-report .report-footer { position: absolute; left: 12mm; right: 12mm; bottom: 6mm; border-top: 1px solid #e3e9e3; padding-top: 6px; display: flex; justify-content: space-between; color: #78847c; font-size: 7px; }
             #duvora-export-report .report-page-break { break-before: page; }
           }
         `}</style>
         <div style={{ color: "#263b32", background: "#fff", fontFamily: "Inter, Arial, sans-serif" }}>
           <article className="report-page">
-            <header style={{ background: "#385747", color: "#fff", margin: "-15mm -16mm 16px", padding: "13mm 16mm 10mm", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <header style={{ background: "#385747", color: "#fff", margin: "-11mm -12mm 10px", padding: "9mm 12mm 7mm", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
-                <div style={{ fontSize: "8px", letterSpacing: "2.5px", opacity: .8, marginBottom: "7px" }}>DUVORA · INTELIGÊNCIA FINANCEIRA</div>
-                <h1 style={{ fontSize: "24px", lineHeight: 1.15, fontWeight: 700, margin: 0 }}>{`Relatório financeiro — ${reportMonthLabel}`}</h1>
-                <div style={{ fontSize: "11px", marginTop: "7px", opacity: .9, textTransform: "capitalize" }}>{reportMonthLabel}</div>
+                <div style={{ fontSize: "7px", letterSpacing: "2px", opacity: .82, marginBottom: "5px" }}>DUVORA · INTELIGÊNCIA FINANCEIRA</div>
+                <h1 style={{ fontSize: "20px", lineHeight: 1.12, fontWeight: 700, margin: 0 }}>{`Relatório financeiro — ${reportMonthLabel}`}</h1>
+                <div style={{ fontSize: "9px", marginTop: "5px", opacity: .9, textTransform: "capitalize" }}>{reportMonthLabel}</div>
               </div>
               <div style={{ textAlign: "right", minWidth: "95px" }}>
                 <div style={{ display: "inline-block", background: "#fff", borderRadius: "12px", padding: "7px 10px" }}><Logo size={50} className="text-[#385747]" /></div>
                 <div style={{ fontSize: "8px", marginTop: "6px", letterSpacing: "1.5px" }}>{exportScope === "personal" ? "PARTICULAR" : "RELATÓRIO DO CASAL"}</div>
               </div>
             </header>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", marginBottom: "16px", color: "#68766d", fontSize: "8px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", marginBottom: "10px", color: "#68766d", fontSize: "7px" }}>
               <div><strong style={{ color: "#263b32" }}>Exportado por</strong> · {couple?.me.name || "Usuário DUVORA"}<br /><strong style={{ color: "#263b32" }}>Escopo</strong> · {exportScope === "personal" ? "Financeiro individual e privado" : "Visão financeira consolidada do casal"}{exportScope === "couple" && couple?.partner ? <><br /><strong style={{ color: "#263b32" }}>Parceiro(a)</strong> · {couple.partner.name}</> : null}</div>
               <div style={{ textAlign: "right" }}><strong style={{ color: "#263b32" }}>Gerado em</strong> · {new Date().toLocaleString("pt-BR")}<br /><strong style={{ color: "#263b32" }}>Período</strong> · {reportMonthStart.split("-").reverse().join("/")} – {reportMonthEnd.split("-").reverse().join("/")}</div>
             </div>
-            <div className="report-grid" style={{ padding: "12px", borderRadius: "12px", marginBottom: "14px" }}>
+            <div className="report-grid" style={{ padding: "9px", borderRadius: "10px", marginBottom: "9px" }}>
               <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", marginBottom: "9px" }}>
-                <div><div style={{ color: "#385747", fontWeight: 700, fontSize: "14px" }}>Visão geral</div><div style={{ color: "#78847c", fontSize: "8px", marginTop: "3px" }}>Panorama das movimentações registradas no período</div></div>
+                <div><div style={{ color: "#385747", fontWeight: 700, fontSize: "12px" }}>Visão geral</div><div style={{ color: "#78847c", fontSize: "7px", marginTop: "2px" }}>Panorama das movimentações registradas no período</div></div>
                 <span style={{ color: "#78847c", fontSize: "8px" }}>01 / 02</span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "6px" }}>
                 {[
                   ["Receitas", brl(reportTotals.income), "#287653"],
                   ["Despesas", brl(reportTotals.expense), "#B9654B"],
                   ["Saldo do mês", brl(reportTotals.balance), reportTotals.balance < 0 ? "#B9654B" : "#385747"],
                   ["Pendentes", String(reportPending.length), "#B9654B"],
-                ].map(([label, value, color]) => <div className="report-card" key={label} style={{ background: "#fff", border: "1px solid #e3e9e3", borderRadius: "9px", padding: "10px" }}><div style={{ color: "#78847c", fontSize: "8px", marginBottom: "5px" }}>{label}</div><strong style={{ color, fontSize: "13px" }}>{value}</strong></div>)}
+                ].map(([label, value, color]) => <div className="report-card" key={label} style={{ background: "#fff", border: "1px solid #e3e9e3", borderRadius: "8px", padding: "7px" }}><div style={{ color: "#78847c", fontSize: "7px", marginBottom: "3px" }}>{label}</div><strong style={{ color, fontSize: "11px" }}>{value}</strong></div>)}
               </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1.1fr .9fr", gap: "12px", marginBottom: "14px" }}>
-              <section className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "10px", padding: "11px" }}>
-                <h2 style={{ color: "#385747", fontSize: "13px", margin: "0 0 4px" }}>Despesas por categoria</h2>
-                <p style={{ color: "#78847c", fontSize: "8px", margin: "0 0 10px" }}>Distribuição dos principais grupos de gastos.</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1.1fr .9fr", gap: "9px", marginBottom: "9px" }}>
+              <section className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "9px", padding: "8px" }}>
+                <h2 style={{ color: "#385747", fontSize: "11px", margin: "0 0 3px" }}>Despesas por categoria</h2>
+                <p style={{ color: "#78847c", fontSize: "7px", margin: "0 0 6px" }}>Distribuição dos principais grupos de gastos.</p>
                 <svg viewBox="0 0 390 175" role="img" aria-label="Gráfico de despesas por categoria" style={{ width: "100%", height: "auto" }}>
                   {[0,1,2,3].map(n => <line key={n} x1="8" x2="382" y1={20+n*40} y2={20+n*40} stroke="#edf0ec" />)}
                   {reportCategories.filter(row => row.kind === "expense").sort((a,b)=>b.cents-a.cents).slice(0,5).map((row,index) => {
@@ -603,55 +603,55 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
                 </svg>
                 <div style={{ color: "#78847c", fontSize: "7px" }}>Maior categoria destacada em terracota · valores em R$</div>
               </section>
-              <section className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "10px", padding: "11px" }}>
-                <h2 style={{ color: "#385747", fontSize: "13px", margin: "0 0 4px" }}>Indicadores do mês</h2>
-                <p style={{ color: "#78847c", fontSize: "8px", margin: "0 0 10px" }}>Leitura objetiva da saúde financeira.</p>
-                <div style={{ padding: "9px 0", borderBottom: "1px solid #edf0ec" }}><div style={{ color: "#78847c", fontSize: "8px" }}>Taxa de economia</div><strong style={{ fontSize: "19px", color: reportSavingsRate !== null && reportSavingsRate >= 0 ? "#287653" : "#B9654B" }}>{reportSavingsRate === null ? "—" : reportSavingsRate + "%"}</strong></div>
-                <div style={{ padding: "9px 0", borderBottom: "1px solid #edf0ec" }}><div style={{ color: "#78847c", fontSize: "8px" }}>Renda comprometida</div><strong style={{ fontSize: "19px", color: "#385747" }}>{reportTotals.income > 0 ? Math.round(reportTotals.expense/reportTotals.income*100)+"%" : "—"}</strong></div>
-                <div style={{ padding: "9px 0" }}><div style={{ color: "#78847c", fontSize: "8px" }}>Total de lançamentos</div><strong style={{ fontSize: "19px", color: "#385747" }}>{reportTransactions.length}</strong></div>
+              <section className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "9px", padding: "8px" }}>
+                <h2 style={{ color: "#385747", fontSize: "11px", margin: "0 0 3px" }}>Indicadores do mês</h2>
+                <p style={{ color: "#78847c", fontSize: "7px", margin: "0 0 6px" }}>Leitura objetiva da saúde financeira.</p>
+                <div style={{ padding: "6px 0", borderBottom: "1px solid #edf0ec" }}><div style={{ color: "#78847c", fontSize: "8px" }}>Taxa de economia</div><strong style={{ fontSize: "16px", color: reportSavingsRate !== null && reportSavingsRate >= 0 ? "#287653" : "#B9654B" }}>{reportSavingsRate === null ? "—" : reportSavingsRate + "%"}</strong></div>
+                <div style={{ padding: "6px 0", borderBottom: "1px solid #edf0ec" }}><div style={{ color: "#78847c", fontSize: "8px" }}>Renda comprometida</div><strong style={{ fontSize: "16px", color: "#385747" }}>{reportTotals.income > 0 ? Math.round(reportTotals.expense/reportTotals.income*100)+"%" : "—"}</strong></div>
+                <div style={{ padding: "6px 0" }}><div style={{ color: "#78847c", fontSize: "8px" }}>Total de lançamentos</div><strong style={{ fontSize: "16px", color: "#385747" }}>{reportTransactions.length}</strong></div>
               </section>
             </div>
-            <section className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "10px", padding: "11px", marginBottom: "12px" }}>
-              <h2 style={{ color: "#385747", fontSize: "13px", margin: "0 0 4px" }}>Detalhamento das despesas por categoria</h2>
+            <section className="report-card" style={{ border: "1px solid #e3e9e3", borderRadius: "9px", padding: "8px", marginBottom: "12px" }}>
+              <h2 style={{ color: "#385747", fontSize: "11px", margin: "0 0 3px" }}>Detalhamento das despesas por categoria</h2>
               <p style={{ color: "#78847c", fontSize: "8px", margin: "0 0 9px" }}>Categorias com maior participação nas despesas.</p>
-              {reportCategories.filter(row=>row.kind==="expense").sort((a,b)=>b.cents-a.cents).slice(0,6).map(row=><div key={row.id} style={{ display:"grid", gridTemplateColumns:"minmax(0,1fr) 2fr auto", gap:"8px", alignItems:"center", marginBottom:"7px" }}><span style={{ display:"flex", alignItems:"center", gap:"6px" }}><i style={{ width:"7px", height:"7px", borderRadius:"50%", background:row.name===topExpense?.name?"#B9654B":"#557B69" }} />{row.name}</span><div style={{ height:"7px", background:"#edf0ec", borderRadius:"8px", overflow:"hidden" }}><div style={{ width:(row.cents/reportCategoryMax*100)+"%", height:"7px", background:row.name===topExpense?.name?"#B9654B":"#557B69", borderRadius:"8px" }} /></div><strong>{brl(row.cents)}</strong></div>)}
+              {reportCategories.filter(row=>row.kind==="expense").sort((a,b)=>b.cents-a.cents).slice(0,6).map(row=><div key={row.id} style={{ display:"grid", gridTemplateColumns:"minmax(0,1fr) 2fr auto", gap:"6px", alignItems:"center", marginBottom:"5px" }}><span style={{ display:"flex", alignItems:"center", gap:"6px" }}><i style={{ width:"7px", height:"7px", borderRadius:"50%", background:row.name===topExpense?.name?"#B9654B":"#557B69" }} />{row.name}</span><div style={{ height:"7px", background:"#edf0ec", borderRadius:"8px", overflow:"hidden" }}><div style={{ width:(row.cents/reportCategoryMax*100)+"%", height:"7px", background:row.name===topExpense?.name?"#B9654B":"#557B69", borderRadius:"8px" }} /></div><strong>{brl(row.cents)}</strong></div>)}
               {!reportCategories.some(row=>row.kind==="expense") && <div style={{ color:"#78847c" }}>Ainda não há despesas registradas neste mês.</div>}
             </section>
             <footer className="report-footer"><span>DUVORA · Documento confidencial · Dados registrados no aplicativo</span><span>1 · Visão geral</span></footer>
           </article>
 
           <article className="report-page">
-            <header style={{ display:"flex", justifyContent:"space-between", alignItems:"center", borderBottom:"2px solid #385747", paddingBottom:"9px", marginBottom:"13px" }}>
-              <div><div style={{ color:"#385747", fontSize:"8px", letterSpacing:"2px", fontWeight:700 }}>DUVORA · INTELIGÊNCIA FINANCEIRA</div><h2 style={{ color:"#263b32", fontSize:"19px", margin:"4px 0 0" }}>Análise financeira</h2><div style={{ color:"#78847c", fontSize:"8px", textTransform:"capitalize" }}>{reportMonthLabel} · {exportScope==="personal"?"Relatório particular":"Relatório do casal"}</div></div>
+            <header style={{ display:"flex", justifyContent:"space-between", alignItems:"center", borderBottom:"2px solid #385747", paddingBottom:"6px", marginBottom:"8px" }}>
+              <div><div style={{ color:"#385747", fontSize:"8px", letterSpacing:"2px", fontWeight:700 }}>DUVORA · INTELIGÊNCIA FINANCEIRA</div><h2 style={{ color:"#263b32", fontSize:"17px", margin:"3px 0 0" }}>Análise financeira</h2><div style={{ color:"#78847c", fontSize:"8px", textTransform:"capitalize" }}>{reportMonthLabel} · {exportScope==="personal"?"Relatório particular":"Relatório do casal"}</div></div>
               <Logo size={40} className="text-[#385747]" />
             </header>
-            <section className="report-card" style={{ border:"1px solid #e3e9e3", borderRadius:"10px", padding:"11px", marginBottom:"12px" }}>
-              <h3 style={{ color:"#385747", fontSize:"13px", margin:"0 0 8px" }}>Evolução diária · Receitas x despesas</h3>
-              <div style={{ display:"flex", gap:"12px", marginBottom:"7px", fontSize:"8px" }}><span style={{ color:"#287653" }}>■ Receitas</span><span style={{ color:"#B9654B" }}>■ Despesas</span></div>
+            <section className="report-card" style={{ border:"1px solid #e3e9e3", borderRadius:"10px", padding:"8px", marginBottom:"8px" }}>
+              <h3 style={{ color:"#385747", fontSize:"11px", margin:"0 0 6px" }}>Evolução diária · Receitas x despesas</h3>
+              <div style={{ display:"flex", gap:"8px", marginBottom:"5px", fontSize:"8px" }}><span style={{ color:"#287653" }}>■ Receitas</span><span style={{ color:"#B9654B" }}>■ Despesas</span></div>
               <svg viewBox="0 0 700 160" role="img" aria-label="Gráfico diário de receitas e despesas" style={{ width:"100%", height:"auto" }}>
                 {[0,1,2,3].map(n=><line key={n} x1="20" x2="690" y1={12+n*35} y2={12+n*35} stroke="#e8ece8" />)}
                 {dailyReport.map(day=>{const x=26+(day.day-1)*(650/Math.max(1,dailyReport.length));const hi=day.income/dailyMax*105;const he=day.expense/dailyMax*105;return <g key={day.day}><rect x={x} y={120-hi} width="5" height={hi} rx="1.5" fill="#43866a"/><rect x={x+6} y={120-he} width="5" height={he} rx="1.5" fill="#B9654B"/>{(day.day===1||day.day%5===0||day.day===dailyReport.length)&&<text x={x+5} y="139" textAnchor="middle" fontSize="9" fill="#718077">{day.day}</text>}</g>;})}
               </svg>
             </section>
-            <section className="report-card" style={{ border:"1px solid #e3e9e3", borderRadius:"10px", padding:"11px", marginBottom:"12px" }}>
-              <h3 style={{ color:"#385747", fontSize:"13px", margin:"0 0 8px" }}>Comparativo por categoria · mês anterior</h3>
+            <section className="report-card" style={{ border:"1px solid #e3e9e3", borderRadius:"10px", padding:"8px", marginBottom:"8px" }}>
+              <h3 style={{ color:"#385747", fontSize:"11px", margin:"0 0 6px" }}>Comparativo por categoria · mês anterior</h3>
               <table><thead><tr><th>Categoria</th><th>Tipo</th><th>Mês anterior</th><th>Mês atual</th><th>Variação</th></tr></thead><tbody>
                 {comparisonRows.length ? comparisonRows.map(row=><tr key={row.id}><td>{row.name}</td><td>{row.kind==="income"?"Receita":"Despesa"}</td><td>{brl(row.previous)}</td><td>{brl(row.current)}</td><td style={{ color:row.variance>0?(row.kind==="expense"?"#B9654B":"#287653"):row.variance<0?(row.kind==="expense"?"#287653":"#B9654B"):"#68766d", fontWeight:700 }}>{row.variance>0?"+":row.variance<0?"−":""}{brl(Math.abs(row.variance))}</td></tr>) : <tr><td colSpan={5}>Sem dados para comparação.</td></tr>}
               </tbody></table>
               <p style={{ color:"#78847c", fontSize:"7px", marginTop:"6px" }}>Comparativo calculado com lançamentos registrados nos dois períodos. Não representa orçamento planejado.</p>
             </section>
-            <section className="report-card" style={{ border:"1px solid #e3e9e3", borderRadius:"10px", padding:"11px", marginBottom:"12px" }}>
-              <h3 style={{ color:"#385747", fontSize:"13px", margin:"0 0 8px" }}>Insights financeiros</h3>
-              {reportInsights.length ? <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:"8px" }}>{reportInsights.map((insight,index)=><div key={insight.title} style={{ borderRadius:"8px", padding:"9px", background:insight.tone==="warning"?"#fbf0e9":insight.tone==="positive"?"#edf5ef":"#f2f4f0", borderLeft:"3px solid "+(insight.tone==="warning"?"#B9654B":insight.tone==="positive"?"#43866a":"#8b9a8e") }}><div style={{ fontWeight:700, marginBottom:"5px", color:"#385747", fontSize:"8px" }}>{String(index+1).padStart(2,"0")} · {insight.title}</div><div style={{ color:"#58675f", fontSize:"8px", lineHeight:1.45 }}>{insight.text}</div></div>)}</div> : <p style={{ color:"#78847c" }}>Ainda não há dados suficientes para gerar insights confiáveis.</p>}
+            <section className="report-card" style={{ border:"1px solid #e3e9e3", borderRadius:"10px", padding:"8px", marginBottom:"8px" }}>
+              <h3 style={{ color:"#385747", fontSize:"11px", margin:"0 0 6px" }}>Insights financeiros</h3>
+              {reportInsights.length ? <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:"6px" }}>{reportInsights.map((insight,index)=><div key={insight.title} style={{ borderRadius:"7px", padding:"7px", background:insight.tone==="warning"?"#fbf0e9":insight.tone==="positive"?"#edf5ef":"#f2f4f0", borderLeft:"3px solid "+(insight.tone==="warning"?"#B9654B":insight.tone==="positive"?"#43866a":"#8b9a8e") }}><div style={{ fontWeight:700, marginBottom:"5px", color:"#385747", fontSize:"8px" }}>{String(index+1).padStart(2,"0")} · {insight.title}</div><div style={{ color:"#58675f", fontSize:"7px", lineHeight:1.35 }}>{insight.text}</div></div>)}</div> : <p style={{ color:"#78847c" }}>Ainda não há dados suficientes para gerar insights confiáveis.</p>}
             </section>
-            <section className="report-card" style={{ border:"1px solid #e3e9e3", borderRadius:"10px", padding:"11px", marginBottom:"12px" }}>
-              <h3 style={{ color:"#385747", fontSize:"13px", margin:"0 0 8px" }}>Situação dos pagamentos</h3>
-              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"10px" }}>
-                <div style={{ background:"#edf5ef", borderRadius:"8px", padding:"9px" }}><div style={{ color:"#68766d", fontSize:"8px" }}>Pagos / recebidos</div><strong style={{ color:"#287653", fontSize:"15px" }}>{reportPaid.length}</strong><div style={{ fontSize:"9px" }}>{brl(reportPaid.reduce((sum,tx)=>sum+tx.amount_cents,0))}</div></div>
-                <div style={{ background:"#fbf0e9", borderRadius:"8px", padding:"9px" }}><div style={{ color:"#68766d", fontSize:"8px" }}>Pendentes / a receber</div><strong style={{ color:"#B9654B", fontSize:"15px" }}>{reportPending.length}</strong><div style={{ fontSize:"9px" }}>{brl(reportPending.reduce((sum,tx)=>sum+tx.amount_cents,0))}</div></div>
+            <section className="report-card" style={{ border:"1px solid #e3e9e3", borderRadius:"10px", padding:"8px", marginBottom:"8px" }}>
+              <h3 style={{ color:"#385747", fontSize:"11px", margin:"0 0 6px" }}>Situação dos pagamentos</h3>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"8px" }}>
+                <div style={{ background:"#edf5ef", borderRadius:"7px", padding:"7px" }}><div style={{ color:"#68766d", fontSize:"8px" }}>Pagos / recebidos</div><strong style={{ color:"#287653", fontSize:"13px" }}>{reportPaid.length}</strong><div style={{ fontSize:"9px" }}>{brl(reportPaid.reduce((sum,tx)=>sum+tx.amount_cents,0))}</div></div>
+                <div style={{ background:"#fbf0e9", borderRadius:"7px", padding:"7px" }}><div style={{ color:"#68766d", fontSize:"8px" }}>Pendentes / a receber</div><strong style={{ color:"#B9654B", fontSize:"13px" }}>{reportPending.length}</strong><div style={{ fontSize:"9px" }}>{brl(reportPending.reduce((sum,tx)=>sum+tx.amount_cents,0))}</div></div>
               </div>
             </section>
-            <div style={{ color:"#78847c", fontSize:"7px", lineHeight:1.5, marginTop:"10px" }}>Este documento apresenta uma leitura descritiva dos lançamentos disponíveis no DUVORA. Indicadores de orçamento só são exibidos quando houver dados de planejamento cadastrados. Variações comparam o mês atual ao anterior.</div>
+            <div style={{ color:"#78847c", fontSize:"6.5px", lineHeight:1.4, marginTop:"7px" }}>Este documento apresenta uma leitura descritiva dos lançamentos disponíveis no DUVORA. Indicadores de orçamento só são exibidos quando houver dados de planejamento cadastrados. Variações comparam o mês atual ao anterior.</div>
             <footer className="report-footer"><span>DUVORA · Relatório confidencial · Exportado por {couple?.me.name || "Usuário DUVORA"}</span><span>2 · Análise financeira</span></footer>
           </article>
 
