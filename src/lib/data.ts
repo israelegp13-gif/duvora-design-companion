@@ -149,7 +149,14 @@ export function useNotifications() {
     queryKey: keys.notif,
     queryFn: async () => {
       const { data, error } = await supabase.from("notifications").select("id,title,message,is_read,created_at,type,sender_id,related_entity_id,related_entity_type").order("created_at", { ascending: false }).limit(50);
-      if (error) throw error;
+      if (error) {
+        const missingAuraColumns = error.code === "42703" || error.code === "PGRST204" || /related_entity_(id|type)/i.test(error.message);
+        if (!missingAuraColumns) throw error;
+        // Keep the existing notification center usable while the Aura migration is being applied.
+        const fallback = await supabase.from("notifications").select("id,title,message,is_read,created_at,type,sender_id").order("created_at", { ascending: false }).limit(50);
+        if (fallback.error) throw fallback.error;
+        return (fallback.data ?? []).map((item) => ({ ...item, related_entity_id: null, related_entity_type: null })) as Notification[];
+      }
       return data as Notification[];
     },
   });
