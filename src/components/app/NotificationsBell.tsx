@@ -118,6 +118,7 @@ export function NotificationsBell() {
       conversationId={selectedConversation}
       open={!!selectedConversation}
       onOpenChange={(open) => { if (!open) setSelectedConversation(null); }}
+      onConversationCreated={setSelectedConversation}
     />
     </>
   );
