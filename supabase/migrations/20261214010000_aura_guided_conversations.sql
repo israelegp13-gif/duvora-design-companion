@@ -208,8 +208,8 @@ begin
   if p_completed and p_current_step <> jsonb_array_length(conversation.prompts) - 1 then raise exception 'Conclua todas as etapas antes de finalizar'; end if;
   if p_completed and exists (
     select 1
-    from generate_series(0, jsonb_array_length(conversation.prompts) - 1) as step_index
-    where char_length(trim(coalesce(p_answers ->> step_index::text, ''))) < 2
+    from generate_series(0, jsonb_array_length(conversation.prompts) - 1) as steps(step_index)
+    where char_length(trim(coalesce(p_answers ->> steps.step_index::text, ''))) < 2
   ) then raise exception 'Responda a todas as etapas antes de concluir'; end if;
 
   update public.aura_conversation_participants
