@@ -312,6 +312,7 @@ function LandingPage() {
           <nav aria-label="Navegação principal" className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
             <a href="#como-funciona" className="transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Como funciona</a>
             <a href="#recursos" className="transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Recursos</a>
+            <a href="#aura" className="transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Aura</a>
             <a href="#duvidas" className="transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Dúvidas</a>
           </nav>
           <div className="flex items-center gap-3">
@@ -446,7 +447,7 @@ function LandingPage() {
               <h2 className="mt-4 font-serif text-3xl leading-tight text-brand text-balance sm:text-5xl">Organizem. Alinhem. Evoluam juntos.</h2>
             </div>
           </Reveal>
-          <div className="mx-auto mt-10 grid max-w-5xl gap-5 md:grid-cols-3">
+          <div className="mx-auto mt-10 grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { number: "01", icon: Users, title: "Entrem no Duvora", body: "Acessem com Google ou e-mail e senha para abrir o espaço financeiro de vocês." },
               { number: "02", icon: Heart, title: "Conectem o casal", body: "Compartilhem um convite para que os dois acompanhem o mesmo ambiente." },
