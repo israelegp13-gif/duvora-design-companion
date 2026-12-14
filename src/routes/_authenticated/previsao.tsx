@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, CircleDollarSign, Download, FileText, TrendingDown, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Logo } from "@/components/app/Logo";
@@ -98,7 +98,7 @@ function getCategoryRows(txs: Transaction[], type: "expense" | "income", categor
   });
 }
 
-function Reports() {
+function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: boolean; onCloseExport?: () => void }) {
   const { data: couple } = useCouple();
   const { data: categories = [] } = useCategories();
   const { data: txs = [], isLoading, isError } = useTransactions(couple?.coupleId);
@@ -109,7 +109,8 @@ function Reports() {
   const [pace, setPace] = useState<SpendingPace>("current");
   const [horizon, setHorizon] = useState<Horizon>(6);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(() => new URLSearchParams(window.location.search).get("abrirExportacao") === "1");
+  const [exportOpen, setExportOpen] = useState(() => exportOnly || new URLSearchParams(window.location.search).get("abrirExportacao") === "1");
+  const printingExport = useRef(false);
   const [exportScope, setExportScope] = useState<"personal" | "couple">("couple");
   const today = todayISO();
 
@@ -253,19 +254,21 @@ function Reports() {
   }).sort((a, b) => b.current - a.current).slice(0, 10);
   const reportExportTitle = `Relatório financeiro - ${reportMonthLabel} - DUVORA`;
   const exportPdf = () => {
+    printingExport.current = true;
     setExportOpen(false);
     const previousTitle = document.title;
     document.title = reportExportTitle;
     const restoreTitle = () => {
       document.title = previousTitle;
       window.removeEventListener("afterprint", restoreTitle);
+      if (exportOnly) onCloseExport?.();
     };
     window.addEventListener("afterprint", restoreTitle);
     window.setTimeout(() => window.print(), 180);
   };
 
   return (
-    <main className="mx-auto w-full app-w pb-5">
+    <main className={"mx-auto w-full app-w pb-5" + (exportOnly ? " hidden" : "")}>
       <PageHeader eyebrow="PLANEJAMENTO" title="Relatórios">
         <div className="flex w-full flex-wrap items-center justify-center gap-3 lg:justify-start">
           <p className="text-sm text-brand-soft lg:text-muted-foreground">Resultados do período e próximos passos.</p>
@@ -508,7 +511,7 @@ function Reports() {
         </section>
       )}
 
-      <Dialog open={exportOpen} onOpenChange={setExportOpen}>
+      <Dialog open={exportOpen} onOpenChange={(open) => { setExportOpen(open); if (!open && exportOnly && !printingExport.current) onCloseExport?.(); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl border-track bg-cream p-5 sm:p-6">
           <DialogHeader className="pr-7 text-left">
             <div className="mb-2 flex size-11 items-center justify-center rounded-2xl bg-brand text-primary-foreground"><FileText aria-hidden="true" className="size-5" /></div>
@@ -668,4 +671,9 @@ function Reports() {
       <TransactionDialog open={dialogOpen} onOpenChange={setDialogOpen} />
     </main>
   );
+}
+
+
+export function MovementReportExport({ onClose }: { onClose: () => void }) {
+  return <Reports exportOnly onCloseExport={onClose} />;
 }
