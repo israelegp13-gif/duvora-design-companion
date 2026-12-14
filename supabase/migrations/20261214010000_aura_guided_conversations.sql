@@ -32,6 +32,26 @@ create table public.aura_conversation_participants (
 );
 create index aura_conversation_participants_user_idx on public.aura_conversation_participants (user_id, updated_at desc);
 
+create or replace function public.ring_aura_conversation_participant()
+returns trigger language plpgsql security definer set search_path = '' as $
+declare
+  conversation_uuid uuid;
+  cid uuid;
+begin
+  if tg_op = 'DELETE' then conversation_uuid := old.conversation_id;
+  else conversation_uuid := new.conversation_id;
+  end if;
+  select c.couple_id into cid from public.aura_conversations c where c.id = conversation_uuid;
+  if cid is not null then
+    perform realtime.send('{}'::jsonb, 'changed', 'couple:' || cid::text, true);
+  end if;
+  return null;
+end;
+$;
+create trigger ring_aura_conversation_participant
+after insert or update or delete on public.aura_conversation_participants
+for each row execute function public.ring_aura_conversation_participant();
+
 alter table public.notifications
   add column related_entity_id uuid,
   add column related_entity_type text;
