@@ -160,7 +160,7 @@ begin
     couple_id, recipient_id, sender_id, type, title, message, related_entity_id, related_entity_type
   )
   select
-    cid, cm.user_id, uid, 'aura_conversation', p_title, p_message, conversation_id, 'aura_conversation'
+    cid, cm.user_id, null, 'aura_conversation', p_title, p_message, conversation_id, 'aura_conversation'
   from public.couple_members cm
   join public.profiles profile on profile.id = cm.user_id
   where cm.couple_id = cid
