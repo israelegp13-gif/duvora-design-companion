@@ -3,6 +3,7 @@ import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tan
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, HeartHandshake, LockKeyhole } from "lucide-react";
 import { AuraInsights } from "@/components/app/AuraInsights";
+import { AuraConversationHistory } from "@/components/app/AuraConversationHistory";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/app/Avatar";
 import { Confirm } from "@/components/app/Confirm";
@@ -138,6 +139,7 @@ function Couple() {
       </section>
 
       <AuraInsights />
+      <AuraConversationHistory />
 
       {available && (
         <section className="mx-5 mt-3 rounded-3xl bg-card p-5 shadow-(--shadow-float) lg:max-w-[880px]">
