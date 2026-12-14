@@ -49,13 +49,11 @@ grant all on public.aura_conversations, public.aura_conversation_participants to
 alter table public.aura_conversations enable row level security;
 alter table public.aura_conversation_participants enable row level security;
 
-create policy "participants read aura conversations"
+create policy "members read permitted aura conversations"
 on public.aura_conversations for select to authenticated
 using (
-  exists (
-    select 1 from public.aura_conversation_participants p
-    where p.conversation_id = aura_conversations.id and p.user_id = (select auth.uid())
-  )
+  couple_id = (select public.my_couple_id())
+  and (audience = 'couple' or created_by = (select auth.uid()))
 );
 
 create policy "read own or completed partner aura response"
@@ -67,10 +65,9 @@ using (
     and exists (
       select 1
       from public.aura_conversations c
-      join public.aura_conversation_participants mine
-        on mine.conversation_id = c.id and mine.user_id = (select auth.uid())
       where c.id = aura_conversation_participants.conversation_id
         and c.audience = 'couple'
+        and c.couple_id = (select public.my_couple_id())
     )
   )
 );
