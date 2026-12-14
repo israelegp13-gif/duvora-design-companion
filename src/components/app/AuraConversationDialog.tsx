@@ -158,7 +158,7 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange, onC
         p_audience: "couple",
         p_title: "Vamos conversar sobre isso?",
         p_message: "Você abriu um espaço para conversar com seu parceiro. A Aura preparou um roteiro neutro para que os dois possam se escutar, sem compartilhar suas reflexões privadas.",
-        p_topic: conversation.topic,
+        p_topic: "Diálogo do casal",
         p_prompts: [
           "O que cada um gostaria de colocar em palavras sobre esse assunto?",
           "Como essa situação aparece na rotina de vocês?",
