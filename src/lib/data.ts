@@ -170,6 +170,9 @@ export function useLiveSync(coupleId: string | undefined, userId: string | undef
       qc.invalidateQueries({ queryKey: keys.couple });
       qc.invalidateQueries({ queryKey: keys.alignment });
       qc.invalidateQueries({ queryKey: ["alignment-comparison"] });
+      qc.invalidateQueries({ queryKey: ["aura-conversation-history"] });
+      qc.invalidateQueries({ queryKey: ["aura-conversation"] });
+      qc.invalidateQueries({ queryKey: ["aura-conversation-participants"] });
     };
     let t: ReturnType<typeof setTimeout> | undefined;
     const debounced = () => {
