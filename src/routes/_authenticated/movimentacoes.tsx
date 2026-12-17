@@ -566,7 +566,7 @@ function History() {
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>
             <AlertDialogTitle>{del?.id.startsWith("recurring-preview:") ? "Excluir somente esta ocorrência?" : "Excluir movimentação?"}</AlertDialogTitle>
-            <AlertDialogDescription>{del && (del.id.startsWith("recurring-preview:") ? del.description + " — " + brl(del.amount_cents) + ". Somente esta ocorrência será cancelada; os outros meses permanecem iguais." : del.description + " — " + brl(del.amount_cents) + ". Essa ação não pode ser desfeita.")}</AlertDialogDescription>
+            <AlertDialogDescription>{del && (del.id.startsWith("recurring-preview:") ? del.description + " — " + brl(del.amount_cents) + ". Somente esta ocorrência será cancelada; as demais semanas e meses permanecem iguais." : del.description + " — " + brl(del.amount_cents) + ". Essa ação não pode ser desfeita.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
