@@ -7,7 +7,7 @@ create table if not exists public.recurrence_occurrence_overrides (
   type text not null check (type in ('income','expense')),
   amount_cents bigint not null check (amount_cents > 0),
   description text not null default '',
-  category_id uuid not null references public.categories(id),
+  category_id text not null references public.categories(id),
   notes text not null default '',
   account_id uuid references public.bank_accounts(id) on delete set null,
   paid boolean not null default false,
