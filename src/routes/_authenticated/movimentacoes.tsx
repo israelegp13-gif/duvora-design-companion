@@ -123,6 +123,7 @@ function History() {
   const list = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
     return [...txs, ...recurringPreview].filter((t) => {
+      if (t.is_recurring && t.recurrence_exceptions?.some((exception) => exception.action === "skip" && exception.occurrence_date === t.transaction_date)) return false;
       if (kind !== "all" && t.type !== kind) return false;
       if (cat && t.category_id !== cat) return false;
       if (who && t.user_id !== who) return false;
