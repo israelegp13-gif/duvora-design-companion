@@ -458,7 +458,7 @@ function History() {
         <DialogContent className="flex max-h-[92dvh] flex-col gap-2 overflow-hidden rounded-[28px] border-0 bg-brand/10 p-3 pt-10 shadow-(--shadow-float) sm:max-w-[430px] sm:p-4 sm:pt-10">
           {detail && (
             <div className="flex max-h-[calc(92dvh-56px)] min-h-0 flex-col">
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div className="relative overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)">
                 <button
                   type="button"
