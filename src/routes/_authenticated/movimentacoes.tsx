@@ -104,6 +104,7 @@ function History() {
   }, [txs, today, per, selectedMonthStart, selectedMonthEnd]);
 
   const monthBalance = [...txs, ...recurringPreview]
+    .filter((t) => !(t.is_recurring && t.recurrence_exceptions?.some((exception) => exception.action === "skip" && exception.occurrence_date === t.transaction_date)))
     .filter((t) => t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd)
     .reduce((sum, t) => sum + (t.type === "income" ? t.amount_cents : -t.amount_cents), 0);
 
