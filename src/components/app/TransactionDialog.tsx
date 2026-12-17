@@ -12,6 +12,7 @@ type Props = {
   onOpenChange: (o: boolean) => void;
   initialType?: TxType;
   editing?: Transaction | null;
+  editingOccurrence?: { transactionId: string; occurrenceDate: string } | null;
 };
 type Mode = "single" | "fixed" | "installment";
 type Freq = "monthly" | "weekly";
@@ -20,7 +21,7 @@ const centsToInput = (c: number) => maskMoney(String(c));
 const field = "min-h-10 rounded-2xl bg-card px-3 text-sm text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40";
 const label = "text-sm font-semibold text-foreground";
 
-export function TransactionDialog({ open, onOpenChange, initialType = "expense", editing }: Props) {
+export function TransactionDialog({ open, onOpenChange, initialType = "expense", editing, editingOccurrence }: Props) {
   const { data: couple } = useCouple();
   const { data: cats = [] } = useCategories();
   const { data: accData } = useAccounts(couple?.coupleId);
@@ -73,6 +74,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
   const accountOpts = (accData?.accounts ?? []).filter((a) => !a.archived_at || a.id === editing?.account_id);
   const list = cats.filter((c) => c.type === type);
   const isInstallmentEdit = !!editing?.installment_total;
+  const isOccurrenceEdit = !!editingOccurrence;
   const cents = parseMoney(amount);
   const parts = mode === "installment" && !editing && cents ? splitCents(cents, count) : null;
   const statusOpts: [boolean, string][] = [[false, statusLabel(type, false)], [true, statusLabel(type, true)]];
@@ -94,7 +96,34 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
     setSaving(true);
     const common = { type, category_id: cat, notes: notes.trim().slice(0, 500), account_id: account || null };
     let error: unknown = null;
-    if (editing) {
+    if (editingOccurrence && editing) {
+      const { error: overrideError } = await supabase.from("recurrence_occurrence_overrides").upsert({
+        couple_id: couple.coupleId,
+        transaction_id: editingOccurrence.transactionId,
+        occurrence_date: editingOccurrence.occurrenceDate,
+        ...common,
+        amount_cents: cents,
+        description: desc.trim().slice(0, 120),
+        paid,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "transaction_id,occurrence_date" });
+      error = overrideError;
+      if (!error && date !== editingOccurrence.occurrenceDate) {
+        const { error: moveError } = await supabase.from("recurrence_exceptions").upsert({
+          couple_id: couple.coupleId,
+          transaction_id: editingOccurrence.transactionId,
+          occurrence_date: editingOccurrence.occurrenceDate,
+          action: "move",
+          moved_to_date: date,
+        }, { onConflict: "transaction_id,occurrence_date" });
+        error = moveError;
+      } else if (!error) {
+        const { error: resetError } = await supabase.from("recurrence_exceptions").delete()
+          .eq("transaction_id", editingOccurrence.transactionId)
+          .eq("occurrence_date", editingOccurrence.occurrenceDate);
+        error = resetError;
+      }
+    } else if (editing) {
       // Editing touches only this row; other installments stay unchanged.
       const row = {
         ...common,
@@ -135,7 +164,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
     setSaving(false);
     if (error) return setErr("Não foi possível salvar. Tente novamente.");
     qc.invalidateQueries({ queryKey: ["tx"] });
-    toast.success(editing ? "Movimentação atualizada" : mode === "installment" ? `${count} parcelas registradas` : "Movimentação registrada");
+    toast.success(isOccurrenceEdit ? "Ocorrência atualizada" : editing ? "Movimentação atualizada" : mode === "installment" ? `${count} parcelas registradas` : "Movimentação registrada");
     onOpenChange(false);
   };
 
@@ -144,7 +173,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
       key={m}
       type="button"
       aria-pressed={mode === m}
-      disabled={!!editing && (isInstallmentEdit ? m !== "installment" : m === "installment")}
+      disabled={!!editing && (isOccurrenceEdit || (isInstallmentEdit ? m !== "installment" : m === "installment"))}
       onClick={() => setMode(m)}
       className={`min-h-11 flex-1 rounded-xl text-[14px] font-semibold transition-colors disabled:opacity-40 ${mode === m ? "bg-brand text-primary-foreground" : "text-muted-foreground"}`}
     >
@@ -156,8 +185,8 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] gap-3 overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl bg-cream p-4 sm:max-h-[min(88dvh,760px)] sm:max-w-[440px] sm:gap-3 sm:p-5">
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl font-normal text-brand">{editing ? "Editar lançamento" : "Novo lançamento"}</DialogTitle>
-          <DialogDescription>Registre uma despesa ou receita do casal.</DialogDescription>
+          <DialogTitle className="font-serif text-2xl font-normal text-brand">{isOccurrenceEdit ? "Editar esta ocorrência" : editing ? "Editar lançamento" : "Novo lançamento"}</DialogTitle>
+          <DialogDescription>{isOccurrenceEdit ? "As alterações valem somente para esta data. As próximas ocorrências permanecem iguais." : "Registre uma despesa ou receita do casal."}</DialogDescription>
         </DialogHeader>
 
         <div className="flex rounded-2xl bg-card p-1" role="tablist" aria-label="Tipo">
@@ -213,7 +242,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
           <input id="transaction-date" name="transaction_date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} px-3`} />
         </label>
 
-        <fieldset className="flex flex-col gap-2 rounded-3xl bg-card p-3">
+        {!isOccurrenceEdit && <fieldset className="flex flex-col gap-2 rounded-3xl bg-card p-3">
           <legend className={`mb-1 ${label}`}>Repetição</legend>
           <div className="flex rounded-2xl bg-cream p-1">
             {modeBtn("single", "Não repetir")}
