@@ -286,7 +286,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
               <p className="text-[13px] text-muted-foreground">Cada parcela vira um lançamento próprio, com status individual. Não pode ser fixo.</p>
             </div>
           )}
-        </fieldset>
+        </fieldset>}
 
         {!(mode === "installment" && !editing) && (
           <fieldset className="flex flex-col gap-1">
