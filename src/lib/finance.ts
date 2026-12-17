@@ -10,8 +10,10 @@ export type Tx = {
   recurrence_type: Recurrence;
   category_id: string;
   recurrence_exceptions?: RecurrenceException[];
+  recurrence_overrides?: RecurrenceOverride[];
 };
 export type RecurrenceException = { occurrence_date: string; action: "skip" | "move"; moved_to_date: string | null };
+export type RecurrenceOverride = { occurrence_date: string; type: TxType; amount_cents: number; description: string; category_id: string; notes: string; account_id: string | null; paid: boolean };
 export type Period = "d" | "w" | "m" | "a";
 
 const pad = (n: number) => String(n).padStart(2, "0");
