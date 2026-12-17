@@ -462,7 +462,7 @@ function History() {
               <div className="relative overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)">
                 <button
                   type="button"
-                  aria-label="Fechar comprovante"
+                  aria-label="Fechar detalhes"
                   title="Fechar"
                   onClick={() => setDetail(null)}
                   className="absolute right-3 top-3 z-10 flex size-8 items-center justify-center rounded-full bg-cream text-muted-foreground transition-colors hover:bg-brand/10 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
@@ -475,7 +475,6 @@ function History() {
                 <div className="px-5 pb-4 pt-3">
                   <DialogHeader className="items-center space-y-1 text-center">
                     <span className="text-[10px] font-bold tracking-[3px] text-brand">DUVORA</span>
-                    <DialogTitle className="font-serif text-[25px] font-normal tracking-[3px] text-foreground">COMPROVANTE</DialogTitle>
                     <DialogDescription className="text-xs font-medium uppercase tracking-[1.5px]">
                       {detail.type === "expense" ? "Despesa registrada" : "Receita registrada"}
                     </DialogDescription>
