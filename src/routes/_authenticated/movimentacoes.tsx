@@ -189,7 +189,7 @@ function History() {
       : await supabase.from("transactions").delete().eq("id", del.id);
     if (error) { toast.error("Não foi possível excluir"); return; }
     qc.invalidateQueries({ queryKey: ["tx"] });
-    toast.success(isRecurringOccurrence ? "Receita excluída somente deste mês" : "Movimentação excluída");
+    toast.success(isRecurringOccurrence ? "Somente esta ocorrência foi excluída" : "Movimentação excluída");
     setDel(null);
     setDetail(null);
   };
@@ -506,7 +506,7 @@ function History() {
               {detail.id.startsWith("recurring-preview:") && detail.type === "income" ? (
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card px-2 text-sm font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
-                    Excluir deste mês
+                    Excluir ocorrência
                   </button>
                   <button type="button" onClick={anticipateOccurrence} disabled={recurrenceActionSaving} className="min-h-12 rounded-2xl bg-brand px-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-brand/90 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
                     {recurrenceActionSaving ? "Salvando..." : "Antecipar para hoje"}
@@ -565,12 +565,12 @@ function History() {
       <AlertDialog open={!!del} onOpenChange={(o) => !o && setDel(null)}>
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>{del?.id.startsWith("recurring-preview:") ? "Excluir receita deste mês?" : "Excluir movimentação?"}</AlertDialogTitle>
+            <AlertDialogTitle>{del?.id.startsWith("recurring-preview:") ? "Excluir somente esta ocorrência?" : "Excluir movimentação?"}</AlertDialogTitle>
             <AlertDialogDescription>{del && (del.id.startsWith("recurring-preview:") ? del.description + " — " + brl(del.amount_cents) + ". Somente esta ocorrência será cancelada; os outros meses permanecem iguais." : del.description + " — " + brl(del.amount_cents) + ". Essa ação não pode ser desfeita.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={remove} className="bg-expense-fg text-white hover:bg-expense-fg/90">{del?.id.startsWith("recurring-preview:") ? "Excluir deste mês" : "Excluir"}</AlertDialogAction>
+            <AlertDialogAction onClick={remove} className="bg-expense-fg text-white hover:bg-expense-fg/90">{del?.id.startsWith("recurring-preview:") ? "Excluir ocorrência" : "Excluir"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
