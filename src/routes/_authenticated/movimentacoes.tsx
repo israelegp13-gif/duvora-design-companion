@@ -585,7 +585,7 @@ function History() {
 
       {reportExportOpen && <MovementReportExport onClose={() => setReportExportOpen(false)} />}
 
-      <TransactionDialog open={editOpen} onOpenChange={setEditOpen} initialType={kind === "income" ? "income" : "expense"} editing={editing} />
+      <TransactionDialog open={editOpen} onOpenChange={(open) => { setEditOpen(open); if (!open) { setEditing(null); setEditingOccurrence(null); } }} initialType={kind === "income" ? "income" : "expense"} editing={editing} editingOccurrence={editingOccurrence} />
 
       <Sheet open={!!accountSheet} onOpenChange={(o) => !o && setAccountSheet(null)}>
         <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-[480px] overflow-y-auto rounded-t-3xl bg-cream">
