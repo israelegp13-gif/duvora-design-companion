@@ -455,9 +455,10 @@ function History() {
       </div>
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="max-h-[92dvh] overflow-hidden rounded-[28px] border-0 bg-brand/10 p-3 pt-10 shadow-(--shadow-float) sm:max-w-[430px] sm:p-4 sm:pt-10">
+        <DialogContent className="flex max-h-[92dvh] flex-col gap-2 overflow-hidden rounded-[28px] border-0 bg-brand/10 p-3 pt-10 shadow-(--shadow-float) sm:max-w-[430px] sm:p-4 sm:pt-10">
           {detail && (
-            <div className="max-h-[calc(92dvh-56px)] overflow-y-auto">
+            <div className="flex max-h-[calc(92dvh-56px)] min-h-0 flex-col">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1">
               <div className="relative overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)">
                 <button
                   type="button"
@@ -529,50 +530,53 @@ function History() {
                 </svg>
               </div>
 
+              </div>
+              <div className="sticky bottom-0 z-20 -mx-1 mt-2 grid shrink-0 grid-cols-2 gap-2 border-t border-brand/15 bg-brand/10 px-1 pb-1 pt-3">
               {detail.id.startsWith("recurring-preview:") ? (
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => { setEditing(detail); setEditingOccurrence({ transactionId: detail.id.split(":")[1]!, occurrenceDate: detail.id.split(":")[2] ?? detail.transaction_date }); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand px-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
-                    Editar ocorrência
+                <div className="contents">
+                  <button type="button" onClick={() => { setEditing(detail); setEditingOccurrence({ transactionId: detail.id.split(":")[1]!, occurrenceDate: detail.id.split(":")[2] ?? detail.transaction_date }); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-xl bg-brand px-2 text-sm font-bold text-primary-foreground shadow-sm transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                    Editar
                   </button>
-                  <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card px-2 text-sm font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                  <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-xl border-2 border-expense-fg bg-card px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                     Excluir ocorrência
                   </button>
                   {detail.type === "income" && (
-                    <button type="button" onClick={anticipateOccurrence} disabled={recurrenceActionSaving} className="col-span-2 min-h-12 rounded-2xl bg-brand/10 px-2 text-sm font-bold text-brand transition-colors hover:bg-brand/15 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                    <button type="button" onClick={anticipateOccurrence} disabled={recurrenceActionSaving} className="col-span-2 col-span-2 min-h-11 rounded-xl border border-brand bg-card px-2 text-sm font-bold text-brand transition-colors hover:bg-brand/15 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
                       {recurrenceActionSaving ? "Salvando..." : "Antecipar para hoje"}
                     </button>
                   )}
-                  <button type="button" onClick={() => { const original = txs.find((tx) => tx.id === detail.id.split(":")[1]); if (original) setSeriesDel(original); }} className="col-span-2 min-h-12 rounded-2xl border border-expense-fg/30 bg-expense-bg/50 px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                  <button type="button" onClick={() => { const original = txs.find((tx) => tx.id === detail.id.split(":")[1]); if (original) setSeriesDel(original); }} className="col-span-2 min-h-12 rounded-xl bg-expense-fg px-3 text-center text-sm font-bold leading-tight text-white shadow-sm transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                     Excluir lançamento fixo e todas as próximas ocorrências
                   </button>
                 </div>
               ) : (
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   {!detail.is_recurring && (
-                    <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                    <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-xl border-2 border-expense-fg bg-card px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                       Excluir
                     </button>
                   )}
-                  <button type="button" onClick={() => { setEditing(detail); setEditingOccurrence(null); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                  <button type="button" onClick={() => { setEditing(detail); setEditingOccurrence(null); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-xl bg-brand px-2 text-sm font-bold text-primary-foreground shadow-sm transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
                     Editar
                   </button>
                   {detail.is_recurring && (
                     <>
-                      <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card px-2 text-sm font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                      <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-xl border-2 border-expense-fg bg-card px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                         Excluir ocorrência
                       </button>
-                      <button type="button" onClick={() => setSeriesDel(detail)} className="col-span-2 min-h-12 rounded-2xl border border-expense-fg/30 bg-expense-bg/50 px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                      <button type="button" onClick={() => setSeriesDel(detail)} className="col-span-2 min-h-12 rounded-xl bg-expense-fg px-3 text-center text-sm font-bold leading-tight text-white shadow-sm transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                         Excluir lançamento fixo e todas as próximas ocorrências
                       </button>
                     </>
                   )}
                   {detail.type === "expense" && !detail.paid && (
-                    <button type="button" onClick={markAsPaid} disabled={paying} className="col-span-2 min-h-12 rounded-2xl border border-income-fg/30 bg-income-bg font-bold text-income-fg transition-colors hover:bg-income-bg/80 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-income-fg/50">
+                    <button type="button" onClick={markAsPaid} disabled={paying} className="col-span-2 min-h-11 rounded-xl border-2 border-income-fg bg-income-bg px-2 text-sm font-bold text-income-fg transition-colors hover:bg-income-bg/80 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-income-fg/50">
                       {paying ? "Salvando..." : "Pagar"}
                     </button>
                   )}
                 </div>
               )}
+              </div>
             </div>
           )}
         </DialogContent>
