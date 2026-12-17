@@ -97,7 +97,7 @@ export function useTransactions(coupleId: string | undefined) {
         .from("recurrence_occurrence_overrides")
         .select("transaction_id,occurrence_date,type,amount_cents,description,category_id,notes,account_id,paid")
         .eq("couple_id", coupleId);
-      if (overrideError) throw overrideError;
+      if (overrideError && !["42P01", "PGRST205"].includes(overrideError.code)) throw overrideError;
       const byTransaction = new Map<string, RecurrenceException[]>();
       for (const item of exceptions ?? []) {
         const rows = byTransaction.get(item.transaction_id) ?? [];
