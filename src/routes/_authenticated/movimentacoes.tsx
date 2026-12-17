@@ -191,10 +191,12 @@ function History() {
 
   const remove = async () => {
     if (!del) return;
-    const isRecurringOccurrence = del.id.startsWith("recurring-preview:");
-    const originalId = isRecurringOccurrence ? del.id.split(":")[1] : del.id;
+    const isRecurringPreview = del.id.startsWith("recurring-preview:");
+    const isRecurringBaseOccurrence = del.is_recurring && !isRecurringPreview;
+    const isRecurringOccurrence = isRecurringPreview || isRecurringBaseOccurrence;
+    const originalId = isRecurringPreview ? del.id.split(":")[1] : del.id;
     if (!originalId) { toast.error("Não foi possível identificar a movimentação."); return; }
-    const occurrenceDate = isRecurringOccurrence ? (del.id.split(":")[2] ?? del.transaction_date) : del.transaction_date;
+    const occurrenceDate = isRecurringPreview ? (del.id.split(":")[2] ?? del.transaction_date) : del.transaction_date;
     if (isRecurringOccurrence && !couple?.coupleId) { toast.error("Não foi possível identificar o casal."); return; }
     const { error } = isRecurringOccurrence
       ? await supabase.from("recurrence_exceptions").upsert({ couple_id: couple!.coupleId, transaction_id: originalId, occurrence_date: occurrenceDate, action: "skip", moved_to_date: null }, { onConflict: "transaction_id,occurrence_date" })
@@ -553,9 +555,14 @@ function History() {
                     Editar
                   </button>
                   {detail.is_recurring && (
-                    <button type="button" onClick={() => setSeriesDel(detail)} className="col-span-2 min-h-12 rounded-2xl border border-expense-fg/30 bg-expense-bg/50 px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
-                      Excluir lançamento fixo e todas as próximas ocorrências
-                    </button>
+                    <>
+                      <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card px-2 text-sm font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                        Excluir ocorrência
+                      </button>
+                      <button type="button" onClick={() => setSeriesDel(detail)} className="col-span-2 min-h-12 rounded-2xl border border-expense-fg/30 bg-expense-bg/50 px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                        Excluir lançamento fixo e todas as próximas ocorrências
+                      </button>
+                    </>
                   )}
                   {detail.type === "expense" && !detail.paid && (
                     <button type="button" onClick={markAsPaid} disabled={paying} className="col-span-2 min-h-12 rounded-2xl border border-income-fg/30 bg-income-bg font-bold text-income-fg transition-colors hover:bg-income-bg/80 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-income-fg/50">
@@ -602,12 +609,12 @@ function History() {
       <AlertDialog open={!!del} onOpenChange={(o) => !o && setDel(null)}>
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>{del?.id.startsWith("recurring-preview:") ? "Excluir somente esta ocorrência?" : "Excluir movimentação?"}</AlertDialogTitle>
-            <AlertDialogDescription>{del && (del.id.startsWith("recurring-preview:") ? del.description + " — " + brl(del.amount_cents) + ". Somente esta ocorrência será cancelada; as demais semanas e meses permanecem iguais." : del.description + " — " + brl(del.amount_cents) + ". Essa ação não pode ser desfeita.")}</AlertDialogDescription>
+            <AlertDialogTitle>{del?.id.startsWith("recurring-preview:") || del?.is_recurring ? "Excluir somente esta ocorrência?" : "Excluir movimentação?"}</AlertDialogTitle>
+            <AlertDialogDescription>{del && (del.id.startsWith("recurring-preview:") || del.is_recurring ? del.description + " — " + brl(del.amount_cents) + ". Somente esta ocorrência será cancelada; as demais semanas e meses permanecem iguais." : del.description + " — " + brl(del.amount_cents) + ". Essa ação não pode ser desfeita.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={remove} className="bg-expense-fg text-white hover:bg-expense-fg/90">{del?.id.startsWith("recurring-preview:") ? "Excluir ocorrência" : "Excluir"}</AlertDialogAction>
+            <AlertDialogAction onClick={remove} className="bg-expense-fg text-white hover:bg-expense-fg/90">{del?.id.startsWith("recurring-preview:") || del?.is_recurring ? "Excluir ocorrência" : "Excluir"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
