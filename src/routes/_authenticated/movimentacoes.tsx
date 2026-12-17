@@ -541,16 +541,16 @@ function History() {
                     Excluir ocorrência
                   </button>
                   {detail.type === "income" && (
-                    <button type="button" onClick={anticipateOccurrence} disabled={recurrenceActionSaving} className="col-span-2 col-span-2 min-h-11 rounded-xl border border-brand bg-card px-2 text-sm font-bold text-brand transition-colors hover:bg-brand/15 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                    <button type="button" onClick={anticipateOccurrence} disabled={recurrenceActionSaving} className="col-span-2 min-h-11 rounded-xl border border-brand bg-card px-2 text-sm font-bold text-brand transition-colors hover:bg-brand/15 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
                       {recurrenceActionSaving ? "Salvando..." : "Antecipar para hoje"}
                     </button>
                   )}
-                  <button type="button" onClick={() => { const original = txs.find((tx) => tx.id === detail.id.split(":")[1]); if (original) setSeriesDel(original); }} className="col-span-2 min-h-12 rounded-xl bg-expense-fg px-3 text-center text-sm font-bold leading-tight text-white shadow-sm transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                  <button type="button" onClick={() => { const original = txs.find((tx) => tx.id === detail.id.split(":")[1]); if (original) setSeriesDel(original); }} className="col-span-2 min-h-12 rounded-xl bg-expense-fg px-3 text-center text-sm font-bold leading-tight text-white shadow-sm transition-colors hover:brightness-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                     Excluir lançamento fixo e todas as próximas ocorrências
                   </button>
                 </div>
               ) : (
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="contents">
                   {!detail.is_recurring && (
                     <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-xl border-2 border-expense-fg bg-card px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                       Excluir
@@ -564,7 +564,7 @@ function History() {
                       <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-xl border-2 border-expense-fg bg-card px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                         Excluir ocorrência
                       </button>
-                      <button type="button" onClick={() => setSeriesDel(detail)} className="col-span-2 min-h-12 rounded-xl bg-expense-fg px-3 text-center text-sm font-bold leading-tight text-white shadow-sm transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                      <button type="button" onClick={() => setSeriesDel(detail)} className="col-span-2 min-h-12 rounded-xl bg-expense-fg px-3 text-center text-sm font-bold leading-tight text-white shadow-sm transition-colors hover:brightness-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                         Excluir lançamento fixo e todas as próximas ocorrências
                       </button>
                     </>
