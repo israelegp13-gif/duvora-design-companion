@@ -48,6 +48,8 @@ function History() {
   const [accountSheet, setAccountSheet] = useState<{ acc: BankAccount; balance: number } | "new" | null>(null);
   const [detail, setDetail] = useState<Transaction | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
+  const [editingOccurrence, setEditingOccurrence] = useState<{ transactionId: string; occurrenceDate: string } | null>(null);
+  const [seriesDel, setSeriesDel] = useState<Transaction | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [reportExportOpen, setReportExportOpen] = useState(false);
   const [del, setDel] = useState<Transaction | null>(null);
@@ -81,11 +83,21 @@ function History() {
         .filter((date) => date > tx.transaction_date && (per !== "m" || date >= selectedMonthStart))
         .map((date) => {
           const movedOccurrence = tx.recurrence_exceptions?.find((exception) => exception.action === "move" && exception.moved_to_date === date);
+          const occurrenceDate = movedOccurrence?.occurrence_date ?? date;
+          const override = tx.recurrence_overrides?.find((item) => item.occurrence_date === occurrenceDate);
           return {
             ...tx,
-            id: "recurring-preview:" + tx.id + ":" + (movedOccurrence?.occurrence_date ?? date),
+            ...(override ? {
+              type: override.type,
+              amount_cents: override.amount_cents,
+              description: override.description,
+              category_id: override.category_id,
+              notes: override.notes,
+              account_id: override.account_id,
+              paid: override.paid,
+            } : { paid: false }),
+            id: "recurring-preview:" + tx.id + ":" + occurrenceDate,
             transaction_date: date,
-            paid: false,
           };
         });
     });
@@ -188,9 +200,19 @@ function History() {
       ? await supabase.from("recurrence_exceptions").upsert({ couple_id: couple!.coupleId, transaction_id: originalId, occurrence_date: occurrenceDate, action: "skip", moved_to_date: null }, { onConflict: "transaction_id,occurrence_date" })
       : await supabase.from("transactions").delete().eq("id", del.id);
     if (error) { toast.error("Não foi possível excluir"); return; }
-    qc.invalidateQueries({ queryKey: ["tx"] });
+    await qc.invalidateQueries({ queryKey: ["tx"] });
     toast.success(isRecurringOccurrence ? "Somente esta ocorrência foi excluída" : "Movimentação excluída");
     setDel(null);
+    setDetail(null);
+  };
+
+  const removeSeries = async () => {
+    if (!seriesDel || !seriesDel.is_recurring) return;
+    const { error } = await supabase.from("transactions").delete().eq("id", seriesDel.id);
+    if (error) { toast.error("Não foi possível excluir a recorrência."); return; }
+    await qc.invalidateQueries({ queryKey: ["tx"] });
+    toast.success("Recorrência e próximas ocorrências excluídas.");
+    setSeriesDel(null);
     setDetail(null);
   };
 
@@ -237,7 +259,7 @@ function History() {
   const transactionCard = (t: Transaction) => {
     const c = catOf(t.category_id);
     return (
-      <button type="button" disabled={t.id.startsWith("recurring-preview:") && t.type !== "income"} onClick={() => setDetail(t)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-[18px] bg-card px-2.5 py-2.5 text-left transition-transform active:scale-[0.99] disabled:cursor-default disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 sm:gap-3 sm:px-3">
+      <button type="button"  onClick={() => setDetail(t)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-[18px] bg-card px-2.5 py-2.5 text-left transition-transform active:scale-[0.99] disabled:cursor-default disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100 sm:gap-3 sm:px-3">
         <CategoryIcon color={c?.color ?? "#7A7468"} path={c?.icon ?? ""} />
         <span className="min-w-0">
           <span title={t.description || c?.name} className="block truncate text-sm font-semibold text-foreground sm:text-base">{t.description || c?.name}</span>
@@ -503,28 +525,38 @@ function History() {
                 </svg>
               </div>
 
-              {detail.id.startsWith("recurring-preview:") && detail.type === "income" ? (
+              {detail.id.startsWith("recurring-preview:") ? (
                 <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => { setEditing(detail); setEditingOccurrence({ transactionId: detail.id.split(":")[1]!, occurrenceDate: detail.id.split(":")[2] ?? detail.transaction_date }); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand px-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                    Editar ocorrência
+                  </button>
                   <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card px-2 text-sm font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                     Excluir ocorrência
                   </button>
-                  <button type="button" onClick={anticipateOccurrence} disabled={recurrenceActionSaving} className="min-h-12 rounded-2xl bg-brand px-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-brand/90 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
-                    {recurrenceActionSaving ? "Salvando..." : "Antecipar para hoje"}
-                  </button>
+                  {detail.type === "income" && (
+                    <button type="button" onClick={anticipateOccurrence} disabled={recurrenceActionSaving} className="col-span-2 min-h-12 rounded-2xl bg-brand/10 px-2 text-sm font-bold text-brand transition-colors hover:bg-brand/15 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                      {recurrenceActionSaving ? "Salvando..." : "Antecipar para hoje"}
+                    </button>
+                  )}
                 </div>
               ) : (
-                <div className={`mt-3 grid gap-2 ${detail.type === "expense" && !detail.paid ? "grid-cols-3" : "grid-cols-2"}`}>
+                <div className="mt-3 grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                     Excluir
                   </button>
+                  <button type="button" onClick={() => { setEditing(detail); setEditingOccurrence(null); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+                    Editar
+                  </button>
+                  {detail.is_recurring && (
+                    <button type="button" onClick={() => setSeriesDel(detail)} className="col-span-2 min-h-12 rounded-2xl border border-expense-fg/30 bg-expense-bg/50 px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                      Excluir lançamento fixo e todas as próximas ocorrências
+                    </button>
+                  )}
                   {detail.type === "expense" && !detail.paid && (
-                    <button type="button" onClick={markAsPaid} disabled={paying} className="min-h-12 rounded-2xl border border-income-fg/30 bg-income-bg font-bold text-income-fg transition-colors hover:bg-income-bg/80 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-income-fg/50">
+                    <button type="button" onClick={markAsPaid} disabled={paying} className="col-span-2 min-h-12 rounded-2xl border border-income-fg/30 bg-income-bg font-bold text-income-fg transition-colors hover:bg-income-bg/80 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-income-fg/50">
                       {paying ? "Salvando..." : "Pagar"}
                     </button>
                   )}
-                  <button type="button" onClick={() => { setEditing(detail); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
-                    Editar
-                  </button>
                 </div>
               )}
             </div>
@@ -571,6 +603,21 @@ function History() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={remove} className="bg-expense-fg text-white hover:bg-expense-fg/90">{del?.id.startsWith("recurring-preview:") ? "Excluir ocorrência" : "Excluir"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!seriesDel} onOpenChange={(o) => !o && setSeriesDel(null)}>
+        <AlertDialogContent className="rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir lançamento fixo?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {seriesDel && `“${seriesDel.description}” será removido junto com todas as próximas ocorrências e alterações individuais. Esta ação não pode ser desfeita.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Manter lançamento</AlertDialogCancel>
+            <AlertDialogAction onClick={removeSeries} className="bg-expense-fg text-white hover:bg-expense-fg/90">Excluir toda a recorrência</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
