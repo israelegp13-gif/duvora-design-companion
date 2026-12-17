@@ -538,6 +538,9 @@ function History() {
                       {recurrenceActionSaving ? "Salvando..." : "Antecipar para hoje"}
                     </button>
                   )}
+                  <button type="button" onClick={() => { const original = txs.find((tx) => tx.id === detail.id.split(":")[1]); if (original) setSeriesDel(original); }} className="col-span-2 min-h-12 rounded-2xl border border-expense-fg/30 bg-expense-bg/50 px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                    Excluir lançamento fixo e todas as próximas ocorrências
+                  </button>
                 </div>
               ) : (
                 <div className="mt-3 grid grid-cols-2 gap-2">
