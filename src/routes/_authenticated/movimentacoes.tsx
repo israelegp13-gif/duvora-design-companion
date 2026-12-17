@@ -544,8 +544,8 @@ function History() {
                       {recurrenceActionSaving ? "Salvando..." : "Antecipar para hoje"}
                     </button>
                   )}
-                  <button type="button" onClick={() => { const original = txs.find((tx) => tx.id === detail.id.split(":")[1]); if (original) setSeriesDel(original); }} className="col-span-2 min-h-12 rounded-xl bg-expense-fg px-3 text-center text-sm font-bold leading-tight text-white shadow-sm transition-colors hover:brightness-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
-                    Excluir lançamento fixo e todas as próximas ocorrências
+                  <button type="button" onClick={() => { const original = txs.find((tx) => tx.id === detail.id.split(":")[1]); if (original) setSeriesDel(original); }} className="col-span-2 justify-self-center py-1 text-xs font-medium text-expense-fg underline-offset-4 transition-colors hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                    Excluir lançamento e todas as outras ocorrências
                   </button>
                 </div>
               ) : (
@@ -563,8 +563,8 @@ function History() {
                       <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-xl border-2 border-expense-fg bg-card px-2 text-sm font-bold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
                         Excluir ocorrência
                       </button>
-                      <button type="button" onClick={() => setSeriesDel(detail)} className="col-span-2 min-h-12 rounded-xl bg-expense-fg px-3 text-center text-sm font-bold leading-tight text-white shadow-sm transition-colors hover:brightness-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
-                        Excluir lançamento fixo e todas as próximas ocorrências
+                      <button type="button" onClick={() => setSeriesDel(detail)} className="col-span-2 justify-self-center py-1 text-xs font-medium text-expense-fg underline-offset-4 transition-colors hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                        Excluir lançamento e todas as outras ocorrências
                       </button>
                     </>
                   )}
