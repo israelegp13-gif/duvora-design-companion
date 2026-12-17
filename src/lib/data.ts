@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { RecurrenceException, Tx } from "@/lib/finance";
+import type { RecurrenceException, RecurrenceOverride, Tx } from "@/lib/finance";
 
 export type Profile = { id: string; name: string; email: string | null; avatar_url: string | null; notify_enabled: boolean };
 export type Category = { id: string; name: string; type: "expense" | "income"; icon: string; color: string; sort: number; couple_id: string | null };
@@ -93,13 +93,37 @@ export function useTransactions(coupleId: string | undefined) {
         .select("transaction_id,occurrence_date,action,moved_to_date")
         .eq("couple_id", coupleId);
       if (exceptionError) throw exceptionError;
+      const { data: overrides, error: overrideError } = await supabase
+        .from("recurrence_occurrence_overrides")
+        .select("transaction_id,occurrence_date,type,amount_cents,description,category_id,notes,account_id,paid")
+        .eq("couple_id", coupleId);
+      if (overrideError) throw overrideError;
       const byTransaction = new Map<string, RecurrenceException[]>();
       for (const item of exceptions ?? []) {
         const rows = byTransaction.get(item.transaction_id) ?? [];
         rows.push({ occurrence_date: item.occurrence_date, action: item.action as RecurrenceException["action"], moved_to_date: item.moved_to_date });
         byTransaction.set(item.transaction_id, rows);
       }
-      return all.map((tx) => ({ ...tx, recurrence_exceptions: byTransaction.get(tx.id) ?? [] }));
+      const overridesByTransaction = new Map<string, RecurrenceOverride[]>();
+      for (const item of overrides ?? []) {
+        const rows = overridesByTransaction.get(item.transaction_id) ?? [];
+        rows.push({
+          occurrence_date: item.occurrence_date,
+          type: item.type as RecurrenceOverride["type"],
+          amount_cents: Number(item.amount_cents),
+          description: item.description,
+          category_id: item.category_id,
+          notes: item.notes,
+          account_id: item.account_id,
+          paid: item.paid,
+        });
+        overridesByTransaction.set(item.transaction_id, rows);
+      }
+      return all.map((tx) => ({
+        ...tx,
+        recurrence_exceptions: byTransaction.get(tx.id) ?? [],
+        recurrence_overrides: overridesByTransaction.get(tx.id) ?? [],
+      }));
     },
   });
 }
