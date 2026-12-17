@@ -544,9 +544,11 @@ function History() {
                 </div>
               ) : (
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
-                    Excluir
-                  </button>
+                  {!detail.is_recurring && (
+                    <button type="button" onClick={() => setDel(detail)} className="min-h-12 rounded-2xl border border-expense-fg/30 bg-card font-semibold text-expense-fg transition-colors hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/50">
+                      Excluir
+                    </button>
+                  )}
                   <button type="button" onClick={() => { setEditing(detail); setEditingOccurrence(null); setDetail(null); setEditOpen(true); }} className="min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
                     Editar
                   </button>
@@ -577,7 +579,7 @@ function History() {
             aria-haspopup="dialog"
             aria-expanded={editOpen && !editing}
             title="Novo lançamento"
-            onClick={() => { setEditing(null); setEditOpen(true); }}
+            onClick={() => { setEditing(null); setEditingOccurrence(null); setEditOpen(true); }}
             className="pointer-events-auto ml-auto flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-mint text-brand shadow-(--shadow-fab) transition-transform duration-150 hover:scale-[1.02] active:scale-[0.96] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50"
           >
             <Plus aria-hidden="true" className="size-6" strokeWidth={2.5} />
