@@ -678,6 +678,80 @@ export type Database = {
         }
         Relationships: []
       }
+      recurrence_occurrence_overrides: {
+        Row: {
+          account_id: string | null
+          amount_cents: number
+          category_id: string
+          couple_id: string
+          description: string
+          id: string
+          notes: string
+          occurrence_date: string
+          paid: boolean
+          transaction_id: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          account_id?: string | null
+          amount_cents: number
+          category_id: string
+          couple_id: string
+          description?: string
+          id?: string
+          notes?: string
+          occurrence_date: string
+          paid?: boolean
+          transaction_id: string
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          amount_cents?: number
+          category_id?: string
+          couple_id?: string
+          description?: string
+          id?: string
+          notes?: string
+          occurrence_date?: string
+          paid?: boolean
+          transaction_id?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurrence_occurrence_overrides_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurrence_occurrence_overrides_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurrence_occurrence_overrides_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurrence_occurrence_overrides_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recurrence_exceptions: {
         Row: {
           action: string
