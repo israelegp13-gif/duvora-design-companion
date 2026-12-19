@@ -144,8 +144,16 @@ function GoalsPage() {
 
   const removeGoal = useMutation({
     mutationFn: async (goal: GoalRow) => {
-      const { error } = await supabase.from("goals").delete().eq("id", goal.id).eq("couple_id", couple?.coupleId);
+      if (!couple?.coupleId) throw new Error("Não encontramos seu casal. Atualize a página e tente novamente.");
+      const { data, error } = await supabase
+        .from("goals")
+        .delete()
+        .eq("id", goal.id)
+        .eq("couple_id", couple.coupleId)
+        .select("id")
+        .maybeSingle();
       if (error) throw error;
+      if (!data) throw new Error("O banco não autorizou a exclusão. Atualize a página; se continuar, confirme se a migration de permissões foi executada no Supabase.");
       return goal;
     },
     onSuccess: async (goal) => {
