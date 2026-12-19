@@ -80,6 +80,7 @@ function GoalsPage() {
   useEffect(() => { if (novo) setCreateOpen(true); }, [novo]);
   const [contributeGoal, setContributeGoal] = useState<GoalRow | null>(null);
   const [deleteGoal, setDeleteGoal] = useState<GoalRow | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [filter, setFilter] = useState<"all" | Scope>("all");
   const { data: accountData } = useAccounts(couple?.coupleId);
   const { data: transactions = [] } = useTransactions(couple?.coupleId);
@@ -150,6 +151,7 @@ function GoalsPage() {
     onSuccess: async (goal) => {
       await qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] });
       setDeleteGoal(null);
+      setDeleteConfirmation("");
       toast.success("Objetivo excluído", { description: goal.name + " foi removido." });
     },
     onError: (error) => toast.error("Não foi possível excluir o objetivo", { description: error.message }),
@@ -246,7 +248,7 @@ function GoalsPage() {
                   <span className="text-xs text-muted-foreground">{done ? "A meta virou conquista." : brl(remaining) + " para alcançar"}</span>
                   <div className="flex flex-wrap items-center gap-2">
                     {!done && <button type="button" onClick={() => setContributeGoal(goal)} className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100">Guardar valor</button>}
-                    <button type="button" onClick={() => setDeleteGoal(goal)} aria-label={"Excluir objetivo " + goal.name} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-expense-fg/40 px-3 text-sm font-semibold text-expense-fg hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/40">
+                    <button type="button" onClick={() => { setDeleteConfirmation(""); setDeleteGoal(goal); }} aria-label={"Excluir objetivo " + goal.name} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-expense-fg/40 px-3 text-sm font-semibold text-expense-fg hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/40">
                       <Trash2 aria-hidden="true" className="size-4" /> Excluir
                     </button>
                   </div>
@@ -286,18 +288,31 @@ function GoalsPage() {
         goal={contributeGoal} onOpenChange={(open) => !open && setContributeGoal(null)}
         pending={contribute.isPending} onContribute={(values) => contribute.mutate(values)}
       />
-      <Dialog open={!!deleteGoal} onOpenChange={(open) => !open && !removeGoal.isPending && setDeleteGoal(null)}>
-        <DialogContent className="rounded-3xl bg-cream sm:max-w-[420px]">
+      <Dialog open={!!deleteGoal} onOpenChange={(open) => { if (!open && !removeGoal.isPending) { setDeleteGoal(null); setDeleteConfirmation(""); } }}>
+        <DialogContent className="rounded-3xl bg-cream sm:max-w-[440px]">
           <DialogHeader className="text-left">
-            <DialogTitle className="font-serif text-2xl font-normal text-brand">Excluir objetivo?</DialogTitle>
-            <DialogDescription>
-              {deleteGoal ? "Você está prestes a excluir “" + deleteGoal.name + "”. Essa ação não pode ser desfeita." : "Essa ação não pode ser desfeita."}
+            <DialogTitle className="font-serif text-2xl font-normal text-brand">Antes de deixar esse objetivo para trás...</DialogTitle>
+            <DialogDescription className="space-y-2 text-sm leading-relaxed">
+              <span className="block font-semibold text-foreground">Você realmente quer desistir de “{deleteGoal?.name ?? "seu objetivo"}”?</span>
+              <span className="block">Às vezes, um plano precisa de mais tempo — não de ser abandonado. Vale a pena pausar e pensar se esse sonho ainda faz sentido para você.</span>
+              <span className="block font-medium text-expense-fg">Se excluir, o objetivo e seu histórico serão removidos permanentemente. O valor que já foi reservado na conta não será devolvido automaticamente.</span>
             </DialogDescription>
           </DialogHeader>
-          <div className="flex gap-2 pt-2">
-            <Button type="button" variant="outline" disabled={removeGoal.isPending} onClick={() => setDeleteGoal(null)} className="min-h-11 flex-1 rounded-xl">Cancelar</Button>
-            <Button type="button" disabled={!deleteGoal || removeGoal.isPending} onClick={() => deleteGoal && removeGoal.mutate(deleteGoal)} className="min-h-11 flex-1 rounded-xl bg-expense-fg text-white hover:bg-expense-fg/90">
-              {removeGoal.isPending ? "Excluindo..." : "Sim, excluir"}
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+            Para confirmar, escreva <span className="font-bold text-expense-fg">quero excluir</span>
+            <input
+              autoComplete="off"
+              value={deleteConfirmation}
+              onChange={(event) => setDeleteConfirmation(event.target.value)}
+              placeholder="Digite: quero excluir"
+              disabled={removeGoal.isPending}
+              className="min-h-12 rounded-xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
+            />
+          </label>
+          <div className="flex gap-2 pt-1">
+            <Button type="button" variant="outline" disabled={removeGoal.isPending} onClick={() => { setDeleteGoal(null); setDeleteConfirmation(""); }} className="min-h-11 flex-1 rounded-xl">Manter meu objetivo</Button>
+            <Button type="button" disabled={!deleteGoal || deleteConfirmation.trim().toLocaleLowerCase("pt-BR") !== "quero excluir" || removeGoal.isPending} onClick={() => deleteGoal && removeGoal.mutate(deleteGoal)} className="min-h-11 flex-1 rounded-xl bg-expense-fg text-white hover:bg-expense-fg/90">
+              {removeGoal.isPending ? "Excluindo..." : "Confirmar exclusão"}
             </Button>
           </div>
         </DialogContent>
