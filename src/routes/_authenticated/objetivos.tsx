@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CalendarDays, CarFront, Check, CircleDollarSign, House, Plane, Plus, ShieldCheck, Sparkles, Target, Wallet } from "lucide-react";
+import { CalendarDays, CarFront, Check, CircleDollarSign, House, Plane, Plus, ShieldCheck, Sparkles, Target, Trash2, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -79,6 +79,7 @@ function GoalsPage() {
   const { novo, ideia, icone } = Route.useSearch();
   useEffect(() => { if (novo) setCreateOpen(true); }, [novo]);
   const [contributeGoal, setContributeGoal] = useState<GoalRow | null>(null);
+  const [deleteGoal, setDeleteGoal] = useState<GoalRow | null>(null);
   const [filter, setFilter] = useState<"all" | Scope>("all");
   const { data: accountData } = useAccounts(couple?.coupleId);
   const { data: transactions = [] } = useTransactions(couple?.coupleId);
@@ -138,6 +139,20 @@ function GoalsPage() {
       toast.success(complete ? "Sonho realizado! 🎉" : "Objetivo criado", { description: complete ? name + " já está completo." : "Cada passo deixa esse plano mais perto." });
     },
     onError: (error) => toast.error("Não foi possível criar o objetivo", { description: error.message }),
+  });
+
+  const removeGoal = useMutation({
+    mutationFn: async (goal: GoalRow) => {
+      const { error } = await supabase.from("goals").delete().eq("id", goal.id).eq("couple_id", couple?.coupleId);
+      if (error) throw error;
+      return goal;
+    },
+    onSuccess: async (goal) => {
+      await qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] });
+      setDeleteGoal(null);
+      toast.success("Objetivo excluído", { description: goal.name + " foi removido." });
+    },
+    onError: (error) => toast.error("Não foi possível excluir o objetivo", { description: error.message }),
   });
 
   const contribute = useMutation({
@@ -229,7 +244,12 @@ function GoalsPage() {
                 <p className={"mt-3 break-words text-sm leading-relaxed " + (done ? "font-semibold text-income-fg" : "text-muted-foreground")}>{effort(goal.target_cents, goal.current_cents, goal.target_date)}</p>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-track pt-3">
                   <span className="text-xs text-muted-foreground">{done ? "A meta virou conquista." : brl(remaining) + " para alcançar"}</span>
-                  {!done && <button type="button" onClick={() => setContributeGoal(goal)} className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100">Guardar valor</button>}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!done && <button type="button" onClick={() => setContributeGoal(goal)} className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100">Guardar valor</button>}
+                    <button type="button" onClick={() => setDeleteGoal(goal)} aria-label={"Excluir objetivo " + goal.name} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-expense-fg/40 px-3 text-sm font-semibold text-expense-fg hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/40">
+                      <Trash2 aria-hidden="true" className="size-4" /> Excluir
+                    </button>
+                  </div>
                 </div>
               </li>
             );
@@ -266,6 +286,22 @@ function GoalsPage() {
         goal={contributeGoal} onOpenChange={(open) => !open && setContributeGoal(null)}
         pending={contribute.isPending} onContribute={(values) => contribute.mutate(values)}
       />
+      <Dialog open={!!deleteGoal} onOpenChange={(open) => !open && !removeGoal.isPending && setDeleteGoal(null)}>
+        <DialogContent className="rounded-3xl bg-cream sm:max-w-[420px]">
+          <DialogHeader className="text-left">
+            <DialogTitle className="font-serif text-2xl font-normal text-brand">Excluir objetivo?</DialogTitle>
+            <DialogDescription>
+              {deleteGoal ? "Você está prestes a excluir “" + deleteGoal.name + "”. Essa ação não pode ser desfeita." : "Essa ação não pode ser desfeita."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2 pt-2">
+            <Button type="button" variant="outline" disabled={removeGoal.isPending} onClick={() => setDeleteGoal(null)} className="min-h-11 flex-1 rounded-xl">Cancelar</Button>
+            <Button type="button" disabled={!deleteGoal || removeGoal.isPending} onClick={() => deleteGoal && removeGoal.mutate(deleteGoal)} className="min-h-11 flex-1 rounded-xl bg-expense-fg text-white hover:bg-expense-fg/90">
+              {removeGoal.isPending ? "Excluindo..." : "Sim, excluir"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
