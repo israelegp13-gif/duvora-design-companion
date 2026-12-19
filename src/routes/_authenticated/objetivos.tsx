@@ -8,8 +8,8 @@ import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { useCouple } from "@/lib/data";
-import { addDays, addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
+import { useAccounts, useCouple, useTransactions } from "@/lib/data";
+import { accountBalance, addDays, addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -80,6 +80,13 @@ function GoalsPage() {
   useEffect(() => { if (novo) setCreateOpen(true); }, [novo]);
   const [contributeGoal, setContributeGoal] = useState<GoalRow | null>(null);
   const [filter, setFilter] = useState<"all" | Scope>("all");
+  const { data: accountData } = useAccounts(couple?.coupleId);
+  const { data: transactions = [] } = useTransactions(couple?.coupleId);
+  const activeAccounts = (accountData?.accounts ?? []).filter((account) => !account.archived_at).map((account) => ({
+    id: account.id,
+    label: [account.bank, account.name, account.owner_id === couple?.userId ? "Minha conta" : account.owner_id ? "Conta do parceiro" : "Compartilhada"].filter(Boolean).join(" · "),
+    balance: accountBalance(account, transactions, accountData?.adjustments ?? [], accountData?.transfers ?? [], todayISO()),
+  }));
 
   const { data: goals = [], isLoading, isError } = useQuery({
     queryKey: ["goals", couple?.coupleId],
@@ -93,19 +100,40 @@ function GoalsPage() {
   });
 
   const createGoal = useMutation({
-    mutationFn: async (values: { name: string; target: number; current: number; icon: IconName; scope: Scope; date: string | null }) => {
+    mutationFn: async (values: { name: string; target: number; current: number; icon: IconName; scope: Scope; date: string | null; accountId: string | null }) => {
       if (!couple) throw new Error("Não encontramos seu casal.");
       const complete = values.current >= values.target;
+      let adjustmentId: string | null = null;
+      if (values.current > 0) {
+        if (!values.accountId) throw new Error("Escolha a conta de onde sairá o valor já guardado.");
+        const account = activeAccounts.find((item) => item.id === values.accountId);
+        if (!account || account.balance < values.current) throw new Error("O saldo disponível dessa conta é insuficiente para esse aporte.");
+        const { data: adjustment, error: adjustmentError } = await supabase.from("account_adjustments").insert({
+          couple_id: couple.coupleId, account_id: values.accountId, user_id: couple.userId,
+          delta_cents: -values.current, reason: "Reserva para objetivo: " + values.name.trim(),
+        }).select("id").single();
+        if (adjustmentError) throw adjustmentError;
+        adjustmentId = adjustment.id;
+      }
       const { error } = await supabase.from("goals").insert({
         couple_id: couple.coupleId, created_by: couple.userId, owner_id: values.scope === "individual" ? couple.userId : null,
         scope: values.scope, name: values.name.trim(), target_cents: values.target, current_cents: values.current,
         icon: values.icon, target_date: values.date, completed_at: complete ? new Date().toISOString() : null,
       });
-      if (error) throw error;
+      if (error) {
+        if (adjustmentId) {
+          const { error: rollbackError } = await supabase.from("account_adjustments").delete().eq("id", adjustmentId);
+          if (rollbackError) throw new Error("O objetivo não foi criado e não conseguimos reverter a reserva automaticamente. Atualize os saldos e entre em contato com o suporte.");
+        }
+        throw error;
+      }
       return { complete, name: values.name };
     },
     onSuccess: async ({ complete, name }) => {
-      await qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] }),
+        qc.invalidateQueries({ queryKey: ["accounts", couple?.coupleId] }),
+      ]);
       setCreateOpen(false);
       toast.success(complete ? "Sonho realizado! 🎉" : "Objetivo criado", { description: complete ? name + " já está completo." : "Cada passo deixa esse plano mais perto." });
     },
@@ -232,7 +260,7 @@ function GoalsPage() {
 
       <GoalForm
         open={createOpen} onOpenChange={setCreateOpen} hasPartner={!!couple?.partner} initialIdea={ideia} initialIcon={icone}
-        pending={createGoal.isPending} onCreate={(values) => createGoal.mutate(values)}
+        pending={createGoal.isPending} accounts={activeAccounts} onCreate={(values) => createGoal.mutate(values)}
       />
       <ContributionForm
         goal={contributeGoal} onOpenChange={(open) => !open && setContributeGoal(null)}
@@ -242,13 +270,15 @@ function GoalsPage() {
   );
 }
 
-function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initialIcon, onCreate }: {
+function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initialIcon, accounts, onCreate }: {
   open: boolean; onOpenChange: (open: boolean) => void; hasPartner: boolean; pending: boolean; initialIdea?: string | undefined; initialIcon?: IconName | undefined;
-  onCreate: (values: { name: string; target: number; current: number; icon: IconName; scope: Scope; date: string | null }) => void;
+  accounts: { id: string; label: string; balance: number }[];
+  onCreate: (values: { name: string; target: number; current: number; icon: IconName; scope: Scope; date: string | null; accountId: string | null }) => void;
 }) {
   const [name, setName] = useState(initialIdea ?? "");
   const [targetInput, setTargetInput] = useState("");
   const [currentInput, setCurrentInput] = useState("");
+  const [accountId, setAccountId] = useState("");
   const [icon, setIcon] = useState<IconName>(initialIcon ?? "sparkles");
   const [scope, setScope] = useState<Scope>(hasPartner ? "couple" : "individual");
   const [date, setDate] = useState("");
@@ -257,14 +287,15 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
 
   const target = parseMoney(targetInput);
   const current = readMoney(currentInput);
+  const selectedAccount = accounts.find((account) => account.id === accountId) ?? null;
   const months = date ? monthsUntil(date) : null;
   const monthly = target !== null && current !== null && months ? Math.ceil(Math.max(0, target - current) / months) : null;
 
-  const reset = () => { setName(initialIdea ?? ""); setTargetInput(""); setCurrentInput(""); setIcon(initialIcon ?? "sparkles"); setScope(hasPartner ? "couple" : "individual"); setDate(""); setDateChoice(null); };
+  const reset = () => { setName(initialIdea ?? ""); setTargetInput(""); setCurrentInput(""); setAccountId(""); setIcon(initialIcon ?? "sparkles"); setScope(hasPartner ? "couple" : "individual"); setDate(""); setDateChoice(null); };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim() || !target || current === null || current > target || !hasPartner && scope === "couple" || (date && date <= todayISO())) return;
-    onCreate({ name: name.trim(), target, current, icon, scope, date: date || null });
+    if (!name.trim() || !target || current === null || current > target || (current > 0 && (!selectedAccount || selectedAccount.balance < current)) || !hasPartner && scope === "couple" || (date && date <= todayISO())) return;
+    onCreate({ name: name.trim(), target, current, icon, scope, date: date || null, accountId: current > 0 ? accountId : null });
     reset();
   };
   const chooseIdea = (idea: { label: string; icon: IconName }) => { setName(idea.label === "Outro" ? "" : idea.label); setIcon(idea.icon); };
@@ -311,6 +342,22 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
             </label>
           </div>
 
+          {current !== null && current > 0 && (
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold text-foreground">De qual conta sairá o valor já guardado?</legend>
+              {accounts.length > 0 ? (
+                <>
+                  <select value={accountId} onChange={(event) => setAccountId(event.target.value)} required className="min-h-12 w-full rounded-2xl border border-track bg-card px-3 text-sm font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+                    <option value="">Selecione uma conta</option>
+                    {accounts.map((account) => <option key={account.id} value={account.id}>{account.label} · disponível {brl(account.balance)}</option>)}
+                  </select>
+                  {selectedAccount && selectedAccount.balance < current && <p className="mt-1.5 text-xs text-expense-fg">Saldo insuficiente. Disponível: {brl(selectedAccount.balance)}.</p>}
+                  <p className="mt-1.5 text-xs text-muted-foreground">Esse valor será reservado e descontado do saldo disponível da conta, sem ser lançado como despesa.</p>
+                </>
+              ) : <p className="rounded-xl bg-expense-bg p-3 text-xs text-expense-fg">Cadastre uma conta bancária antes de informar um valor já guardado para este objetivo.</p>}
+            </fieldset>
+          )}
+
           <fieldset>
             <legend className="mb-2 text-sm font-semibold text-foreground">Escolha um ícone</legend>
             <div className="flex flex-wrap gap-2">
@@ -351,8 +398,8 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
             <p className="mt-1 text-sm text-income-fg">{!target || current === null ? "Informe os valores da meta para ver o cálculo." : current > target ? "O valor já guardado não pode superar a meta." : !date ? "Escolha um prazo para calcular quanto guardar por mês." : !monthly ? "Objetivo já alcançado." : "Guardar " + brl(monthly) + "/mês por " + months + " meses."}</p>
           </section>
 
-          <p className="text-xs text-muted-foreground">{!target ? "Informe um valor para liberar a criação do objetivo." : current === null || current > target ? "Revise o valor já guardado antes de continuar." : !hasPartner && scope === "couple" ? "Conecte seu parceiro para criar uma meta compartilhada." : date && date <= todayISO() ? "Escolha um prazo futuro." : "Você já pode criar este objetivo."}</p>
-          <Button type="submit" disabled={pending || !name.trim() || !target || current === null || current > target || (!hasPartner && scope === "couple") || !!(date && date <= todayISO())} className="min-h-12 rounded-2xl bg-brand text-base font-bold text-primary-foreground hover:bg-brand">
+          <p className="text-xs text-muted-foreground">{!target ? "Informe um valor para liberar a criação do objetivo." : current === null || current > target ? "Revise o valor já guardado antes de continuar." : current > 0 && (!selectedAccount || selectedAccount.balance < current) ? "Escolha uma conta com saldo suficiente para reservar o valor." : !hasPartner && scope === "couple" ? "Conecte seu parceiro para criar uma meta compartilhada." : date && date <= todayISO() ? "Escolha um prazo futuro." : "Você já pode criar este objetivo."}</p>
+          <Button type="submit" disabled={pending || !name.trim() || !target || current === null || current > target || (current > 0 && (!selectedAccount || selectedAccount.balance < current)) || (!hasPartner && scope === "couple") || !!(date && date <= todayISO())} className="min-h-12 rounded-2xl bg-brand text-base font-bold text-primary-foreground hover:bg-brand">
             {pending ? "Criando..." : "Criar objetivo"}
           </Button>
         </form>
