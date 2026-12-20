@@ -57,8 +57,6 @@ function MultiList({ values, options, onChange, label }: { values: string[]; opt
   );
 }
 
-const digitsToCents = (value: string) => value.replace(/\D/g, "") ? Number(value.replace(/\D/g, "")) : undefined;
-
 function AlignmentPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -176,7 +174,7 @@ function AlignmentPage() {
   return (
     <main className="fixed inset-0 z-[60] h-[100dvh] w-full overflow-y-auto overscroll-contain bg-cream pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <PageHeader eyebrow="CONEXÃO DO CASAL" title="Alinhamento financeiro" />
-      <section className="mx-5 -mt-5 rounded-3xl bg-card p-5 shadow-(--shadow-float) lg:mt-0 lg:max-w-[880px] lg:p-8">
+      <section className="mx-auto mt-2 w-[calc(100%-2rem)] max-w-[760px] rounded-[28px] bg-card p-5 shadow-(--shadow-float) sm:p-8">
         {isSummary ? (
           <div className="animate-fade-in">
             <div className="flex flex-col items-center text-center">
