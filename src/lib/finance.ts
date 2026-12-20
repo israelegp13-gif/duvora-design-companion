@@ -274,21 +274,28 @@ export const statusLabel = (type: TxType, paid: boolean) => (type === "expense" 
 /** Bank account balance: initial + audited adjustments + realized (paid and dated up to today) entries + realized transfers. */
 export type AccountTx = { account_id: string | null; type: TxType; amount_cents: number; transaction_date: string; paid: boolean };
 export type AccountTransfer = { from_account_id: string; to_account_id: string; amount_cents: number; transfer_date: string };
+export type AccountBalanceSnapshot = { account_id: string; period_end: string; closing_balance_cents: number; created_at: string };
 export function accountBalance(
   account: { id: string; initial_cents: number },
   txs: AccountTx[],
-  adjustments: { account_id: string; delta_cents: number; effective_date?: string }[],
+  adjustments: { account_id: string; delta_cents: number; created_at: string }[],
   transfers: AccountTransfer[],
   today: string,
+  snapshots: AccountBalanceSnapshot[] = [],
 ) {
-  let b = account.initial_cents;
-  for (const a of adjustments) if (a.account_id === account.id && (!a.effective_date || a.effective_date <= today)) b += a.delta_cents;
+  const snapshot = snapshots
+    .filter((item) => item.account_id === account.id && item.period_end <= today)
+    .sort((a, b) => b.period_end.localeCompare(a.period_end) || b.created_at.localeCompare(a.created_at))[0];
+  let b = snapshot?.closing_balance_cents ?? account.initial_cents;
+  for (const a of adjustments) {
+    if (a.account_id === account.id && (!snapshot || a.created_at > snapshot.created_at)) b += a.delta_cents;
+  }
   for (const t of txs) {
-    if (t.account_id !== account.id || !t.paid || t.transaction_date > today) continue;
+    if (t.account_id !== account.id || !t.paid || t.transaction_date > today || (snapshot && t.transaction_date <= snapshot.period_end)) continue;
     b += t.type === "income" ? t.amount_cents : -t.amount_cents;
   }
   for (const t of transfers) {
-    if (t.transfer_date > today) continue;
+    if (t.transfer_date > today || (snapshot && t.transfer_date <= snapshot.period_end)) continue;
     if (t.from_account_id === account.id) b -= t.amount_cents;
     if (t.to_account_id === account.id) b += t.amount_cents;
   }
