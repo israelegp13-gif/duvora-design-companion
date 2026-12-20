@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, CircleDollarSign, Download, FileText, TrendingDown, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
+import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { Logo } from "@/components/app/Logo";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,7 +12,7 @@ type View = "general" | "projection";
 type ReportPeriod = "month" | "quarter" | "year";
 type SpendingPace = "current" | "less" | "more";
 type Horizon = 3 | 6 | 12;
-type CategoryRow = { id: string; name: string; color: string; cents: number; percent: number };
+type CategoryRow = { id: string; name: string; color: string; icon: string; cents: number; percent: number };
 
 const PERIODS: { value: ReportPeriod; label: string }[] = [
   { value: "month", label: "Mês" }, { value: "quarter", label: "Trimestre" }, { value: "year", label: "Ano" },
@@ -86,6 +87,7 @@ function getCategoryRows(txs: Transaction[], type: "expense" | "income", categor
       id: row.category_id,
       name: category?.name ?? "Outros",
       color: category?.color ?? "#7A7468",
+      icon: category?.icon ?? "",
       cents: row.cents,
       percent: totalCents > 0 ? Math.round(row.cents / totalCents * 100) : 0,
     };
@@ -281,7 +283,7 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
       ) : isError ? (
         <p role="alert" className="mx-5 mt-5 rounded-2xl bg-expense-bg p-4 text-sm text-expense-fg">Não foi possível carregar os dados do relatório.</p>
       ) : view === "general" ? (
-        <section role="tabpanel" aria-label="Relatório geral" className="mt-3 lg:grid lg:grid-cols-2 lg:items-start dv-stagger">
+        <section role="tabpanel" aria-label="Relatório geral" className="report-panel-enter mt-3 lg:grid lg:grid-cols-2 lg:items-start dv-stagger">
           <section aria-label="Período do relatório" className="mx-5 rounded-3xl bg-card p-3 shadow-(--shadow-soft) lg:col-span-2">
             <div role="group" aria-label="Escolher mês, trimestre ou ano" className="grid grid-cols-3 gap-1 rounded-2xl bg-cream p-1">
               {PERIODS.map((item) => (
@@ -326,15 +328,15 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
           <section aria-label="Detalhamento por categoria" className="mx-5 mt-3 rounded-3xl bg-card p-4 shadow-(--shadow-soft)">
             <div className="flex gap-2">
               {(["expense", "income"] as const).map((kind) => (
-                <button key={kind} type="button" aria-pressed={categoryType === kind} onClick={() => setCategoryType(kind)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (categoryType === kind ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
+                <button key={kind} type="button" aria-pressed={categoryType === kind} onClick={() => setCategoryType(kind)} className={"category-switch-choice min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (categoryType === kind ? "is-selected border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
                   {kind === "expense" ? "Despesas" : "Receitas"}
                 </button>
               ))}
             </div>
 
-            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(116px,0.9fr)] items-center gap-2">
+            <div key={categoryType} className="category-switch-enter mt-3 grid grid-cols-[minmax(0,1fr)_minmax(116px,0.9fr)] items-center gap-2">
               <div className="relative mx-auto aspect-square w-full max-w-[180px]">
-                <svg className="size-full" viewBox="0 0 160 160" role="img" aria-label={"Gráfico de " + (categoryType === "expense" ? "despesas" : "receitas") + " por categoria"}>
+                <svg className="category-donut-enter size-full" viewBox="0 0 160 160" role="img" aria-label={"Gráfico de " + (categoryType === "expense" ? "despesas" : "receitas") + " por categoria"}>
                   <g transform="rotate(-90 80 80)">
                     <circle cx="80" cy="80" r="58" fill="none" className="stroke-track" strokeWidth="24" />
                     {summary.categoryTotal > 0 && summary.rows.map((row, index) => {
@@ -356,10 +358,10 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
             {summary.rows.length === 0 ? (
               <p className="py-3 text-center text-sm text-muted-foreground">Sem {categoryType === "expense" ? "despesas" : "receitas"} neste período.</p>
             ) : (
-              <ul className="mt-2 flex flex-col gap-2">
+              <ul key={categoryType} className="mt-2 flex flex-col gap-2 category-list-enter">
                 {summary.rows.map((row) => (
-                  <li key={row.id} className="grid grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-2 text-xs">
-                    <span aria-hidden="true" className="size-2.5 rounded-[3px]" style={{ backgroundColor: row.color }} />
+                  <li key={row.id} className="category-row-enter grid grid-cols-[28px_minmax(0,1fr)_auto_auto] items-center gap-2 text-xs">
+                    <span key={categoryType + "-" + row.id} className="category-icon-enter"><CategoryIcon color={row.color} path={row.icon} size={28} /></span>
                     <span className="min-w-0 truncate text-foreground">{row.name}</span>
                     <span className="tabular-nums text-muted-foreground">{row.percent}%</span>
                     <span className="tabular-nums text-foreground">{brl(row.cents)}</span>
@@ -370,7 +372,7 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
           </section>
         </section>
       ) : (
-        <section role="tabpanel" aria-label="Projeção" className="mt-3 flex flex-col gap-3 px-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
+        <section role="tabpanel" aria-label="Projeção" className="report-panel-enter mt-3 flex flex-col gap-3 px-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
           <section aria-label="Saldo hoje e projeção" className={"rounded-3xl p-4 shadow-(--shadow-soft) lg:col-span-2 " + (projection.current < 0 ? "bg-[#B9654B] text-white" : "bg-brand text-primary-foreground")}>
             <p className={"text-xs font-semibold " + (projection.current < 0 ? "text-white/95" : "text-brand-soft")}>Saldo hoje</p>
             <p className="mt-1 font-serif text-[30px] font-semibold leading-tight">{brl(projection.current)}</p>
@@ -442,7 +444,7 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
                   return (
                     <g key={series.key}>
                       {active && <path d={area} fill={"url(#projection-area-" + series.key + ")"} />}
-                      <path d={series.line} fill="none" stroke={series.key === "less" ? "url(#projection-less-line)" : color} strokeWidth={active ? 3.6 : 1.9} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={series.key === "current" ? undefined : "5 5"} opacity={active ? 1 : 0.48} filter={active ? "url(#projection-line-glow)" : undefined} className="projection-line-draw" style={{ animationDelay: (series.key === "current" ? 0 : series.key === "less" ? 120 : 240) + "ms" }} />
+                      <path d={series.line} fill="none" stroke={series.key === "less" ? "url(#projection-less-line)" : color} strokeWidth={active ? 3.6 : 1.9} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={series.key === "current" ? undefined : "5 5"} opacity={active ? 1 : 0.48} filter={active ? "url(#projection-line-glow)" : undefined} className="projection-line-draw" style={{ animationDelay: (series.key === "current" ? 0 : series.key === "less" ? 420 : 840) + "ms" }} />
                       <circle cx={first.x} cy={first.y} r={active ? 3.5 : 2.5} fill={color} opacity={active ? 1 : 0.55} />
                       <circle cx={last.x} cy={last.y} r={active ? 5.5 : 3.5} fill={color} stroke="var(--card)" strokeWidth="2.5" />
                     </g>

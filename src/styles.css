@@ -420,9 +420,25 @@
 @keyframes projection-line-draw { from { stroke-dasharray: 1200; stroke-dashoffset: 1200; } to { stroke-dasharray: 1200; stroke-dashoffset: 0; } }
 @keyframes projection-step-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
 .projection-chart-enter { transform-origin: center; animation: projection-chart-enter 520ms cubic-bezier(.22, 1, .36, 1) both; }
-.projection-line-draw { animation: projection-line-draw 1050ms cubic-bezier(.22, 1, .36, 1) both; }
+.projection-line-draw { animation: projection-line-draw 2200ms cubic-bezier(.35, .05, .2, 1) both; }
 .projection-choice { transform: translateY(0); }
 .projection-choice:active { transform: scale(.97); }
 .projection-choice.is-selected { animation: pop 360ms cubic-bezier(.22, 1.2, .36, 1) both; }
 .projection-step { animation: projection-step-enter 620ms cubic-bezier(.22, 1, .36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .projection-chart-enter, .projection-line-draw, .projection-choice.is-selected, .projection-step { animation: none !important; } }
+
+
+/* Relatórios: transições guiadas pela troca de contexto, com ritmo de percurso. */
+@keyframes report-panel-enter { from { opacity: 0; transform: translateY(12px); filter: blur(2px); } 65% { opacity: 1; filter: blur(0); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+@keyframes category-icon-enter { 0% { opacity: 0; transform: translateY(5px) scale(.72) rotate(-9deg); } 70% { opacity: 1; transform: translateY(-1px) scale(1.06) rotate(2deg); } 100% { opacity: 1; transform: none; } }
+@keyframes category-donut-enter { from { opacity: .35; transform: scale(.94) rotate(-12deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+.report-panel-enter { animation: report-panel-enter 680ms cubic-bezier(.2, .75, .25, 1) both; }
+.category-switch-enter { animation: report-panel-enter 620ms cubic-bezier(.2, .75, .25, 1) both; }
+.category-donut-enter { transform-origin: center; animation: category-donut-enter 850ms cubic-bezier(.2, .8, .25, 1) both; }
+.category-list-enter > .category-row-enter { animation: report-panel-enter 520ms cubic-bezier(.2, .75, .25, 1) both; }
+.category-list-enter > .category-row-enter:nth-child(2) { animation-delay: 55ms; }
+.category-list-enter > .category-row-enter:nth-child(3) { animation-delay: 110ms; }
+.category-list-enter > .category-row-enter:nth-child(4) { animation-delay: 165ms; }
+.category-icon-enter { display: inline-flex; animation: category-icon-enter 560ms cubic-bezier(.2, .9, .25, 1) both; }
+.category-switch-choice.is-selected { animation: pop 380ms cubic-bezier(.22, 1.2, .36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .report-panel-enter, .category-switch-enter, .category-donut-enter, .category-list-enter > .category-row-enter, .category-icon-enter, .category-switch-choice.is-selected { animation: none !important; } }
