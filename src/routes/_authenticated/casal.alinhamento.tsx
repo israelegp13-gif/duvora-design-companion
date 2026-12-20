@@ -226,8 +226,8 @@ function AlignmentPage() {
         ) : (
           <div>
             <div className="flex items-center justify-between gap-3 text-sm font-semibold text-muted-foreground"><span>Pergunta {progress.current} de {progress.total}</span><span className="text-xs text-brand">Uma conversa sem julgamentos</span></div>
-            <Progress value={progress.percent} className="mt-3 h-2 bg-track [&>div]:bg-brand" aria-label={`Progresso: pergunta ${progress.current} de ${progress.total}`} />
-            <div key={step} className="mt-6 animate-fade-in">
+            <Progress value={progress.percent} className="mt-3 h-2 bg-track [&>div]:bg-brand [&>div]:transition-all [&>div]:duration-500 motion-reduce:[&>div]:transition-none" aria-label={`Progresso: pergunta ${progress.current} de ${progress.total}`} />
+            <div key={step} className="mt-6 animate-fade-in motion-reduce:animate-none">
               <h1 id="alignment-question" tabIndex={-1} className="font-serif text-[28px] leading-tight text-foreground focus:outline-none">{questionTitle(step)}</h1>
               <p className="mt-2 text-sm italic leading-relaxed text-muted-foreground">{questionReason(step)}</p>
               <div className="mt-6">
