@@ -606,11 +606,14 @@ function History() {
       )}
 
       {reportExportOpen && <MovementReportExport onClose={() => setReportExportOpen(false)} />}
-      {statementImportOpen && couple && accData && (
+      {statementImportOpen && couple && (
         <BankStatementImportDialog
           open={statementImportOpen}
           onOpenChange={setStatementImportOpen}
-          accounts={accData.accounts}
+          accounts={accData?.accounts ?? []}
+          owners={[{ id: couple.me.id, name: couple.me.name }, ...(couple.partner ? [{ id: couple.partner.id, name: couple.partner.name }] : [])]}
+          accountsLoading={accountsLoading}
+          accountsError={accountsError}
           categories={cats}
           transactions={txs}
           onImported={() => {
