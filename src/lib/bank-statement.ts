@@ -1,4 +1,3 @@
-import { parseMoney } from "@/lib/finance";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 export type StatementDirection="income"|"expense";
 export type ParsedStatementRow={key:string;date:string;description:string;amountCents:number;direction:StatementDirection;possibleOwnTransfer:boolean;needsReview:boolean};
@@ -7,7 +6,7 @@ const MONTHS:Record<string,string>={JAN:"01",FEV:"02",FEB:"02",MAR:"03",ABR:"04"
 const DATE= /\b(\d{2}[/.\-]\d{2}[/.\-]\d{4}|\d{1,2}\s+[A-ZÇ]{3}\s+\d{4})\b/gi;
 const AMOUNT=/(?:R\$\s*)?([+\-−]?\s*\d{1,3}(?:\.\d{3})*,\d{2}|[+\-−]?\s*\d+,\d{2})/g;
 function dateOf(s:string){const n=s.match(/^(\d{2})[/.\-](\d{2})[/.\-](\d{4})$/);if(n)return `${n[3]}-${n[2]}-${n[1]}`;const m=s.match(/^(\d{1,2})\s+([A-ZÇ]{3})\s+(\d{4})$/i);return m&&MONTHS[m[2]!.toUpperCase()]?`${m[3]}-${MONTHS[m[2]!.toUpperCase()]}-${m[1]!.padStart(2,"0")}`:null;}
-function money(s:string){const all=[...s.matchAll(AMOUNT)];if(!all.length)return null;const raw=all.at(-1)![1]!;const cents=parseMoney(raw.replace(/[+\-−\s]/g,""));return cents==null?null:{cents,sign:/^[\-−]/.test(raw.trim())?-1:/^\+/.test(raw.trim())?1:0};}
+function money(s:string){const all=[...s.matchAll(AMOUNT)];if(!all.length)return null;const raw=all.at(-1)![1]!;const normalized=raw.replace(/[+\-−\s]/g,"").replace(/\./g,"").replace(",",".");const value=Number(normalized);if(!Number.isFinite(value))return null;return {cents:Math.round(value*100),sign:/^[\-−]/.test(raw.trim())?-1:/^\+/.test(raw.trim())?1:0};}
 function balance(lines:string[],label:RegExp){for(let i=0;i<lines.length;i++)if(label.test(lines[i]!)){const m=money([lines[i],lines[i+1],lines[i+2]].filter(Boolean).join(" "));if(m)return m.sign*m.cents;}return null;}
 export async function parseBankStatementPdf(file:File):Promise<ParsedStatement>{
  const pdf=await import("pdfjs-dist");pdf.GlobalWorkerOptions.workerSrc=pdfWorkerUrl;
@@ -30,7 +29,7 @@ export async function parseBankStatementPdf(file:File):Promise<ParsedStatement>{
    let candidate=line;
    let amount=money(candidate);
    if(!amount&&block.lines[i+1]){candidate+=" "+block.lines[i+1];amount=money(candidate);}
-   if(!amount)continue;
+   if(!amount||amount.cents<=0)continue;
    const description=candidate.replace(AMOUNT," ").replace(/\s+/g," ").trim().replace(/^[|·\-–—\s]+|[|·\-–—\s]+$/g,"");
    if(description.length<2)continue;
    const normalized=description.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
