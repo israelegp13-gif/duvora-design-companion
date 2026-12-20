@@ -81,6 +81,7 @@ export function AuthEmailForm({
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -162,7 +163,7 @@ export function AuthEmailForm({
         return;
       }
       if (mode === "signup") {
-        const parsed = signupSchema.safeParse({ name, email, password, confirmation });
+        const parsed = signupSchema.safeParse({ name, email, password, confirmation, accepted });
         if (!parsed.success) {
           setError(parsed.error.issues[0]?.message ?? "Confira os campos.");
           return;
@@ -273,6 +274,19 @@ export function AuthEmailForm({
               disabled={busy}
               fresh={!login}
             />
+          )}
+          {signup && (
+            <label className="flex items-start gap-3 text-sm leading-relaxed text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={accepted}
+                onChange={(event) => setAccepted(event.target.checked)}
+                disabled={busy}
+                required
+                className="mt-1 size-4 shrink-0 accent-brand"
+              />
+              <span>Li e aceito os Termos de Uso e a Política de Privacidade do DUVORA.</span>
+            </label>
           )}
           {(signup || recovery) && (
             <>
