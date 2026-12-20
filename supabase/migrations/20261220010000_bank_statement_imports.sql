@@ -14,7 +14,7 @@ create table public.bank_statement_imports (
  transaction_count integer not null default 0 check (transaction_count between 0 and 1000),
  created_at timestamptz not null default now(),
  check (period_start <= period_end),
- unique (account_id, statement_hash), unique (account_id, period_end)
+ unique (account_id, statement_hash)
 );
 alter table public.transactions add constraint transactions_statement_import_fkey foreign key (statement_import_id) references public.bank_statement_imports(id) on delete set null;
 create index bank_statement_imports_couple_date_idx on public.bank_statement_imports(couple_id, period_end desc);
@@ -44,7 +44,7 @@ begin
  select id into iid from public.bank_statement_imports where account_id=p_account_id and statement_hash=p_statement_hash;
  if iid is not null then return jsonb_build_object('already_imported',true,'import_id',iid,'imported_count',0,'skipped_count',0,'adjustment_cents',0); end if;
  select max(period_end) into latest from public.bank_statement_imports where account_id=p_account_id;
- if latest is not null and p_period_end<=latest then raise exception 'Já existe conciliação nesta data ou em data posterior. Importe os extratos em ordem cronológica.'; end if;
+ if latest is not null and p_period_end<latest then raise exception 'Já existe conciliação nesta data ou em data posterior. Importe os extratos em ordem cronológica.'; end if;
  insert into public.bank_statement_imports(couple_id,account_id,user_id,bank_name,statement_hash,period_start,period_end,closing_balance_cents,transaction_count)
  values(cid,p_account_id,uid,trim(p_bank_name),p_statement_hash,p_period_start,p_period_end,p_closing_balance_cents,jsonb_array_length(p_transactions)) returning id into iid;
  for item in select value from jsonb_array_elements(p_transactions) loop
