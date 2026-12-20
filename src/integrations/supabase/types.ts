@@ -20,6 +20,7 @@ export type Database = {
           couple_id: string
           created_at: string
           delta_cents: number
+          effective_date: string
           id: string
           reason: string
           user_id: string
@@ -30,6 +31,7 @@ export type Database = {
           couple_id: string
           created_at?: string
           delta_cents: number
+          effective_date?: string
           id?: string
           reason?: string
           user_id?: string
@@ -39,6 +41,7 @@ export type Database = {
           couple_id?: string
           created_at?: string
           delta_cents?: number
+          effective_date?: string
           id?: string
           reason?: string
           user_id?: string
@@ -854,6 +857,8 @@ export type Database = {
           notes: string
           paid: boolean
           recurrence_type: string | null
+          statement_fingerprint: string | null
+          statement_import_id: string | null
           transaction_date: string
           type: string
           updated_at: string
@@ -875,6 +880,8 @@ export type Database = {
           notes?: string
           paid?: boolean
           recurrence_type?: string | null
+          statement_fingerprint?: string | null
+          statement_import_id?: string | null
           transaction_date: string
           type: string
           updated_at?: string
@@ -895,6 +902,8 @@ export type Database = {
           notes?: string
           paid?: boolean
           recurrence_type?: string | null
+          statement_fingerprint?: string | null
+          statement_import_id?: string | null
           transaction_date?: string
           type?: string
           updated_at?: string
@@ -961,6 +970,10 @@ export type Database = {
       }
       couple_alignment_comparison: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      import_bank_statement: {
+        Args: { p_account_id: string; p_bank_name: string; p_statement_hash: string; p_period_start: string; p_period_end: string; p_closing_balance_cents: number; p_transactions: Json }
         Returns: Json
       }
       create_aura_conversation: {

@@ -277,12 +277,12 @@ export type AccountTransfer = { from_account_id: string; to_account_id: string; 
 export function accountBalance(
   account: { id: string; initial_cents: number },
   txs: AccountTx[],
-  adjustments: { account_id: string; delta_cents: number }[],
+  adjustments: { account_id: string; delta_cents: number; effective_date?: string }[],
   transfers: AccountTransfer[],
   today: string,
 ) {
   let b = account.initial_cents;
-  for (const a of adjustments) if (a.account_id === account.id) b += a.delta_cents;
+  for (const a of adjustments) if (a.account_id === account.id && (!a.effective_date || a.effective_date <= today)) b += a.delta_cents;
   for (const t of txs) {
     if (t.account_id !== account.id || !t.paid || t.transaction_date > today) continue;
     b += t.type === "income" ? t.amount_cents : -t.amount_cents;
