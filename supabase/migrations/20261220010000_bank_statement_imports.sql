@@ -36,7 +36,7 @@ declare
  inserted_count integer:=0; skipped_count integer:=0; balance_cents bigint; delta_cents bigint;
 begin
  if uid is null or cid is null then raise exception 'Sessão do casal não encontrada'; end if;
- if p_period_start is null or p_period_end is null or p_period_start>p_period_end then raise exception 'Período inválido'; end if;
+ if p_period_start is null or p_period_end is null or p_period_start>p_period_end or p_period_end>current_date then raise exception 'Período inválido ou posterior à data atual'; end if;
  if p_statement_hash is null or p_statement_hash !~ '^[0-9a-f]{64}$' or p_bank_name is null or char_length(trim(p_bank_name)) not between 1 and 60 then raise exception 'Identificação do extrato inválida'; end if;
  if p_closing_balance_cents is null or abs(p_closing_balance_cents)>100000000000 or p_transactions is null or jsonb_typeof(p_transactions)<>'array' or jsonb_array_length(p_transactions)>1000 then raise exception 'Dados do extrato inválidos'; end if;
  select * into acc from public.bank_accounts where id=p_account_id and couple_id=cid and archived_at is null for update;
