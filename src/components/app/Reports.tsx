@@ -381,7 +381,7 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
             <legend className="mb-2 text-xs font-semibold text-muted-foreground">Ritmo de gastos</legend>
             <div className="flex flex-wrap gap-2">
               {PACE_OPTIONS.map(({ value, label, Icon }) => (
-                <button key={value} type="button" aria-pressed={pace === value} onClick={() => setPace(value)} className={"flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (pace === value ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
+                <button key={value} type="button" aria-pressed={pace === value} onClick={() => setPace(value)} className={"projection-choice flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-[background-color,border-color,transform,box-shadow] duration-300 disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (pace === value ? "is-selected border-brand bg-brand text-primary-foreground shadow-sm" : "border-track bg-card text-foreground hover:border-brand/40")}>
                   <Icon aria-hidden="true" className="size-3.5" />{label}
                 </button>
               ))}
@@ -392,7 +392,7 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
             <legend className="mb-2 text-xs font-semibold text-muted-foreground">Período da projeção</legend>
             <div className="flex gap-2">
               {HORIZONS.map((months) => (
-                <button key={months} type="button" aria-pressed={horizon === months} onClick={() => setHorizon(months)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (horizon === months ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground")}>
+                <button key={months} type="button" aria-pressed={horizon === months} onClick={() => setHorizon(months)} className={"projection-choice min-h-9 rounded-full border px-3 text-xs font-semibold transition-[background-color,border-color,transform,box-shadow] duration-300 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (horizon === months ? "is-selected border-brand bg-brand text-primary-foreground shadow-sm" : "border-track bg-card text-foreground hover:border-brand/40")}>
                   {months} meses
                 </button>
               ))}
@@ -408,7 +408,7 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
               <span className="shrink-0 rounded-full bg-income-bg px-2.5 py-1 text-[10px] font-semibold text-income-fg">PROJEÇÃO</span>
             </figcaption>
             <div className="mt-4">
-              <svg viewBox={"0 0 " + geometry.width + " " + geometry.height} className="block w-full overflow-visible" role="img" aria-label={"Projeção do saldo de hoje até " + formattedEndMonth + ". Saldo inicial " + brl(projection.current) + " e saldo final " + brl(projection.projected)}>
+              <svg key={pace + "-" + horizon} viewBox={"0 0 " + geometry.width + " " + geometry.height} className="projection-chart-enter block w-full overflow-visible" role="img" aria-label={"Projeção do saldo de hoje até " + formattedEndMonth + ". Saldo inicial " + brl(projection.current) + " e saldo final " + brl(projection.projected)}>
                 <defs>
                   <linearGradient id="projection-less-line" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor="#789783" /><stop offset="100%" stopColor="#263F36" />
@@ -442,7 +442,7 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
                   return (
                     <g key={series.key}>
                       {active && <path d={area} fill={"url(#projection-area-" + series.key + ")"} />}
-                      <path d={series.line} fill="none" stroke={series.key === "less" ? "url(#projection-less-line)" : color} strokeWidth={active ? 3.6 : 1.9} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={series.key === "current" ? undefined : "5 5"} opacity={active ? 1 : 0.48} filter={active ? "url(#projection-line-glow)" : undefined} />
+                      <path d={series.line} fill="none" stroke={series.key === "less" ? "url(#projection-less-line)" : color} strokeWidth={active ? 3.6 : 1.9} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={series.key === "current" ? undefined : "5 5"} opacity={active ? 1 : 0.48} filter={active ? "url(#projection-line-glow)" : undefined} className="projection-line-draw" style={{ animationDelay: (series.key === "current" ? 0 : series.key === "less" ? 120 : 240) + "ms" }} />
                       <circle cx={first.x} cy={first.y} r={active ? 3.5 : 2.5} fill={color} opacity={active ? 1 : 0.55} />
                       <circle cx={last.x} cy={last.y} r={active ? 5.5 : 3.5} fill={color} stroke="var(--card)" strokeWidth="2.5" />
                     </g>
@@ -480,11 +480,11 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
               </div>
             ) : (
               <ul className="flex flex-col gap-2">
-                {projection.items.slice(0, 4).map(({ tx, date }) => {
+                {projection.items.slice(0, 4).map(({ tx, date }, stepIndex) => {
                   const category = categories.find((item) => item.id === tx.category_id);
                   const description = ("description" in tx && (tx as Transaction).description) || category?.name || "Lançamento";
                   return (
-                    <li key={tx.id + date} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-track pb-2 last:border-0 last:pb-0">
+                    <li key={tx.id + date} className="projection-step grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-track pb-2 last:border-0 last:pb-0" style={{ animationDelay: stepIndex * 110 + "ms" }}>
                       <span className="flex w-10 flex-col items-center leading-none">
                         <span className="font-serif text-lg text-brand">{fromISO(date).getDate()}</span>
                         <span className="text-[10px] uppercase text-muted-foreground">{fromISO(date).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</span>
