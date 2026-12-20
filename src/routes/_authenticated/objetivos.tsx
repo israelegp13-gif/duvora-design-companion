@@ -307,19 +307,19 @@ function GoalsPage() {
             </DialogDescription>
           </DialogHeader>
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
-            Para confirmar, escreva <span className="font-bold text-expense-fg">quero excluir</span>
+            Para confirmar, escreva <span className="font-bold text-expense-fg">adiar</span>
             <input
               autoComplete="off"
               value={deleteConfirmation}
               onChange={(event) => setDeleteConfirmation(event.target.value)}
-              placeholder="Digite: quero excluir"
+              placeholder="Digite: adiar"
               disabled={removeGoal.isPending}
               className="min-h-12 rounded-xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
             />
           </label>
           <div className="flex gap-2 pt-1">
             <Button type="button" variant="outline" disabled={removeGoal.isPending} onClick={() => { setDeleteGoal(null); setDeleteConfirmation(""); }} className="min-h-11 flex-1 rounded-xl">Manter meu objetivo</Button>
-            <Button type="button" disabled={!deleteGoal || deleteConfirmation.trim().toLocaleLowerCase("pt-BR") !== "quero excluir" || removeGoal.isPending} onClick={() => deleteGoal && removeGoal.mutate(deleteGoal)} className="min-h-11 flex-1 rounded-xl bg-expense-fg text-white hover:bg-expense-fg/90">
+            <Button type="button" disabled={!deleteGoal || deleteConfirmation.trim().toLocaleLowerCase("pt-BR") !== "adiar" || removeGoal.isPending} onClick={() => deleteGoal && removeGoal.mutate(deleteGoal)} className="min-h-11 flex-1 rounded-xl bg-expense-fg text-white hover:bg-expense-fg/90">
               {removeGoal.isPending ? "Excluindo..." : "Confirmar exclusão"}
             </Button>
           </div>
