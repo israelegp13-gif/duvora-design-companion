@@ -25,7 +25,7 @@ alter table public.bank_statement_imports enable row level security;
 create policy "members read bank statement imports" on public.bank_statement_imports for select to authenticated using (couple_id = (select public.my_couple_id()));
 create policy "members insert bank statement imports" on public.bank_statement_imports for insert to authenticated with check (
  couple_id = (select public.my_couple_id()) and user_id = (select auth.uid())
- and exists (select 1 from public.bank_accounts a where a.id = account_id and a.couple_id = couple_id and a.archived_at is null)
+ and exists (select 1 from public.bank_accounts a where a.id = bank_statement_imports.account_id and a.couple_id = bank_statement_imports.couple_id and a.archived_at is null)
 );
 create or replace function public.import_bank_statement(
  p_account_id uuid,p_bank_name text,p_statement_hash text,p_period_start date,p_period_end date,p_closing_balance_cents bigint,p_transactions jsonb
