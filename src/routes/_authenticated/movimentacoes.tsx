@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { MovementReportExport } from "@/components/app/Reports";
 import { BankStatementImportDialog } from "@/components/app/BankStatementImportDialog";
+import { ScrollReveal } from "@/components/app/ScrollReveal";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -436,10 +437,11 @@ function History() {
                 {fromISO(month + "-01").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
               </h2>}
               <ul className="flex flex-col gap-2">
-                {rows.map((entry) => entry.kind === "single" ? (
-                  <li key={entry.id}>{transactionCard(entry.tx)}</li>
+                {rows.map((entry, rowIndex) => entry.kind === "single" ? (
+                  <li key={entry.id}><ScrollReveal delay={Math.min(rowIndex * 38, 190)}>{transactionCard(entry.tx)}</ScrollReveal></li>
                 ) : (
                   <li key={entry.id}>
+                    <ScrollReveal delay={Math.min(rowIndex * 38, 190)}>
                     <article className="overflow-hidden rounded-[18px] bg-card">
                       <button type="button" aria-expanded={openGroups.has(entry.id)} aria-controls={"installments-" + entry.id.replace(/[^a-zA-Z0-9_-]/g, "")} onClick={() => toggleGroup(entry.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 text-left transition-transform active:scale-[0.99]">
                         <CategoryIcon color={catOf(entry.all[0]?.category_id ?? "")?.color ?? "#7A7468"} path={catOf(entry.all[0]?.category_id ?? "")?.icon ?? ""} />
@@ -461,6 +463,7 @@ function History() {
                         </ul>
                       )}
                     </article>
+                    </ScrollReveal>
                   </li>
                 ))}
               </ul>
