@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Maximize, Moon } from "lucide-react";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/app/Avatar";
+import { AddToHomeScreen } from "@/components/app/AddToHomeScreen";
 import { Confirm } from "@/components/app/Confirm";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Switch } from "@/components/ui/switch";
@@ -138,6 +139,9 @@ function Settings() {
           <Switch checked={data?.me.notify_enabled ?? true} onCheckedChange={toggleNotify} aria-label="Receber notificações" />
         </label>
       </section>
+
+      <h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground lg:break-after-avoid">APLICATIVO</h2>
+      <AddToHomeScreen />
 
       <h2 className="px-6 pt-5 pb-2 text-[13px] font-semibold tracking-[2px] text-muted-foreground lg:break-after-avoid">CONTA</h2>
       <section className="mx-5 mb-6 divide-y divide-track overflow-hidden rounded-3xl bg-card lg:break-inside-avoid">
