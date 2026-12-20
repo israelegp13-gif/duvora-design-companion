@@ -10,11 +10,11 @@ function money(s:string){const all=[...s.matchAll(AMOUNT)];if(!all.length)return
 function balance(lines:string[],label:RegExp){for(let i=lines.length-1;i>=0;i--)if(label.test(lines[i]!)){const sample=[lines[i],lines[i+1],lines[i+2]].filter(Boolean).join(" ");const raw=[...sample.matchAll(AMOUNT)][0]?.[1];if(raw){const value=Number(raw.replace(/[+\-−\s]/g,"").replace(/\./g,"").replace(",", "."));if(Number.isFinite(value))return Math.round(value*100)*(/^[\-−]/.test(raw.trim())?-1:1);}}return null;}
 export async function parseBankStatementPdf(file:File):Promise<ParsedStatement>{
  const pdf=await import("pdfjs-dist");pdf.GlobalWorkerOptions.workerSrc=pdfWorkerUrl;
- const doc=await pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;const lines:string[]=[];
+ const loadingTask=pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});const doc=await loadingTask.promise;const lines:string[]=[];
  for(let p=1;p<=doc.numPages;p++){const page=await doc.getPage(p);const content=await page.getTextContent();const grouped=new Map<number,{x:number,s:string}[]>();
   for(const raw of content.items){if(!("str"in raw)||!raw.str.trim())continue;const item=raw as {str:string;transform:number[]};const y=Math.round((item.transform?.[5]??0)*2)/2;const a=grouped.get(y)??[];a.push({x:item.transform?.[4]??0,s:item.str.trim()});grouped.set(y,a);}
   lines.push(...[...grouped.entries()].sort((a,b)=>b[0]-a[0]).map(([,a])=>a.sort((x,y)=>x.x-y.x).map(x=>x.s).join(" ").replace(/\s+/g," ").trim()));
- }await doc.destroy();const text=lines.join("\n");if(!text.trim())throw new Error("PDF sem texto selecionável. Envie um extrato digital, não uma foto.");
+ }await loadingTask.destroy();const text=lines.join("\n");if(!text.trim())throw new Error("PDF sem texto selecionável. Envie um extrato digital, não uma foto.");
  const bank=/nubank|nu pagamentos/i.test(text)?"Nubank":/ita[uú]/i.test(text)?"Itaú":/santander/i.test(text)?"Santander":/bradesco/i.test(text)?"Bradesco":/banco do brasil/i.test(text)?"Banco do Brasil":/caixa econ[oô]mica/i.test(text)?"Caixa":/banco inter|inter pagamentos/i.test(text)?"Inter":/c6 bank/i.test(text)?"C6 Bank":"Banco não identificado";
  const blocks:{date:string;lines:string[]}[]=[];let current:{date:string;lines:string[]}|null=null;
  for(const line of lines){const token=line.match(DATE)?.[0];const date=token?dateOf(token.toUpperCase()):null;if(date){if(current)blocks.push(current);current={date,lines:[line]};}else if(current)current.lines.push(line);}if(current)blocks.push(current);
