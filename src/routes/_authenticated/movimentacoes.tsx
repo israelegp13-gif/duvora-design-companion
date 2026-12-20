@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState, type TouchEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
 import { ChevronDown, ChevronLeft, ChevronRight, Download, FileUp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { AccountForm } from "@/components/app/AccountForm";
@@ -54,6 +54,19 @@ function History() {
   const [editOpen, setEditOpen] = useState(false);
   const [reportExportOpen, setReportExportOpen] = useState(false);
   const [statementImportOpen, setStatementImportOpen] = useState(false);
+  const [showStatementTip, setShowStatementTip] = useState(false);
+  const statementTipKey = couple?.userId ? `duvora:statement-tip-dismissed:${couple.userId}` : null;
+
+  useEffect(() => {
+    if (!statementTipKey || isLoading) return;
+    if (txs.length > 0) { setShowStatementTip(false); return; }
+    setShowStatementTip(window.localStorage.getItem(statementTipKey) !== "true");
+  }, [statementTipKey, isLoading, txs.length]);
+
+  const dismissStatementTip = () => {
+    if (statementTipKey) window.localStorage.setItem(statementTipKey, "true");
+    setShowStatementTip(false);
+  };
   const [del, setDel] = useState<Transaction | null>(null);
   const [paying, setPaying] = useState(false);
   const [recurrenceActionSaving, setRecurrenceActionSaving] = useState(false);
@@ -316,6 +329,19 @@ function History() {
   return (
     <main className="mx-auto w-full app-w pb-24">
       <PageHeader eyebrow="HISTÓRICO" title="Movimentações" />
+      {showStatementTip && !isLoading && txs.length === 0 && (
+        <section role="status" aria-label="Importar extrato bancário" className="mx-5 mt-3 rounded-2xl border border-brand/15 bg-card p-4 shadow-(--shadow-soft)">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><FileUp aria-hidden="true" className="size-5" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-brand">Sabia que você pode importar seu extrato?</p>
+              <p className="mt-1 text-sm text-muted-foreground">Envie um PDF do seu banco e o DUVORA organiza suas movimentações para você. Se ainda não tiver uma conta cadastrada, podemos criar uma durante a importação.</p>
+              <button type="button" onClick={() => { dismissStatementTip(); setStatementImportOpen(true); }} className="mt-3 min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-brand/90">Importar extrato</button>
+            </div>
+            <button type="button" aria-label="Dispensar aviso" title="Fechar" onClick={dismissStatementTip} className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-cream hover:text-foreground"><X aria-hidden="true" className="size-4" /></button>
+          </div>
+        </section>
+      )}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-6">
       <div className="lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-3 lg:[&>section]:mx-0 lg:[&>section]:mt-0">
       <section className="mx-5 mt-2 overflow-hidden rounded-2xl bg-card shadow-(--shadow-soft)" aria-label="Contas bancárias">
