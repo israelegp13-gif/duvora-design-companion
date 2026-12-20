@@ -1,4 +1,5 @@
 import { parseMoney } from "@/lib/finance";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 export type StatementDirection="income"|"expense";
 export type ParsedStatementRow={key:string;date:string;description:string;amountCents:number;direction:StatementDirection;possibleOwnTransfer:boolean;needsReview:boolean};
 export type ParsedStatement={bank:string;periodStart:string;periodEnd:string;openingBalanceCents:number|null;closingBalanceCents:number|null;rows:ParsedStatementRow[]};
@@ -9,7 +10,7 @@ function dateOf(s:string){const n=s.match(/^(\d{2})[/.\-](\d{2})[/.\-](\d{4})$/)
 function money(s:string){const all=[...s.matchAll(AMOUNT)];if(!all.length)return null;const raw=all.at(-1)![1]!;const cents=parseMoney(raw.replace(/[+\-−\s]/g,""));return cents==null?null:{cents,sign:/^[\-−]/.test(raw.trim())?-1:/^\+/.test(raw.trim())?1:0};}
 function balance(lines:string[],label:RegExp){for(let i=0;i<lines.length;i++)if(label.test(lines[i]!)){const m=money([lines[i],lines[i+1],lines[i+2]].filter(Boolean).join(" "));if(m)return m.sign*m.cents;}return null;}
 export async function parseBankStatementPdf(file:File):Promise<ParsedStatement>{
- const pdf=await import("pdfjs-dist");pdf.GlobalWorkerOptions.workerSrc=new URL("pdfjs-dist/build/pdf.worker.min.mjs",import.meta.url).toString();
+ const pdf=await import("pdfjs-dist");pdf.GlobalWorkerOptions.workerSrc=pdfWorkerUrl;
  const doc=await pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;const lines:string[]=[];
  for(let p=1;p<=doc.numPages;p++){const page=await doc.getPage(p);const content=await page.getTextContent();const grouped=new Map<number,{x:number,s:string}[]>();
   for(const raw of content.items){if(!("str"in raw)||!raw.str.trim())continue;const item=raw as {str:string;transform:number[]};const y=Math.round((item.transform?.[5]??0)*2)/2;const a=grouped.get(y)??[];a.push({x:item.transform?.[4]??0,s:item.str.trim()});grouped.set(y,a);}
