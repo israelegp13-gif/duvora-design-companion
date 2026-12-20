@@ -3,12 +3,13 @@ import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Download, FileUp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { AccountForm } from "@/components/app/AccountForm";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { MovementReportExport } from "@/components/app/Reports";
+import { BankStatementImportDialog } from "@/components/app/BankStatementImportDialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -52,6 +53,7 @@ function History() {
   const [seriesDel, setSeriesDel] = useState<Transaction | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [reportExportOpen, setReportExportOpen] = useState(false);
+  const [statementImportOpen, setStatementImportOpen] = useState(false);
   const [del, setDel] = useState<Transaction | null>(null);
   const [paying, setPaying] = useState(false);
   const [recurrenceActionSaving, setRecurrenceActionSaving] = useState(false);
@@ -109,7 +111,7 @@ function History() {
     .reduce((sum, t) => sum + (t.type === "income" ? t.amount_cents : -t.amount_cents), 0);
 
   const { data: accData } = useAccounts(couple?.coupleId);
-  const accountBal = (a: BankAccount) => accountBalance(a, txs, accData?.adjustments ?? [], accData?.transfers ?? [], today);
+  const accountBal = (a: BankAccount) => accountBalance(a, txs, accData?.adjustments ?? [], accData?.transfers ?? [], today, accData?.statements ?? []);
   const accountName = (id: string | null) => { const a = id ? accData?.accounts.find((x) => x.id === id) : undefined; return a ? a.bank : "Não informada"; };
   const nameOf = (uid: string) => (uid === couple?.userId ? "Você" : uid === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
   const catOf = (id: string) => cats.find((c) => c.id === id);
@@ -372,7 +374,10 @@ function History() {
             <SlidersHorizontal aria-hidden="true" className="size-[17px]" strokeWidth={1.8} /> Filtros
             {hasFilters && <span className="size-1.5 rounded-full bg-brand" aria-label="Filtros ativos" />}
           </button>
-          <button type="button" aria-label="Exportar movimentações em CSV" title="Exportar movimentações" onClick={() => setReportExportOpen(true)} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+          <button type="button" aria-label="Importar extrato PDF" title="Importar extrato bancário" onClick={() => setStatementImportOpen(true)} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+            <FileUp aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
+          </button>
+          <button type="button" aria-label="Exportar movimentações em CSV" title="Exportar movimentações" onClick={() => setReportExportOpen(true)} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F1F2EF] text-[#242824] transition-colors hover:bg-[#E8EAE6] active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
             <Download aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
           </button>
         </div>
@@ -601,6 +606,19 @@ function History() {
       )}
 
       {reportExportOpen && <MovementReportExport onClose={() => setReportExportOpen(false)} />}
+      {statementImportOpen && couple && accData && (
+        <BankStatementImportDialog
+          open={statementImportOpen}
+          onOpenChange={setStatementImportOpen}
+          accounts={accData.accounts}
+          categories={cats}
+          transactions={txs}
+          onImported={() => {
+            void qc.invalidateQueries({ queryKey: ["tx"] });
+            void qc.invalidateQueries({ queryKey: ["accounts"] });
+          }}
+        />
+      )}
 
       <TransactionDialog open={editOpen} onOpenChange={(open) => { setEditOpen(open); if (!open) { setEditing(null); setEditingOccurrence(null); } }} initialType={kind === "income" ? "income" : "expense"} editing={editing} editingOccurrence={editingOccurrence} />
 

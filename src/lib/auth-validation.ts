@@ -27,6 +27,9 @@ export const signupSchema = z
     email: emailSchema,
     password: passwordSchema,
     confirmation: z.string(),
+    accepted: z.literal(true, {
+      errorMap: () => ({ message: "Você precisa aceitar os termos para criar sua conta." }),
+    }),
   })
   .refine((v) => v.password === v.confirmation, {
     message: "As senhas não coincidem.",

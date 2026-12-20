@@ -146,24 +146,27 @@ export function useLimits(coupleId: string | undefined) {
 export type AccountKind = "checking" | "savings" | "wallet";
 export type BankAccount = { id: string; couple_id: string; owner_id: string | null; bank: string; name: string; kind: AccountKind; initial_cents: number; archived_at: string | null; created_at: string };
 export type Adjustment = { id: string; account_id: string; user_id: string; delta_cents: number; reason: string; created_at: string };
+export type BankStatementSnapshot = { id: string; account_id: string; period_end: string; closing_balance_cents: number; created_at: string };
 export type Transfer = { id: string; user_id: string; from_account_id: string; to_account_id: string; amount_cents: number; transfer_date: string; description: string; created_at: string };
 
-/** Accounts, audited adjustments and transfers of the couple, loaded together (RLS scopes to the couple). */
+/** Bank accounts, audited adjustments, transfers and statement snapshots for the couple. */
 export function useAccounts(coupleId: string | undefined) {
   return useQuery({
     queryKey: keys.accounts(coupleId ?? ""),
     enabled: !!coupleId,
     queryFn: async () => {
-      if (!coupleId) return { accounts: [], adjustments: [], transfers: [] };
-      const [a, j, t] = await Promise.all([
+      if (!coupleId) return { accounts: [], adjustments: [], transfers: [], statements: [] };
+      const [a, j, t, s] = await Promise.all([
         supabase.from("bank_accounts").select("id,couple_id,owner_id,bank,name,kind,initial_cents,archived_at,created_at").eq("couple_id", coupleId).order("created_at"),
         supabase.from("account_adjustments").select("id,account_id,user_id,delta_cents,reason,created_at").eq("couple_id", coupleId).order("created_at", { ascending: false }),
         supabase.from("account_transfers").select("id,user_id,from_account_id,to_account_id,amount_cents,transfer_date,description,created_at").eq("couple_id", coupleId).order("transfer_date", { ascending: false }).order("created_at", { ascending: false }),
+        supabase.from("bank_statement_imports").select("id,account_id,period_end,closing_balance_cents,created_at").eq("couple_id", coupleId).order("period_end", { ascending: false }).order("created_at", { ascending: false }),
       ]);
       if (a.error) throw a.error;
       if (j.error) throw j.error;
       if (t.error) throw t.error;
-      return { accounts: a.data as BankAccount[], adjustments: j.data as Adjustment[], transfers: t.data as Transfer[] };
+      if (s.error) throw s.error;
+      return { accounts: a.data as BankAccount[], adjustments: j.data as Adjustment[], transfers: t.data as Transfer[], statements: s.data as BankStatementSnapshot[] };
     },
   });
 }

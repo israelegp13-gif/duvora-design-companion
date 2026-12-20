@@ -269,6 +269,71 @@ export type Database = {
           },
         ]
       }
+      bank_statement_imports: {
+        Row: {
+          account_id: string
+          bank_name: string
+          closing_balance_cents: number
+          couple_id: string
+          created_at: string
+          id: string
+          period_end: string
+          period_start: string
+          statement_hash: string
+          transaction_count: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          bank_name: string
+          closing_balance_cents: number
+          couple_id: string
+          created_at?: string
+          id?: string
+          period_end: string
+          period_start: string
+          statement_hash: string
+          transaction_count?: number
+          user_id?: string
+        }
+        Update: {
+          account_id?: string
+          bank_name?: string
+          closing_balance_cents?: number
+          couple_id?: string
+          created_at?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          statement_hash?: string
+          transaction_count?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_statement_imports_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_statement_imports_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_statement_imports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bank_accounts: {
         Row: {
           archived_at: string | null
@@ -854,6 +919,8 @@ export type Database = {
           notes: string
           paid: boolean
           recurrence_type: string | null
+          statement_fingerprint: string | null
+          statement_import_id: string | null
           transaction_date: string
           type: string
           updated_at: string
@@ -875,6 +942,8 @@ export type Database = {
           notes?: string
           paid?: boolean
           recurrence_type?: string | null
+          statement_fingerprint?: string | null
+          statement_import_id?: string | null
           transaction_date: string
           type: string
           updated_at?: string
@@ -895,6 +964,8 @@ export type Database = {
           notes?: string
           paid?: boolean
           recurrence_type?: string | null
+          statement_fingerprint?: string | null
+          statement_import_id?: string | null
           transaction_date?: string
           type?: string
           updated_at?: string
@@ -961,6 +1032,10 @@ export type Database = {
       }
       couple_alignment_comparison: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      import_bank_statement: {
+        Args: { p_account_id: string; p_bank_name: string; p_statement_hash: string; p_period_start: string; p_period_end: string; p_closing_balance_cents: number; p_transactions: Json }
         Returns: Json
       }
       create_aura_conversation: {

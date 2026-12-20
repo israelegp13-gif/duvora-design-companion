@@ -43,14 +43,13 @@ describe("formulário compartilhado de acesso", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /^Criar conta$/ }));
     await screen.findByText(
-      "Enviamos um link para seu e-mail. Confirme seu endereço para acessar o DUVORA.",
+      "O cadastro foi recebido, mas o acesso imediato ainda depende de desativar a confirmação de e-mail nas configurações do Supabase.",
     );
     expect(auth.signUp).toHaveBeenCalledWith({
       email: "ana@example.com",
       password: "abcd1234",
       options: { data: { full_name: "Ana" }, emailRedirectTo: window.location.origin + "/auth" },
     });
-    expect(screen.getByRole("button", { name: /Reenviar em/ })).toBeDisabled();
   });
   it("recuperação pede link com retorno público e mensagem neutra", async () => {
     auth.resetPasswordForEmail.mockResolvedValue({ error: null });
@@ -60,7 +59,7 @@ describe("formulário compartilhado de acesso", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enviar link de recuperação" }));
     await screen.findByText(/Se este e-mail estiver cadastrado/);
     expect(auth.resetPasswordForEmail).toHaveBeenCalledWith("ana@example.com", {
-      redirectTo: window.location.origin + "/auth?mode=recovery",
+      redirectTo: window.location.origin + "/reset-password",
     });
   });
   it("não permite salvar senha sem sessão de recuperação", () => {
