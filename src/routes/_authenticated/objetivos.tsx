@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { supabase } from "@/integrations/supabase/client";
 import { useAccounts, useCouple, useTransactions } from "@/lib/data";
 import { accountBalance, addDays, addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
+import { GoalsDreamAnimation } from "@/components/app/GoalsDreamAnimation";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -218,6 +219,7 @@ function GoalsPage() {
         <p role="alert" className="mx-5 mt-5 rounded-2xl bg-expense-bg p-4 text-sm text-expense-fg">Não foi possível carregar os objetivos. Tente novamente.</p>
       ) : filtered.length === 0 ? (
         <section className="mx-5 mt-5 flex flex-col items-center rounded-3xl bg-card px-5 py-8 text-center shadow-(--shadow-soft)">
+          {!goals.length && <GoalsDreamAnimation />}
           <span className="flex size-14 items-center justify-center rounded-2xl bg-income-bg text-income-fg"><Sparkles aria-hidden="true" className="size-7" /></span>
           <h2 className="mt-4 font-serif text-xl text-foreground">{goals.length ? "Nenhum objetivo neste filtro" : "Qual sonho vem primeiro?"}</h2>
           <p className="mt-1 max-w-xs text-sm text-muted-foreground">{goals.length ? "Escolha outra opção para ver seus planos." : "Criem uma meta e acompanhem cada conquista juntos."}</p>
