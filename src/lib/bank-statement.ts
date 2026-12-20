@@ -27,7 +27,9 @@ export async function parseBankStatementPdf(file:File):Promise<ParsedStatement>{
   rows.push({key:`${b.date}-${i}`,date:b.date,description:description.slice(0,120),amountCents:m.cents,direction,possibleOwnTransfer:transfer,needsReview:transfer||(!known&&m.sign===0)});
  }
  const dates=rows.map(r=>r.date).sort();if(!dates.length)throw new Error("Não consegui identificar movimentações com data e valor.");
- return {bank,periodStart:dates[0]!,periodEnd:dates.at(-1)!,openingBalanceCents:balance(lines,/saldo inicial|saldo anterior/i),closingBalanceCents:balance(lines,/saldo final(?: do per[ií]odo)?/i),rows};
+ const periodLine=lines.find(line=>/per[ií]odo|movimenta[cç][õo]es de/i.test(line));
+ const periodTokens=periodLine?[...periodLine.matchAll(DATE)].map(match=>dateOf(match[0]!.toUpperCase())).filter((value):value is string=>!!value):[];
+ return {bank,periodStart:periodTokens[0]??dates[0]!,periodEnd:periodTokens[1]??dates.at(-1)!,openingBalanceCents:balance(lines,/saldo inicial|saldo anterior/i),closingBalanceCents:balance(lines,/saldo final(?: do per[ií]odo)?/i),rows};
 }
 export async function sha256File(file:File){const d=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 export async function sha256Text(value:string){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");}
