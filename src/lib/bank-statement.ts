@@ -19,17 +19,33 @@ export async function parseBankStatementPdf(file:File):Promise<ParsedStatement>{
  const bank=/nubank|nu pagamentos/i.test(text)?"Nubank":/ita[uú]/i.test(text)?"Itaú":/santander/i.test(text)?"Santander":/bradesco/i.test(text)?"Bradesco":/banco do brasil/i.test(text)?"Banco do Brasil":/caixa econ[oô]mica/i.test(text)?"Caixa":/banco inter|inter pagamentos/i.test(text)?"Inter":/c6 bank/i.test(text)?"C6 Bank":"Banco não identificado";
  const blocks:{date:string;lines:string[]}[]=[];let current:{date:string;lines:string[]}|null=null;
  for(const line of lines){const token=line.match(DATE)?.[0];const date=token?dateOf(token.toUpperCase()):null;if(date){if(current)blocks.push(current);current={date,lines:[line]};}else if(current)current.lines.push(line);}if(current)blocks.push(current);
+ const ownerLine=lines.slice(0,8).find(line=>/^[A-ZÀ-Ý][A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+){1,5}$/.test(line.trim())&&!/nubank|valores|extrato/i.test(line));
+ const ownerName=ownerLine?ownerLine.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim():"";
  const rows:ParsedStatementRow[]=[];
- for(const [i,b] of blocks.entries()){const raw=b.lines.join(" ");if(/saldo (inicial|final|anterior|do dia)|total de (entradas|saídas|saidas)|lançamentos do dia|extrato gerado|resumo do período/i.test(raw))continue;const m=money(raw);if(!m)continue;
-  const description=raw.replace(DATE," ").replace(AMOUNT," ").replace(/\s+/g," ").trim().replace(/^[|·\-–—\s]+|[|·\-–—\s]+$/g,"");if(description.length<2||/^(saldo|total)/i.test(description))continue;
-  const t=description.toLocaleLowerCase("pt-BR");const transfer=/transfer[eê]ncia|pix (recebido|enviado)|\bted\b|\bdoc\b|dinheiro guardado|resgate/.test(t);
-  const known=/enviad[oa]|pagamento|compra|d[eé]bito|saque|tarifa|recebid[oa]|cr[eé]dito|dep[oó]sito|rendimento|estorno|reembolso/.test(t);
-  const direction:StatementDirection=m.sign<0||/enviad[oa]|pagamento|compra|d[eé]bito|saque|tarifa/.test(t)?"expense":m.sign>0||/recebid[oa]|cr[eé]dito|dep[oó]sito|rendimento|estorno|reembolso/.test(t)?"income":"expense";
-  rows.push({key:`${b.date}-${i}`,date:b.date,description:description.slice(0,120),amountCents:m.cents,direction,possibleOwnTransfer:transfer,needsReview:transfer||(!known&&m.sign===0)});
+ const transactionLine=/transfer[eê]ncia recebida|transfer[eê]ncia enviada|dinheiro guardado|compra|pagamento|dep[oó]sito|rendimento|saque|tarifa|pix recebido|pix enviado/i;
+ for(const block of blocks){
+  for(let i=0;i<block.lines.length;i++){
+   const line=block.lines[i]!;
+   if(!transactionLine.test(line)||/total de|saldo |lançamentos do dia/i.test(line))continue;
+   let candidate=line;
+   let amount=money(candidate);
+   if(!amount&&block.lines[i+1]){candidate+=" "+block.lines[i+1];amount=money(candidate);}
+   if(!amount)continue;
+   const description=candidate.replace(AMOUNT," ").replace(/\s+/g," ").trim().replace(/^[|·\-–—\s]+|[|·\-–—\s]+$/g,"");
+   if(description.length<2)continue;
+   const normalized=description.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+   const t=description.toLocaleLowerCase("pt-BR");
+   const transfer=/transfer[eê]ncia|pix (recebido|enviado)|\bted\b|\bdoc\b|dinheiro guardado|resgate/.test(t);
+   const ownTransfer=/dinheiro guardado|resgate planejado|transfer[eê]ncia entre contas/.test(t)||(ownerName.length>5&&normalized.includes(ownerName));
+   const known=/enviad[oa]|pagamento|compra|d[eé]bito|saque|tarifa|recebid[oa]|cr[eé]dito|dep[oó]sito|rendimento|estorno|reembolso/.test(t);
+   const direction:StatementDirection=amount.sign<0||/enviad[oa]|pagamento|compra|d[eé]bito|saque|tarifa/.test(t)?"expense":amount.sign>0||/recebid[oa]|cr[eé]dito|dep[oó]sito|rendimento|estorno|reembolso/.test(t)?"income":"expense";
+   rows.push({key:`${block.date}-${i}`,date:block.date,description:description.slice(0,120),amountCents:amount.cents,direction,possibleOwnTransfer:ownTransfer,needsReview:transfer||(!known&&amount.sign===0)});
+  }
  }
- const dates=rows.map(r=>r.date).sort();if(!dates.length)throw new Error("Não consegui identificar movimentações com data e valor.");
- const periodLine=lines.find(line=>/per[ií]odo|movimenta[cç][õo]es de/i.test(line));
- const periodTokens=periodLine?[...periodLine.matchAll(DATE)].map(match=>dateOf(match[0]!.toUpperCase())).filter((value):value is string=>!!value):[];
+ const dates=rows.map(row=>row.date).sort();if(!dates.length)throw new Error("Não consegui identificar movimentações com data e valor.");
+ const longMonth:Record<string,string>={JANEIRO:"01",FEVEREIRO:"02",MARÇO:"03",ABRIL:"04",MAIO:"05",JUNHO:"06",JULHO:"07",AGOSTO:"08",SETEMBRO:"09",OUTUBRO:"10",NOVEMBRO:"11",DEZEMBRO:"12"};
+ const periodLine=lines.find(line=>/\b\d{1,2}\s+DE\s+(?:JANEIRO|FEVEREIRO|MARÇO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)\s+DE\s+\d{4}/i.test(line));
+ const periodTokens=periodLine?[...periodLine.matchAll(/(\d{1,2})\s+DE\s+(JANEIRO|FEVEREIRO|MARÇO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)\s+DE\s+(\d{4})/gi)].map(match=>`${match[3]}-${longMonth[match[2]!.toUpperCase()]}-${match[1]!.padStart(2,"0")}`):[];
  return {bank,periodStart:periodTokens[0]??dates[0]!,periodEnd:periodTokens[1]??dates.at(-1)!,openingBalanceCents:balance(lines,/saldo inicial|saldo anterior/i),closingBalanceCents:balance(lines,/saldo final(?: do per[ií]odo)?/i),rows};
 }
 export async function sha256File(file:File){const d=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");}
