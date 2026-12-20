@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "DUVORA — Finanças a dois",
+  "short_name": "DUVORA",
+  "description": "Duas vidas. Um caminho em comum. Organize as finanças do casal com mais clareza.",
+  "start_url": "/inicio",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#EDE9DF",
+  "theme_color": "#263F36",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
