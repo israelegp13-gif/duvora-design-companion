@@ -92,7 +92,7 @@ function AlignmentPage() {
   useEffect(() => { document.getElementById("alignment-question")?.focus(); }, [step, mode]);
 
   const steps = useMemo(() => questionnaireSteps(answers), [answers]);
-  const progress = questionnaireProgress(answers, step, quick);
+  const progress = questionnaireProgress(answers, step);
   const suggestions = alignmentSuggestions(answers);
 
   const setField = <K extends keyof AlignmentAnswers>(key: K, value: AlignmentAnswers[K]) => { setSaveState("idle"); setAnswers((current) => ({ ...current, [key]: value })); };
@@ -154,7 +154,7 @@ function AlignmentPage() {
     if (!couple?.userId) return;
     const { error } = await supabase.from("couple_alignment").delete().eq("user_id", couple.userId);
     if (error) throw error;
-    setAnswers({}); setStep("name"); setConsent(false); setMode("questions");
+    setAnswers({}); setStep("accounts"); setConsent(false); setMode("questions");
     await invalidate();
     toast.success("Questionário e consentimento apagados. Suas finanças não foram alteradas.");
   });
