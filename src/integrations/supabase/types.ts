@@ -20,7 +20,6 @@ export type Database = {
           couple_id: string
           created_at: string
           delta_cents: number
-          effective_date: string
           id: string
           reason: string
           user_id: string
@@ -31,7 +30,6 @@ export type Database = {
           couple_id: string
           created_at?: string
           delta_cents: number
-          effective_date?: string
           id?: string
           reason?: string
           user_id?: string
@@ -41,7 +39,6 @@ export type Database = {
           couple_id?: string
           created_at?: string
           delta_cents?: number
-          effective_date?: string
           id?: string
           reason?: string
           user_id?: string
@@ -266,6 +263,71 @@ export type Database = {
           {
             foreignKeyName: "aura_conversations_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bank_statement_imports: {
+        Row: {
+          account_id: string
+          bank_name: string
+          closing_balance_cents: number
+          couple_id: string
+          created_at: string
+          id: string
+          period_end: string
+          period_start: string
+          statement_hash: string
+          transaction_count: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          bank_name: string
+          closing_balance_cents: number
+          couple_id: string
+          created_at?: string
+          id?: string
+          period_end: string
+          period_start: string
+          statement_hash: string
+          transaction_count?: number
+          user_id?: string
+        }
+        Update: {
+          account_id?: string
+          bank_name?: string
+          closing_balance_cents?: number
+          couple_id?: string
+          created_at?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          statement_hash?: string
+          transaction_count?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_statement_imports_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_statement_imports_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_statement_imports_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
