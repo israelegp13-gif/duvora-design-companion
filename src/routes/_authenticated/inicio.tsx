@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
+import { useCountUp } from "@/hooks/use-count-up";
 import { createPortal } from "react-dom";
 import { DesktopDashboard } from "@/components/app/DesktopDashboard";
 import { GettingStartedCard } from "@/components/app/GettingStartedCard";
@@ -129,9 +130,11 @@ function Index() {
 
   const centerLabel = selectedCategory?.name ?? (isForecast ? "Previsão" : tipo === "d" ? "Despesas" : "Receitas");
   const centerValue = selectedCategory?.cents ?? total;
+  const animatedCenterValue = useCountUp(centerValue, 650);
+  const animatedBalanceValue = useCountUp(t.balance, 650);
   const centerPercent = selectedCategory && total > 0 ? Math.round((selectedCategory.cents / total) * 100) : null;
   const balanceLabel = isForecast ? "SALDO PREVISTO" : "SALDO DO MÊS";
-  const balanceValue = isLoading || isError ? "—" : brl(t.balance);
+  const balanceValue = isLoading || isError ? "—" : brl(animatedBalanceValue);
   const emptyMessage = isForecast
     ? "Sem lançamentos programados para este mês."
     : "Nenhuma " + (tipo === "d" ? "despesa" : "receita") + " neste mês. Toque no + para registrar.";
@@ -275,14 +278,14 @@ function Index() {
                       strokeDasharray={segment.dash}
                       strokeDashoffset={segment.offset}
                       opacity={selectedCategoryId && selectedCategoryId !== segment.id ? 0.28 : 1}
-                      className="transition-[stroke-dasharray,stroke-dashoffset,opacity] duration-300 motion-reduce:transition-none"
+                      className="transition-[stroke-dasharray,stroke-dashoffset,opacity] duration-700 ease-out motion-reduce:transition-none"
                     />
                   ))}
                 </g>
               </svg>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center" aria-live="polite" aria-atomic="true">
                 <span className="max-w-full truncate text-[11px] font-medium text-muted-foreground">{centerLabel}</span>
-                <span className="mt-0.5 font-serif text-[21px] tabular-nums leading-tight text-foreground">{isForecast && rows.length === 0 && !isLoading && !isError ? "—" : brl(centerValue)}</span>
+                <span className="mt-0.5 font-serif text-[21px] tabular-nums leading-tight text-foreground">{isForecast && rows.length === 0 && !isLoading && !isError ? "—" : brl(animatedCenterValue)}</span>
                 {centerPercent != null && <span className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">{centerPercent}% do total</span>}
               </div>
             </div>
