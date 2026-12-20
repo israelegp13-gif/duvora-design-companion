@@ -9,6 +9,7 @@ import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { MovementReportExport } from "@/components/app/Reports";
+import { StatementImportAnimation } from "@/components/app/StatementImportAnimation";
 import { BankStatementImportDialog } from "@/components/app/BankStatementImportDialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -324,7 +325,8 @@ function History() {
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-brand">Sabia que você pode importar seu extrato?</p>
               <p className="mt-1 text-sm text-muted-foreground">Envie um PDF do seu banco e o DUVORA organiza suas movimentações para você. Se ainda não tiver uma conta cadastrada, podemos criar uma durante a importação.</p>
-              <button type="button" onClick={() => setStatementImportOpen(true)} className="mt-3 min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-brand/90">Importar extrato</button>
+              <button type="button" onClick={() => setStatementImportOpen(true)} className="mt-3 min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">Importar extrato</button>
+              <StatementImportAnimation />
             </div>
           </div>
         </section>
