@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Download, LockKeyhole, Trash2 } from "luc
 import { toast } from "sonner";
 import { AlignmentAura } from "@/components/app/AlignmentAura";
 import { Confirm } from "@/components/app/Confirm";
-import { PageHeader } from "@/components/app/PageHeader";
+import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
@@ -54,6 +54,53 @@ function MultiList({ values, options, onChange, label }: { values: string[]; opt
         </button>;
       })}
     </div>
+  );
+}
+
+function AlignmentConstruction() {
+  return (
+    <header className="relative mx-auto flex w-full max-w-[760px] flex-col items-center px-5 pt-5 pb-2 text-center">
+      <div className="absolute top-4 right-4 z-10"><NotificationsBell /></div>
+      <div className="relative flex h-[132px] w-full max-w-[320px] items-center justify-center overflow-hidden" role="img" aria-label="Duas partes se aproximam, se conectam e formam uma ponte iluminada pela Aura, simbolizando construção em conjunto">
+        <div className="construction-glow absolute h-24 w-56 rounded-full bg-[#A9B9A6]/35 blur-2xl" />
+        <svg viewBox="0 0 320 132" className="relative h-full w-full" fill="none" aria-hidden="true">
+          <path className="construction-orbit" d="M34 68C64 10 256 10 286 68" stroke="#A9B9A6" strokeWidth="1.5" strokeDasharray="4 7" />
+          <path className="construction-left" d="M43 75 78 55 111 75 111 91 78 111 43 91Z" fill="#A9B9A6" stroke="#263F36" strokeOpacity=".35" strokeWidth="1.5"/>
+          <path className="construction-right" d="m277 75-35-20-33 20v16l33 20 35-20Z" fill="#C98F72" stroke="#263F36" strokeOpacity=".35" strokeWidth="1.5"/>
+          <path className="construction-bridge" d="M108 82h104" stroke="#263F36" strokeWidth="5" strokeLinecap="round" strokeDasharray="104" strokeDashoffset="104"/>
+          <path className="construction-bridge-soft" d="M112 82h96" stroke="#EDE9DF" strokeWidth="2" strokeLinecap="round"/>
+          <circle className="construction-spark spark-one" cx="160" cy="43" r="3" fill="#C98F72"/>
+          <circle className="construction-spark spark-two" cx="132" cy="35" r="2" fill="#A9B9A6"/>
+          <circle className="construction-spark spark-three" cx="188" cy="35" r="2" fill="#A9B9A6"/>
+          <circle className="construction-core" cx="160" cy="82" r="15" fill="#263F36" stroke="#A9B9A6" strokeWidth="3"/>
+          <path d="M154 82h12M160 76v12" stroke="#EDE9DF" strokeWidth="2" strokeLinecap="round"/>
+        </svg>
+        <span className="sr-only">Construindo entendimento, alinhando expectativas e encontrando caminhos juntos.</span>
+      </div>
+      <p className="mt-1 text-[11px] font-bold tracking-[.22em] text-brand">UM ESPAÇO PARA VOCÊS DOIS</p>
+      <h1 className="mt-2 max-w-lg font-serif text-[25px] leading-tight text-foreground sm:text-[29px]">Cada resposta constrói um caminho melhor.</h1>
+      <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">Aos poucos, vocês alinham expectativas, reconhecem o que importa e encontram soluções que fazem sentido para a vida a dois.</p>
+      <style>{`
+        @keyframes build-left { 0%,12% { transform: translateX(-13px); } 42%,82% { transform: translateX(0); } 100% { transform: translateX(-13px); } }
+        @keyframes build-right { 0%,12% { transform: translateX(13px); } 42%,82% { transform: translateX(0); } 100% { transform: translateX(13px); } }
+        @keyframes build-bridge { 0%,28% { stroke-dashoffset:104; opacity:.2; } 48%,82% { stroke-dashoffset:0; opacity:1; } 100% { stroke-dashoffset:104; opacity:.2; } }
+        @keyframes build-core { 0%,35% { transform: scale(.65); opacity:.55; } 52%,82% { transform: scale(1); opacity:1; } 100% { transform: scale(.65); opacity:.55; } }
+        @keyframes build-spark { 0%,30%,100% { opacity:0; transform: translateY(5px) scale(.5); } 52%,78% { opacity:1; transform: translateY(0) scale(1); } }
+        @keyframes build-glow { 0%,30%,100% { opacity:.25; transform: scale(.8); } 55%,82% { opacity:.85; transform: scale(1.15); } }
+        .construction-left { transform-box:fill-box; transform-origin:center; animation:build-left 5s ease-in-out infinite; }
+        .construction-right { transform-box:fill-box; transform-origin:center; animation:build-right 5s ease-in-out infinite; }
+        .construction-bridge { animation:build-bridge 5s ease-in-out infinite; }
+        .construction-core { transform-box:fill-box; transform-origin:center; animation:build-core 5s ease-in-out infinite; }
+        .construction-spark { transform-box:fill-box; transform-origin:center; animation:build-spark 5s ease-in-out infinite; }
+        .spark-two { animation-delay:.18s; } .spark-three { animation-delay:.32s; }
+        .construction-glow { animation:build-glow 5s ease-in-out infinite; }
+        .construction-orbit { stroke-dasharray:3 8; animation:spin 24s linear infinite; transform-origin:center; }
+        @media (prefers-reduced-motion: reduce) {
+          .construction-left,.construction-right,.construction-bridge,.construction-core,.construction-spark,.construction-glow,.construction-orbit { animation:none !important; }
+          .construction-bridge { stroke-dashoffset:0; opacity:1; }
+        }
+      `}</style>
+    </header>
   );
 }
 
@@ -173,7 +220,7 @@ function AlignmentPage() {
   const isSummary = mode === "summary" || mode === "completed";
   return (
     <main className="fixed inset-0 z-[60] h-[100dvh] w-full overflow-y-auto overscroll-contain bg-cream pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <PageHeader eyebrow="CONEXÃO DO CASAL" title="Alinhamento financeiro" />
+      <AlignmentConstruction />
       <section className="mx-auto mt-2 w-[calc(100%-2rem)] max-w-[760px] rounded-[28px] bg-card p-5 shadow-(--shadow-float) sm:p-8">
         {isSummary ? (
           <div className="animate-fade-in">
