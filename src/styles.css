@@ -413,3 +413,16 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Motion for projection scenarios: responds to user changes, never loops. */
+@keyframes projection-chart-enter { from { opacity: .35; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes projection-line-draw { from { stroke-dasharray: 1200; stroke-dashoffset: 1200; } to { stroke-dasharray: 1200; stroke-dashoffset: 0; } }
+@keyframes projection-step-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+.projection-chart-enter { transform-origin: center; animation: projection-chart-enter 520ms cubic-bezier(.22, 1, .36, 1) both; }
+.projection-line-draw { animation: projection-line-draw 1050ms cubic-bezier(.22, 1, .36, 1) both; }
+.projection-choice { transform: translateY(0); }
+.projection-choice:active { transform: scale(.97); }
+.projection-choice.is-selected { animation: pop 360ms cubic-bezier(.22, 1.2, .36, 1) both; }
+.projection-step { animation: projection-step-enter 620ms cubic-bezier(.22, 1, .36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .projection-chart-enter, .projection-line-draw, .projection-choice.is-selected, .projection-step { animation: none !important; } }
