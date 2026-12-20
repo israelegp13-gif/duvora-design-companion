@@ -110,7 +110,7 @@ function History() {
     .filter((t) => t.transaction_date >= selectedMonthStart && t.transaction_date <= selectedMonthEnd)
     .reduce((sum, t) => sum + (t.type === "income" ? t.amount_cents : -t.amount_cents), 0);
 
-  const { data: accData } = useAccounts(couple?.coupleId);
+  const { data: accData, isLoading: accountsLoading, isError: accountsError } = useAccounts(couple?.coupleId);
   const accountBal = (a: BankAccount) => accountBalance(a, txs, accData?.adjustments ?? [], accData?.transfers ?? [], today, accData?.statements ?? []);
   const accountName = (id: string | null) => { const a = id ? accData?.accounts.find((x) => x.id === id) : undefined; return a ? a.bank : "Não informada"; };
   const nameOf = (uid: string) => (uid === couple?.userId ? "Você" : uid === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
