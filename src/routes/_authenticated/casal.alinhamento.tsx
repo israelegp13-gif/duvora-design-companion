@@ -193,7 +193,7 @@ function AlignmentPage() {
 
   const isSummary = mode === "summary" || mode === "completed";
   return (
-    <main className="mx-auto w-full app-w">
+    <main className="fixed inset-0 z-[60] h-[100dvh] w-full overflow-y-auto overscroll-contain bg-cream pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <PageHeader eyebrow="CONEXÃO DO CASAL" title="Alinhamento financeiro" />
       <section className="mx-5 -mt-5 rounded-3xl bg-card p-5 shadow-(--shadow-float) lg:mt-0 lg:max-w-[880px] lg:p-8">
         {isSummary ? (

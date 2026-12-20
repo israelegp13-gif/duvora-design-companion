@@ -16,13 +16,20 @@ export const Route = createFileRoute("/_authenticated")({
 
 function Layout() {
   const { data } = useCouple();
+  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const isAlignmentPage = pathname === "/casal/alinhamento";
   useLiveSync(data?.coupleId, data?.userId);
+
   return (
-    <div className="min-h-screen bg-cream pb-[76px] lg:pb-0 lg:pl-60">
-      <div key={useRouterState({ select: (r) => r.location.pathname })} className="animate-fade-in"><Outlet /></div>
-      <AuraAutomation />
-      <BottomNav />
-      <DesktopSidebar />
+    <div className={isAlignmentPage ? "min-h-[100dvh] bg-cream" : "min-h-screen bg-cream pb-[76px] lg:pb-0 lg:pl-60"}>
+      <div key={pathname} className="animate-fade-in"><Outlet /></div>
+      {!isAlignmentPage && (
+        <>
+          <AuraAutomation />
+          <BottomNav />
+          <DesktopSidebar />
+        </>
+      )}
     </div>
   );
 }
