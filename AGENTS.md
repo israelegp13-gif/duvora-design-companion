@@ -44,3 +44,10 @@ use the editor.
 - Bank accounts belong to the couple (owner_id NULL = shared); balance = initial + audited adjustments + paid entries dated ≤ today + transfers, via accountBalance() in finance.ts. Transfers live in account_transfers, never in transactions. Why: real balances without touching income/expense math.
 - Email auth uses AuthEmailForm for all screen sizes; /auth owns post-session invitation/welcome navigation, and recovery blocks that navigation until finished. Why: one form and no competing redirects.
 - Signup sends full_name metadata to the existing profile trigger; no client profile inserts or identity linking. Why: preserve existing users and ownership.
+
+
+## Frontend design skill
+- For any task that creates or materially changes user-facing UI, read and apply `.agents/skills/frontend-design/SKILL.md` before implementation.
+- The upstream Anthropic Frontend Design skill is preserved there with a DUVORA-specific adaptation. The DUVORA adaptation is authoritative whenever generic guidance conflicts with the approved brand, product behavior, accessibility, or existing architecture.
+- Keep the approved DUVORA palette (deep green `#263F36`, ivory `#EDE9DF`, sage `#A9B9A6`, terracotta `#C98F72`) and typography (Manrope + Inter). Do not introduce a new visual identity without explicit user approval.
+- This skill applies to frontend and visual work, not backend-only tasks.
