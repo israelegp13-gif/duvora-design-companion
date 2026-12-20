@@ -278,7 +278,7 @@ export type AccountBalanceSnapshot = { account_id: string; period_end: string; c
 export function accountBalance(
   account: { id: string; initial_cents: number },
   txs: AccountTx[],
-  adjustments: { account_id: string; delta_cents: number; created_at: string }[],
+  adjustments: { account_id: string; delta_cents: number; created_at?: string }[],
   transfers: AccountTransfer[],
   today: string,
   snapshots: AccountBalanceSnapshot[] = [],
@@ -288,7 +288,7 @@ export function accountBalance(
     .sort((a, b) => b.period_end.localeCompare(a.period_end) || b.created_at.localeCompare(a.created_at))[0];
   let b = snapshot?.closing_balance_cents ?? account.initial_cents;
   for (const a of adjustments) {
-    if (a.account_id === account.id && (!snapshot || a.created_at > snapshot.created_at)) b += a.delta_cents;
+    if (a.account_id === account.id && (!snapshot || !a.created_at || a.created_at > snapshot.created_at)) b += a.delta_cents;
   }
   for (const t of txs) {
     if (t.account_id !== account.id || !t.paid || t.transaction_date > today || (snapshot && t.transaction_date <= snapshot.period_end)) continue;
