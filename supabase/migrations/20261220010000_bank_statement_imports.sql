@@ -17,6 +17,8 @@ create table public.bank_statement_imports (
 alter table public.transactions add constraint transactions_statement_import_fkey foreign key (statement_import_id) references public.bank_statement_imports(id) on delete set null;
 create index bank_statement_imports_couple_date_idx on public.bank_statement_imports(couple_id, period_end desc);
 create index bank_statement_imports_account_date_idx on public.bank_statement_imports(account_id, period_end desc);
+create index bank_statement_imports_user_id_idx on public.bank_statement_imports(user_id);
+create index transactions_statement_import_id_idx on public.transactions(statement_import_id) where statement_import_id is not null;
 grant select, insert on public.bank_statement_imports to authenticated;
 alter table public.bank_statement_imports enable row level security;
 create policy "members read bank statement imports" on public.bank_statement_imports for select to authenticated using (couple_id = (select public.my_couple_id()));
