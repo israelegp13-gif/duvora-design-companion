@@ -1,7 +1,7 @@
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 export type StatementDirection="income"|"expense";
 export type ParsedStatementRow={key:string;date:string;description:string;amountCents:number;direction:StatementDirection;possibleOwnTransfer:boolean;needsReview:boolean};
-export type ParsedStatement={bank:string;periodStart:string;periodEnd:string;openingBalanceCents:number|null;closingBalanceCents:number|null;rows:ParsedStatementRow[]};
+export type ParsedStatement={bank:string;holderName:string;periodStart:string;periodEnd:string;openingBalanceCents:number|null;closingBalanceCents:number|null;rows:ParsedStatementRow[]};
 const MONTHS:Record<string,string>={JAN:"01",FEV:"02",FEB:"02",MAR:"03",ABR:"04",APR:"04",MAI:"05",MAY:"05",JUN:"06",JUL:"07",AGO:"08",AUG:"08",SET:"09",SEP:"09",OUT:"10",OCT:"10",NOV:"11",DEZ:"12",DEC:"12"};
 const DATE= /\b(\d{2}[/.\-]\d{2}[/.\-]\d{4}|\d{1,2}\s+[A-ZÇ]{3}\s+\d{4})\b/gi;
 const AMOUNT=/(?:R\$\s*)?([+\-−]?\s*\d{1,3}(?:\.\d{3})*,\d{2}|[+\-−]?\s*\d+,\d{2})/g;
@@ -45,7 +45,7 @@ export async function parseBankStatementPdf(file:File):Promise<ParsedStatement>{
  const longMonth:Record<string,string>={JANEIRO:"01",FEVEREIRO:"02",MARÇO:"03",ABRIL:"04",MAIO:"05",JUNHO:"06",JULHO:"07",AGOSTO:"08",SETEMBRO:"09",OUTUBRO:"10",NOVEMBRO:"11",DEZEMBRO:"12"};
  const periodLine=lines.find(line=>/\b\d{1,2}\s+DE\s+(?:JANEIRO|FEVEREIRO|MARÇO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)\s+DE\s+\d{4}/i.test(line));
  const periodTokens=periodLine?[...periodLine.matchAll(/(\d{1,2})\s+DE\s+(JANEIRO|FEVEREIRO|MARÇO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)\s+DE\s+(\d{4})/gi)].map(match=>`${match[3]}-${longMonth[match[2]!.toUpperCase()]}-${match[1]!.padStart(2,"0")}`):[];
- return {bank,periodStart:periodTokens[0]??dates[0]!,periodEnd:periodTokens[1]??dates.at(-1)!,openingBalanceCents:balance(lines,/saldo inicial|saldo anterior/i),closingBalanceCents:balance(lines,/saldo final(?: do per[ií]odo)?/i),rows};
+ return {bank,holderName:ownerName,periodStart:periodTokens[0]??dates[0]!,periodEnd:periodTokens[1]??dates.at(-1)!,openingBalanceCents:balance(lines,/saldo inicial|saldo anterior/i),closingBalanceCents:balance(lines,/saldo final(?: do per[ií]odo)?/i),rows};
 }
 export async function sha256File(file:File){const d=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 export async function sha256Text(value:string){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");}
