@@ -45,8 +45,8 @@ begin
  if iid is not null then return jsonb_build_object('already_imported',true,'import_id',iid,'imported_count',0,'skipped_count',0,'adjustment_cents',0); end if;
  select max(period_end) into latest from public.bank_statement_imports where account_id=p_account_id;
  if latest is not null and p_period_end<=latest then raise exception 'Já existe conciliação nesta data ou em data posterior. Importe os extratos em ordem cronológica.'; end if;
- insert into public.bank_statement_imports(couple_id,account_id,user_id,bank_name,statement_hash,period_start,period_end,closing_balance_cents)
- values(cid,p_account_id,uid,trim(p_bank_name),p_statement_hash,p_period_start,p_period_end,p_closing_balance_cents) returning id into iid;
+ insert into public.bank_statement_imports(couple_id,account_id,user_id,bank_name,statement_hash,period_start,period_end,closing_balance_cents,transaction_count)
+ values(cid,p_account_id,uid,trim(p_bank_name),p_statement_hash,p_period_start,p_period_end,p_closing_balance_cents,jsonb_array_length(p_transactions)) returning id into iid;
  for item in select value from jsonb_array_elements(p_transactions) loop
   v_date:=(item->>'transaction_date')::date; v_amount:=(item->>'amount_cents')::bigint; v_type:=item->>'type'; v_category:=item->>'category_id'; v_desc:=trim(coalesce(item->>'description','')); v_fp:=item->>'fingerprint';
   if v_date is null or v_date<p_period_start or v_date>p_period_end then raise exception 'Movimentação fora do período'; end if;
@@ -67,7 +67,6 @@ begin
  delta_cents:=p_closing_balance_cents-balance_cents;
  if delta_cents<>0 then insert into public.account_adjustments(account_id,couple_id,user_id,delta_cents,reason,effective_date)
  values(p_account_id,cid,uid,delta_cents,'Conciliação de extrato '||trim(p_bank_name)||' até '||to_char(p_period_end,'DD/MM/YYYY'),p_period_end); end if;
- update public.bank_statement_imports set transaction_count=inserted_count where id=iid;
  return jsonb_build_object('already_imported',false,'import_id',iid,'imported_count',inserted_count,'skipped_count',skipped_count,'adjustment_cents',delta_cents,'closing_balance_cents',p_closing_balance_cents);
 end; $$;
 revoke all on function public.import_bank_statement(uuid,text,text,date,date,bigint,jsonb) from public,anon;
