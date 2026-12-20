@@ -41,7 +41,7 @@ function person(value: unknown, fallback: string): ComparisonPerson {
   const answers = parseAlignmentAnswers(data);
   return {
     name: typeof data["name"] === "string" && data["name"].trim() ? data["name"].slice(0, 80) : fallback,
-    accounts: answers.accounts, dates: answers.dates, autonomy: answers.autonomy, unexpected: answers.unexpected, home: answers.home,
+    accounts: answers.accounts, contribution: answers.contribution?.includes("tudo") ? "tudo" : answers.contribution?.slice().sort().join(", "), autonomy: answers.autonomy, unexpected: answers.unexpected, home: answers.home,
   };
 }
 
