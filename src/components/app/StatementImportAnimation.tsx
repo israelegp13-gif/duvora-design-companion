@@ -8,7 +8,7 @@ const examples = [
 
 export function StatementImportAnimation() {
   return (
-    <div className="statement-demo mt-4 overflow-hidden rounded-2xl bg-brand/5 px-3 py-3 sm:px-4" aria-label="Demonstração: o extrato é transformado em movimentações organizadas">
+    <div role="img" className="statement-demo mt-4 overflow-hidden rounded-2xl bg-brand/5 px-3 py-3 sm:px-4" aria-label="Demonstração: o extrato é transformado em movimentações organizadas">
       <style>{`
         @keyframes duvora-paper-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
         @keyframes duvora-import-path { to { stroke-dashoffset: -24; } }
