@@ -244,7 +244,7 @@ export function DesktopDashboard() {
                 <p className="grid h-full place-items-center text-xs text-muted-foreground">Ainda não há lançamentos nos últimos seis meses.</p>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data.months} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                  <AreaChart key={data.months.map((m) => m.label + m.receitas + m.despesas).join("|")} data={data.months} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                     <defs>
                       <linearGradient id="dv-receitas" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.12} />
@@ -258,8 +258,8 @@ export function DesktopDashboard() {
                       formatter={(value: number, name: string) => [brl(Math.round(value * 100)), name === "receitas" ? "Receitas" : "Despesas"]}
                       contentStyle={{ borderRadius: 12, border: "1px solid var(--track)", fontSize: 12 }}
                     />
-                    <Area type="monotone" dataKey="receitas" stroke="var(--brand)" strokeWidth={2} fill="url(#dv-receitas)" />
-                    <Area type="monotone" dataKey="despesas" stroke="var(--brand-mint)" strokeWidth={2} strokeDasharray="5 5" fill="none" />
+                    <Area type="monotone" dataKey="receitas" stroke="var(--brand)" strokeWidth={2.5} fill="url(#dv-receitas)" isAnimationActive animationBegin={80} animationDuration={1100} animationEasing="ease-out" />
+                    <Area type="monotone" dataKey="despesas" stroke="var(--brand-mint)" strokeWidth={2.5} strokeDasharray="5 5" fill="none" isAnimationActive animationBegin={220} animationDuration={1100} animationEasing="ease-out" />
                   </AreaChart>
                 </ResponsiveContainer>
               )}
