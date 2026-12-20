@@ -27,6 +27,7 @@ type Participant = {
   answers: Record<string, string>;
   agreement: string;
   completed_at: string | null;
+  updated_at: string;
 };
 
 type Props = {
@@ -79,7 +80,7 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange, onC
     enabled: open && !!conversationId,
     queryFn: async () => {
       const { data, error } = await supabase.from("aura_conversation_participants")
-        .select("conversation_id,user_id,current_step,answers,agreement,completed_at")
+        .select("conversation_id,user_id,current_step,answers,agreement,completed_at,updated_at")
         .eq("conversation_id", conversationId!);
       if (error) throw error;
       return data as Participant[];

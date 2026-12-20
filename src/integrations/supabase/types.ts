@@ -156,6 +156,119 @@ export type Database = {
           },
         ]
       }
+      aura_conversation_participants: {
+        Row: {
+          agreement: string
+          answers: NonNullable<Json>
+          completed_at: string | null
+          conversation_id: string
+          current_step: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agreement?: string
+          answers?: NonNullable<Json>
+          completed_at?: string | null
+          conversation_id: string
+          current_step?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          agreement?: string
+          answers?: NonNullable<Json>
+          completed_at?: string | null
+          conversation_id?: string
+          current_step?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aura_conversation_participants_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "aura_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aura_conversation_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      aura_conversations: {
+        Row: {
+          audience: string
+          completed_at: string | null
+          context: NonNullable<Json>
+          couple_id: string
+          created_at: string
+          created_by: string
+          id: string
+          message: string
+          prompts: NonNullable<Json>
+          status: string
+          title: string
+          topic: string
+          trigger_key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          completed_at?: string | null
+          context?: NonNullable<Json>
+          couple_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          message: string
+          prompts: NonNullable<Json>
+          status?: string
+          title: string
+          topic: string
+          trigger_key: string
+          updated_at?: string
+        }
+        Update: {
+          audience?: string
+          completed_at?: string | null
+          context?: NonNullable<Json>
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          message?: string
+          prompts?: NonNullable<Json>
+          status?: string
+          title?: string
+          topic?: string
+          trigger_key?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aura_conversations_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aura_conversations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bank_accounts: {
         Row: {
           archived_at: string | null
@@ -526,6 +639,8 @@ export type Database = {
           is_read: boolean
           message: string
           recipient_id: string
+          related_entity_id: string | null
+          related_entity_type: string | null
           sender_id: string | null
           title: string
           type: string
@@ -538,6 +653,8 @@ export type Database = {
           is_read?: boolean
           message: string
           recipient_id: string
+          related_entity_id?: string | null
+          related_entity_type?: string | null
           sender_id?: string | null
           title: string
           type: string
@@ -549,11 +666,20 @@ export type Database = {
           is_read?: boolean
           message?: string
           recipient_id?: string
+          related_entity_id?: string | null
+          related_entity_type?: string | null
           sender_id?: string | null
           title?: string
           type?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_aura_conversation_fkey"
+            columns: ["related_entity_id"]
+            isOneToOne: false
+            referencedRelation: "aura_conversations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_couple_id_fkey"
             columns: ["couple_id"]
@@ -837,6 +963,18 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      create_aura_conversation: {
+        Args: {
+          p_audience: string
+          p_context?: Json
+          p_message: string
+          p_prompts: Json
+          p_title: string
+          p_topic: string
+          p_trigger_key: string
+        }
+        Returns: string
+      }
       create_couple_category: {
         Args: {
           p_color: string
@@ -887,6 +1025,16 @@ export type Database = {
           _sender: string
           _title: string
           _type: string
+        }
+        Returns: undefined
+      }
+      save_aura_conversation_progress: {
+        Args: {
+          p_agreement?: string
+          p_answers: Json
+          p_completed?: boolean
+          p_conversation_id: string
+          p_current_step: number
         }
         Returns: undefined
       }
