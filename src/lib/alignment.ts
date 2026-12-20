@@ -33,38 +33,21 @@ export type AlignmentAnswers = {
   finances_skipped?: boolean | undefined;
 };
 
-export type QuestionId = "name" | "children" | "children_details" | "accounts" | "dates" | "autonomy" | "feeling" | "contribution" | "expectations" | "unexpected" | "home" | "finances";
-export const QUICK_STEPS: QuestionId[] = ["accounts", "dates", "autonomy", "unexpected", "home"];
-
-export function questionnaireSteps(answers: AlignmentAnswers, quick = false): QuestionId[] {
-  if (quick) return QUICK_STEPS;
-  return [
-    "name", "children",
-    ...(answers.children === "yes" ? ["children_details" as const] : []),
-    "accounts", "dates", "autonomy", "feeling", "contribution", "expectations", "unexpected", "home", "finances",
-  ];
-}
-
+export type QuestionId = "accounts" | "autonomy" | "contribution" | "unexpected" | "home";
+export const QUICK_STEPS: QuestionId[] = ["accounts", "autonomy", "contribution", "unexpected", "home"];
+export function questionnaireSteps(_answers: AlignmentAnswers, _quick = false): QuestionId[] { return [...QUICK_STEPS]; }
 export function questionnaireProgress(answers: AlignmentAnswers, currentStep: string, quick = false) {
   const steps = questionnaireSteps(answers, quick);
   const index = Math.max(0, steps.indexOf(currentStep as QuestionId));
   return { current: index + 1, total: steps.length, percent: Math.round(((index + 1) / steps.length) * 100) };
 }
-
 export function canContinue(step: QuestionId, answers: AlignmentAnswers): boolean {
   switch (step) {
-    case "name": return !!answers.name?.trim() && answers.name.trim().length <= 80;
-    case "children": return !!answers.children;
-    case "children_details": return !!answers.children_count && !!answers.child_phases?.length && !!answers.child_expenses;
     case "accounts": return !!answers.accounts;
-    case "dates": return !!answers.dates;
     case "autonomy": return !!answers.autonomy;
-    case "feeling": return !!answers.feeling;
     case "contribution": return !!answers.contribution?.length;
-    case "expectations": return !!answers.owe?.length && !!answers.expect?.length;
     case "unexpected": return !!answers.unexpected;
-    case "home": return !!answers.home && (answers.home_note?.length ?? 0) <= 500;
-    case "finances": return true;
+    case "home": return !!answers.home;
   }
 }
 
@@ -160,36 +143,35 @@ export function alignmentProfile(answers: AlignmentAnswers): { id: ProfileId; sc
   return { id: tied ? "explorers" : leaders[0]!, scores, tied };
 }
 
-export type ComparisonTheme = "accounts" | "dates" | "autonomy" | "unexpected" | "home";
-export type ComparisonPerson = { name: string } & Pick<AlignmentAnswers, ComparisonTheme>;
+export type ComparisonTheme = "accounts" | "contribution" | "autonomy" | "unexpected" | "home";
+export type ComparisonPerson = { name: string; contribution?: string } & Pick<AlignmentAnswers, "accounts" | "autonomy" | "unexpected" | "home">;
 export type ComparisonStatus = "aligned" | "almost" | "talk";
 export type ComparisonTopic = { theme: ComparisonTheme; mine: string; theirs: string; status: ComparisonStatus; prompt: string };
 
 export const THEME_LABELS: Record<ComparisonTheme, string> = {
-  accounts: "Divisão das contas", dates: "Dates e presentes", autonomy: "Autonomia financeira", unexpected: "Imprevistos", home: "Casa e cuidado",
+  accounts: "Divisão das contas", contribution: "Contribuições", autonomy: "Autonomia financeira", unexpected: "Imprevistos", home: "Casa e cuidado",
 };
-
 const LABELS: Record<ComparisonTheme, Record<string, string>> = {
-  accounts: { one: "Um paga a maior parte", half: "Meio a meio", proportional: "Proporcional à renda", undecided: "Ainda não combinamos" },
-  dates: { me: "Eu costumo pagar", partner: "Meu parceiro(a) costuma pagar", split: "Dividimos", depends: "Depende da ocasião ou da renda" },
-  autonomy: { none: "Nenhum valor separado", small: "Uma parte pequena, até 5%", medium: "Uma parte média, de 10% a 15%", large: "Bastante, 20% ou mais" },
-  unexpected: { nothing: "Nada muda", recalculate: "Recalculamos pela renda", worker_covers: "Quem trabalha banca mais", never: "Nunca falamos disso" },
-  home: { valuable: "Sim, tem muito valor", partly: "Em parte", separate: "Não, cada um cuida do seu", talk: "Quero conversar sobre isso" },
+  accounts: { one: "Uma pessoa paga a maior parte", half: "Dividimos meio a meio", proportional: "Proporcional à renda", undecided: "Ainda não combinamos" },
+  contribution: { dinheiro: "Dinheiro e despesas", tempo: "Tempo, presença e cuidado", casa: "Organização e tarefas da casa", tudo: "Todas essas formas" },
+  autonomy: { none: "Ainda não temos um valor individual", small: "Uma pequena parte para cada um", medium: "Uma parte equilibrada para cada um", large: "Uma parte maior para escolhas individuais" },
+  unexpected: { nothing: "Mantemos o combinado atual", recalculate: "Recalculamos conforme a nova realidade", worker_covers: "Quem trabalha assume mais por um tempo", never: "Ainda não conversamos sobre isso" },
+  home: { valuable: "O cuidado tem o mesmo valor", partly: "Reconhecemos em parte", separate: "Ainda não consideramos nos combinados", talk: "Precisamos conversar melhor" },
 };
 export function answerLabel(theme: ComparisonTheme, value: string | undefined) {
-  return value ? LABELS[theme][value] ?? "Resposta não informada" : "Resposta não informada";
+  if (!value) return "Resposta não informada";
+  if (theme === "contribution") return value.split(", ").map((item) => LABELS.contribution[item] ?? item).join(", ");
+  return LABELS[theme][value] ?? "Resposta não informada";
 }
-
 const PROMPTS: Record<ComparisonTheme, string> = {
-  accounts: "O que faria a divisão das contas parecer justa e tranquila para cada um de vocês?",
-  dates: "Como vocês podem combinar carinho, dates e presentes sem transformar afeto em obrigação?",
-  autonomy: "Qual valor livre deixaria cada um confortável, sem perder de vista os planos em comum?",
-  unexpected: "Se a renda mudar, qual seria o primeiro combinado que vocês gostariam de revisar juntos?",
-  home: "Que formas de cuidado — dinheiro, tempo ou tarefas — cada um gostaria de ver reconhecidas?",
+  accounts: "O que faria a divisão das despesas parecer justa e tranquila para cada um de vocês?",
+  contribution: "Como podem reconhecer dinheiro, tempo, presença e cuidado de forma justa?",
+  autonomy: "Qual espaço individual deixaria cada um confortável sem perder os planos em comum?",
+  unexpected: "Se a renda mudar, qual combinado vocês gostariam de revisar primeiro?",
+  home: "Que formas de cuidado e responsabilidade cada um gostaria de ver reconhecidas?",
 };
-
 export function compareAlignment(me: ComparisonPerson, partner: ComparisonPerson): { topics: ComparisonTopic[]; aligned: number; title: string } {
-  const themes: ComparisonTheme[] = ["accounts", "dates", "autonomy", "unexpected", "home"];
+  const themes: ComparisonTheme[] = ["accounts", "autonomy", "contribution", "unexpected", "home"];
   const topics = themes.flatMap((theme): ComparisonTopic[] => {
     const mine = me[theme]; const theirs = partner[theme];
     if (!mine || !theirs) return [];
@@ -208,19 +190,16 @@ export function compareAlignment(me: ComparisonPerson, partner: ComparisonPerson
 
 export type AlignmentSuggestion = { id: string; title: string; detail: string };
 export function alignmentSuggestions(a: AlignmentAnswers): AlignmentSuggestion[] {
-  const accountRule = a.accounts === "half" ? "50/50" : a.accounts === "proportional" ? "proporcional à renda" : a.accounts === "one" ? "70/30 ou outra proporção a combinar" : "a definir juntos";
-  const autonomy = a.autonomy === "none" ? "conversar sobre um primeiro valor livre" : a.autonomy === "small" ? "até 5% livres para cada um" : a.autonomy === "medium" ? "de 10% a 15% livres para cada um" : a.autonomy === "large" ? "20% ou mais livres para cada um" : "um valor livre a combinar";
-  const feeling = a.feeling === "calm" ? "manter um tom direto e sereno" : a.feeling === "anxious" ? "usar um ritmo mais pausado e previsível" : a.feeling === "guilt" ? "evitar cobranças e começar por fatos e necessidades" : "começar por conversas curtas, sem exigir falar de tudo de uma vez";
-  const suggestions: AlignmentSuggestion[] = [
-    { id: "accounts", title: "Contas e potes", detail: `Conversem sobre potes separados e uma regra ${accountRule}. Nenhuma regra foi alterada.` },
-    { id: "dates", title: "Pote de afeto", detail: "Criem, se quiserem, um pote para dates e presentes com um teto combinado por vocês — sem valor automático." },
-    { id: "autonomy", title: "Autonomia", detail: `Uma possibilidade é ${autonomy}, com contas privadas ligadas ou não ao ambiente comum. É apenas uma sugestão.` },
-    { id: "feeling", title: "Ritmo e tom da Aura", detail: `Para futuras conversas, vocês podem ${feeling}. Nenhuma preferência foi alterada.` },
-    { id: "contribution", title: "Contrapartidas", detail: "Vale montar uma tela de contribuições que reconheça dinheiro, tempo, organização e cuidado da casa." },
-    { id: "unexpected", title: "Revisão dos combinados", detail: a.unexpected === "never" ? "Que tal marcar uma primeira conversa sobre imprevistos e definir quando revisar o combinado?" : "Combinem uma revisão periódica para ajustar o acordo quando a renda ou a rotina mudar." },
+  const accountRule = a.accounts === "half" ? "divisão igual" : a.accounts === "proportional" ? "contribuição proporcional à renda" : a.accounts === "one" ? "uma pessoa assume uma parte maior" : "um acordo a definir";
+  const autonomy = a.autonomy === "none" ? "conversar sobre um primeiro valor individual" : a.autonomy === "small" ? "reservar uma pequena quantia individual" : a.autonomy === "medium" ? "definir uma quantia equilibrada para cada um" : a.autonomy === "large" ? "preservar uma parcela maior de autonomia" : "definir um valor livre para cada um";
+  const contribution = a.contribution?.includes("tudo") ? "Vocês reconhecem dinheiro, tempo e cuidado como contribuições." : "Conversem sobre como reconhecer " + [a.contribution?.includes("dinheiro") ? "dinheiro" : "", a.contribution?.includes("tempo") ? "tempo e presença" : "", a.contribution?.includes("casa") ? "organização da casa" : ""].filter(Boolean).join(", ") + ".";
+  return [
+    { id: "accounts", title: "Divisão das despesas", detail: `Conversem sobre uma regra de ${accountRule}, que continue justa se a renda mudar.` },
+    { id: "autonomy", title: "Autonomia individual", detail: `Uma possibilidade é ${autonomy}, sem perder de vista os objetivos em comum.` },
+    { id: "contribution", title: "Reconhecimento das contribuições", detail: contribution },
+    { id: "unexpected", title: "Mudanças e imprevistos", detail: a.unexpected === "never" ? "Escolham um momento tranquilo para combinar como agir se a renda mudar." : "Definam quando revisar os acordos se a renda, o trabalho ou a rotina mudarem." },
+    { id: "home", title: "Casa e responsabilidades", detail: "Revisem se a divisão do cuidado e das tarefas continua fazendo sentido para os dois." },
   ];
-  if (a.children === "yes" || a.children === "planning") suggestions.push({ id: "children", title: "Filhos e educação", detail: "Vocês podem criar a categoria Filhos, um pote dos filhos, o objetivo Educação e avisos de mensalidades ou parcelas escolares. Nada foi criado automaticamente." });
-  return suggestions;
 }
 
 export function alignmentStatus(input: { exists: boolean; completed: boolean; hasPartner: boolean; comparisonAvailable: boolean; partnerCompleted?: boolean | undefined }) {
