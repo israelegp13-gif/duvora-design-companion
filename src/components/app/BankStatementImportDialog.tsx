@@ -3,13 +3,13 @@ import { toast } from "sonner";
 import { AlertCircle, CheckCircle2, FileUp, LoaderCircle, ShieldCheck, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { brl, parseMoney } from "@/lib/finance";
+import { brl } from "@/lib/finance";
 import type { BankAccount, Category, Transaction } from "@/lib/data";
 import { parseBankStatementPdf, sha256File, sha256Text, type ParsedStatement, type ParsedStatementRow } from "@/lib/bank-statement";
 type Row=ParsedStatementRow&{selected:boolean;categoryId:string;duplicate:boolean};
 type Props={open:boolean;onOpenChange:(open:boolean)=>void;accounts:BankAccount[];categories:Category[];transactions:Transaction[];onImported:()=>void};
 const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-const parseSigned=(s:string)=>{const neg=s.trim().startsWith("-");const n=parseMoney(s.replace(/-/g,""));return n==null?null:neg?-n:n;};
+const parseSigned=(s:string)=>{const raw=s.trim().replace(/[R$\s]/g,"");const normalized=raw.includes(",")?raw.replace(/\./g,"").replace(",","."):raw;const value=Number(normalized);return raw&&!Number.isFinite(value)?null:raw?Math.round(value*100):null;};
 function suggest(description:string,categories:Category[],type:"income"|"expense"){const t=normalize(description);const rules:[RegExp,string[]][]=[[/ifood|restaurante|lanchonete|mercado|supermercado|padaria/,["alimentação","mercado","refeição"]],[/uber|99|taxi|combustivel|posto|estacionamento|transporte/,["transporte","combustível"]],[/farmacia|drogaria|hospital|consulta|medico/,["saúde","saude"]],[/aluguel|condominio|energia|agua|internet|telefone/,["moradia","casa","contas"]],[/salario|folha|pagamento/,["salário","salario","renda"]]];const rule=rules.find(([r])=>r.test(t));const list=categories.filter(c=>c.type===type);return(rule&&list.find(c=>rule[1].some(x=>normalize(c.name).includes(x)))?.id)||list[0]?.id||"";}
 function duplicate(row:ParsedStatementRow,accountId:string,txs:Transaction[]){return txs.some(t=>t.account_id===accountId&&t.transaction_date===row.date&&t.amount_cents===row.amountCents&&t.type===row.direction&&normalize(t.description)===normalize(row.description));}
 export function BankStatementImportDialog({open,onOpenChange,accounts,categories,transactions,onImported}:Props){
