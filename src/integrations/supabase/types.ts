@@ -1007,6 +1007,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_account_transfer: {
+        Args: {
+          p_amount_cents: number
+          p_description?: string
+          p_from_account_id: string
+          p_to_account_id: string
+        }
+        Returns: string
+      }
       accept_invitation: { Args: { _code: string }; Returns: string }
       contribute_to_goal: {
         Args: {

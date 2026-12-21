@@ -3,8 +3,9 @@ import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronLeft, ChevronRight, Download, FileUp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Download, FileUp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { AccountForm } from "@/components/app/AccountForm";
+import { AccountTransferDialog } from "@/components/app/AccountTransferDialog";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
 import { PageHeader } from "@/components/app/PageHeader";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
@@ -55,6 +56,7 @@ function History() {
   const [editOpen, setEditOpen] = useState(false);
   const [reportExportOpen, setReportExportOpen] = useState(false);
   const [statementImportOpen, setStatementImportOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
 
   const [del, setDel] = useState<Transaction | null>(null);
   const [paying, setPaying] = useState(false);
@@ -340,6 +342,11 @@ function History() {
         <div className="flex items-center justify-between border-t border-track px-4 py-2.5">
           <span className="min-w-0 text-xs font-semibold text-foreground sm:text-sm">Saldo acumulado</span>
           <span className={"shrink-0 text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
+        </div>
+        <div className="border-t border-track px-3 py-2">
+          <button type="button" onClick={() => setTransferOpen(true)} disabled={(accData?.accounts ?? []).filter((account) => !account.archived_at).length < 2} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand/8 px-3 text-sm font-semibold text-brand transition-colors hover:bg-brand/15 disabled:cursor-not-allowed disabled:opacity-50" title="Cadastre pelo menos duas contas ativas para transferir">
+            <ArrowLeftRight aria-hidden="true" className="size-4" /> Transferir entre contas
+          </button>
         </div>
         {accountsExpanded && <div id="movement-bank-accounts" className="border-t border-track px-3 py-3">
           <div className="flex flex-wrap items-start gap-3">
@@ -642,6 +649,15 @@ function History() {
       )}
 
       <TransactionDialog open={editOpen} onOpenChange={(open) => { setEditOpen(open); if (!open) { setEditing(null); setEditingOccurrence(null); } }} initialType={kind === "income" ? "income" : "expense"} editing={editing} editingOccurrence={editingOccurrence} />
+
+      {couple && <AccountTransferDialog
+        open={transferOpen}
+        onOpenChange={setTransferOpen}
+        accounts={accData?.accounts ?? []}
+        balances={Object.fromEntries((accData?.accounts ?? []).map((account) => [account.id, accountBal(account)]))}
+        userId={couple.userId}
+        onDone={() => { void qc.invalidateQueries({ queryKey: ["accounts"] }); }}
+      />}
 
       <Sheet open={!!accountSheet} onOpenChange={(o) => !o && setAccountSheet(null)}>
         <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-[480px] overflow-y-auto rounded-t-3xl bg-cream">
