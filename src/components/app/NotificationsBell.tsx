@@ -1,9 +1,9 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, BellRing, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/app/Avatar";
-import { AuraConversationDialog } from "@/components/app/AuraConversationDialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { keys, useCouple, useNotifications } from "@/lib/data";
@@ -11,7 +11,7 @@ import { keys, useCouple, useNotifications } from "@/lib/data";
 export function NotificationsBell() {
   const { data = [] } = useNotifications();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
+  const navigate = useNavigate();
   const { data: couple } = useCouple();
   const qc = useQueryClient();
   const unread = data.filter((n) => !n.is_read).length;
@@ -95,7 +95,7 @@ export function NotificationsBell() {
                         onClick={() => {
                           void markOne(n.id);
                           setSheetOpen(false);
-                          setSelectedConversation(n.related_entity_id);
+                          void navigate({ to: "/casal/dialogo/$conversationId", params: { conversationId: n.related_entity_id } });
                         }}
                         className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand px-3.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-brand/90"
                       >
@@ -114,12 +114,6 @@ export function NotificationsBell() {
         </ul>
       </SheetContent>
     </Sheet>
-    <AuraConversationDialog
-      conversationId={selectedConversation}
-      open={!!selectedConversation}
-      onOpenChange={(open) => { if (!open) setSelectedConversation(null); }}
-      onConversationCreated={setSelectedConversation}
-    />
     </>
   );
 }
