@@ -11,7 +11,7 @@ import { Intro, INTRO_KEY } from "@/components/app/Intro";
 import { Logo } from "@/components/app/Logo";
 import { takePendingInvite, WELCOMED_KEY } from "@/lib/pending-invite";
 
-const HOME_SPLASH_DURATION_MS = 5_000;
+const HOME_SPLASH_DURATION_MS = 0;
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
