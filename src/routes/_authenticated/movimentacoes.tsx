@@ -635,7 +635,8 @@ function History() {
           onOpenChange={setStatementImportOpen}
           accounts={accData?.accounts ?? []}
           owners={[{ id: couple.me.id, name: couple.me.name }, ...(couple.partner ? [{ id: couple.partner.id, name: couple.partner.name }] : [])]}
-            currentUserId={couple.userId}
+          coupleId={couple.coupleId}
+          currentUserId={couple.userId}
           accountsLoading={accountsLoading}
           accountsError={accountsError}
           categories={cats}
@@ -654,7 +655,6 @@ function History() {
         onOpenChange={setTransferOpen}
         accounts={accData?.accounts ?? []}
         balances={Object.fromEntries((accData?.accounts ?? []).map((account) => [account.id, accountBal(account)]))}
-        coupleId={couple.coupleId}
         userId={couple.userId}
         onDone={() => { void qc.invalidateQueries({ queryKey: ["accounts"] }); }}
       />}
