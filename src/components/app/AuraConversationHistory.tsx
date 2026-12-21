@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Clock3, MessageCircleHeart, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +15,7 @@ type HistoryItem = {
 };
 
 export function AuraConversationHistory() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const navigate = useNavigate();
   const { data = [], isLoading } = useQuery({
     queryKey: ["aura-conversation-history"],
     queryFn: async () => {
@@ -45,7 +45,7 @@ export function AuraConversationHistory() {
         {data.map((item) => {
           const completed = item.status === "completed";
           return (
-            <article key={item.id} className="flex items-center gap-3 rounded-2xl border border-border/70 bg-cream/60 p-3">
+            <article key={item.id} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border/70 bg-cream/60 p-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-brand">
                 {completed ? <CheckCircle2 className="size-4" /> : item.audience === "individual" ? <Sparkles className="size-4" /> : <Clock3 className="size-4" />}
               </span>
@@ -53,14 +53,13 @@ export function AuraConversationHistory() {
                 <h3 className="truncate text-sm font-semibold text-foreground">{item.title}</h3>
                 <p className="mt-0.5 text-xs text-muted-foreground">{item.topic} · {completed ? "Concluída" : "Em andamento"}</p>
               </div>
-              <button type="button" onClick={() => setSelectedId(item.id)} className="inline-flex min-h-9 shrink-0 items-center gap-1 text-xs font-bold text-brand">
+              <button type="button" onClick={() => void navigate({ to: "/casal/dialogo/$conversationId", params: { conversationId: item.id } })} className="inline-flex min-h-10 max-w-[96px] shrink-0 items-center justify-end gap-1 whitespace-normal text-right text-xs font-bold leading-tight text-brand">
                 {completed ? "Ver" : "Retomar"} <ArrowRight className="size-3.5" />
               </button>
             </article>
           );
         })}
       </div>
-      <AuraConversationDialog conversationId={selectedId} open={!!selectedId} onOpenChange={(open) => { if (!open) setSelectedId(null); }} onConversationCreated={setSelectedId} />
     </section>
   );
 }
