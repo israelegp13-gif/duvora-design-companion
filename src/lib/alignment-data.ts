@@ -39,10 +39,16 @@ export function useAlignment() {
 function person(value: unknown, fallback: string): ComparisonPerson {
   const data = value && typeof value === "object" ? value as Record<string, unknown> : {};
   const answers = parseAlignmentAnswers(data);
-  return {
+  const contribution = answers.contribution?.includes("tudo") ? "tudo" : answers.contribution?.slice().sort().join(", ");
+  const result: ComparisonPerson = {
     name: typeof data["name"] === "string" && data["name"].trim() ? data["name"].slice(0, 80) : fallback,
-    accounts: answers.accounts, contribution: answers.contribution?.includes("tudo") ? "tudo" : answers.contribution?.slice().sort().join(", "), autonomy: answers.autonomy, unexpected: answers.unexpected, home: answers.home,
   };
+  if (answers.accounts) result.accounts = answers.accounts;
+  if (contribution !== undefined) result.contribution = contribution;
+  if (answers.autonomy) result.autonomy = answers.autonomy;
+  if (answers.unexpected) result.unexpected = answers.unexpected;
+  if (answers.home) result.home = answers.home;
+  return result;
 }
 
 export function useAlignmentComparison() {

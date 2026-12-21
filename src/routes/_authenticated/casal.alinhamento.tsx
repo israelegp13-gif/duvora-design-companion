@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AlignmentAura } from "@/components/app/AlignmentAura";
 import { Confirm } from "@/components/app/Confirm";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
+import { PageHeader } from "@/components/app/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";

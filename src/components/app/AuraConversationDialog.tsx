@@ -73,7 +73,7 @@ export function AuraConversationPage({ conversationId, onConversationCreated }: 
 
   const { data: participants = [], isLoading: participantsLoading } = useQuery({
     queryKey: ["aura-conversation-participants", conversationId],
-    enabled: open && !!conversationId,
+    enabled: !!conversationId,
     queryFn: async () => {
       const { data, error } = await supabase.from("aura_conversation_participants")
         .select("conversation_id,user_id,current_step,answers,agreement,completed_at,updated_at")

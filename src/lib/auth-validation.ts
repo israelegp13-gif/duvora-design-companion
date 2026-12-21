@@ -28,7 +28,7 @@ export const signupSchema = z
     password: passwordSchema,
     confirmation: z.string(),
     accepted: z.literal(true, {
-      errorMap: () => ({ message: "Você precisa aceitar os termos para criar sua conta." }),
+      message: "Você precisa aceitar os termos para criar sua conta.",
     }),
   })
   .refine((v) => v.password === v.confirmation, {

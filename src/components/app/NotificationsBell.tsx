@@ -65,6 +65,9 @@ export function NotificationsBell() {
                   ? couple.me
                   : null
               : null;
+            const conversationId = n.type === "aura_conversation" && n.related_entity_type === "aura_conversation"
+              ? n.related_entity_id
+              : null;
             return (
               <li key={n.id}>
                 <div className={`flex items-start gap-3 rounded-[18px] bg-card px-4 py-3 transition-colors ${n.is_read ? "opacity-75" : ""}`}>
@@ -89,13 +92,13 @@ export function NotificationsBell() {
                       {sender && <span>{sender.name} · </span>}
                       {new Date(n.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
                     </span>
-                    {n.type === "aura_conversation" && n.related_entity_type === "aura_conversation" && n.related_entity_id ? (
+                    {conversationId ? (
                       <button
                         type="button"
                         onClick={() => {
                           void markOne(n.id);
                           setSheetOpen(false);
-                          void navigate({ to: "/casal/dialogo/$conversationId", params: { conversationId: n.related_entity_id } });
+                          void navigate({ to: "/casal/dialogo/$conversationId", params: { conversationId } });
                         }}
                         className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand px-3.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-brand/90"
                       >

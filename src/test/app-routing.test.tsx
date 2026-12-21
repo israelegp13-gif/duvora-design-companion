@@ -1,6 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter, rootRouteId } from "@tanstack/react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The routing smoke test does not parse PDFs; avoid loading the worker asset in jsdom.
+vi.mock("pdfjs-dist/build/pdf.worker.min.mjs?url", () => ({ default: "/mock-pdf.worker.mjs" }));
 
 import { routeTree } from "@/routeTree.gen";
 
