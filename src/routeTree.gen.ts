@@ -24,6 +24,7 @@ import { Route as AuthenticatedObjetivosRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPrevisaoRouteImport } from './routes/_authenticated/previsao'
 import { Route as ConviteCodeRouteImport } from './routes/convite.$code'
 import { Route as AuthenticatedCasalAlinhamentoRouteImport } from './routes/_authenticated/casal.alinhamento'
+import { Route as AuthenticatedCasalDialogoConversationIdRouteImport } from './routes/_authenticated/casal.dialogo.$conversationId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -102,6 +103,12 @@ const AuthenticatedCasalAlinhamentoRoute =
     path: '/alinhamento',
     getParentRoute: () => AuthenticatedCasalRoute,
   } as any)
+const AuthenticatedCasalDialogoConversationIdRoute =
+  AuthenticatedCasalDialogoConversationIdRouteImport.update({
+    id: '/dialogo/$conversationId',
+    path: '/dialogo/$conversationId',
+    getParentRoute: () => AuthenticatedCasalRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/previsao': typeof AuthenticatedPrevisaoRoute
   '/convite/$code': typeof ConviteCodeRoute
   '/casal/alinhamento': typeof AuthenticatedCasalAlinhamentoRoute
+  '/casal/dialogo/$conversationId': typeof AuthenticatedCasalDialogoConversationIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -134,6 +142,7 @@ export interface FileRoutesByTo {
   '/previsao': typeof AuthenticatedPrevisaoRoute
   '/convite/$code': typeof ConviteCodeRoute
   '/casal/alinhamento': typeof AuthenticatedCasalAlinhamentoRoute
+  '/casal/dialogo/$conversationId': typeof AuthenticatedCasalDialogoConversationIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,6 +161,7 @@ export interface FileRoutesById {
   '/_authenticated/previsao': typeof AuthenticatedPrevisaoRoute
   '/convite/$code': typeof ConviteCodeRoute
   '/_authenticated/casal/alinhamento': typeof AuthenticatedCasalAlinhamentoRoute
+  '/_authenticated/casal/dialogo/$conversationId': typeof AuthenticatedCasalDialogoConversationIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/previsao'
     | '/convite/$code'
     | '/casal/alinhamento'
+    | '/casal/dialogo/$conversationId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/previsao'
     | '/convite/$code'
     | '/casal/alinhamento'
+    | '/casal/dialogo/$conversationId'
   id:
     | '__root__'
     | '/'
@@ -203,6 +215,7 @@ export interface FileRouteTypes {
     | '/_authenticated/previsao'
     | '/convite/$code'
     | '/_authenticated/casal/alinhamento'
+    | '/_authenticated/casal/dialogo/$conversationId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -320,15 +333,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCasalAlinhamentoRouteImport
       parentRoute: typeof AuthenticatedCasalRoute
     }
+    '/_authenticated/casal/dialogo/$conversationId': {
+      id: '/_authenticated/casal/dialogo/$conversationId'
+      path: '/dialogo/$conversationId'
+      fullPath: '/casal/dialogo/$conversationId'
+      preLoaderRoute: typeof AuthenticatedCasalDialogoConversationIdRouteImport
+      parentRoute: typeof AuthenticatedCasalRoute
+    }
   }
 }
 
 interface AuthenticatedCasalRouteChildren {
   AuthenticatedCasalAlinhamentoRoute: typeof AuthenticatedCasalAlinhamentoRoute
+  AuthenticatedCasalDialogoConversationIdRoute: typeof AuthenticatedCasalDialogoConversationIdRoute
 }
 
 const AuthenticatedCasalRouteChildren: AuthenticatedCasalRouteChildren = {
   AuthenticatedCasalAlinhamentoRoute: AuthenticatedCasalAlinhamentoRoute,
+  AuthenticatedCasalDialogoConversationIdRoute:
+    AuthenticatedCasalDialogoConversationIdRoute,
 }
 
 const AuthenticatedCasalRouteWithChildren =
