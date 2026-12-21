@@ -11,7 +11,7 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(media.matches);
-    const duration = media.matches ? 650 : 3_000;
+    const duration = media.matches ? 650 : 8_000;
     const timeout = window.setTimeout(onComplete, duration);
     return () => window.clearTimeout(timeout);
   }, [onComplete]);
@@ -79,21 +79,21 @@ export function WelcomeSplash({ onComplete }: WelcomeSplashProps) {
       </div>
 
       <style>{`
-        .duvora-welcome { animation: duvora-welcome-in 260ms ease-out both; }
+        .duvora-welcome { animation: duvora-welcome-in 693ms ease-out both; }
         .duvora-welcome__glow { position:absolute; width:min(90vw,620px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,rgba(169,185,166,.15),rgba(38,63,54,0) 68%); }
-        .duvora-welcome__brand { animation: duvora-brand-in 520ms cubic-bezier(.22,1,.36,1) both; }
+        .duvora-welcome__brand { animation: duvora-brand-in 1387ms cubic-bezier(.22,1,.36,1) both; }
         .duvora-welcome__story { overflow:visible; }
-        .duvora-welcome__chart { stroke-dasharray:360; stroke-dashoffset:360; animation: duvora-draw 1050ms 420ms cubic-bezier(.22,1,.36,1) forwards; }
-        .duvora-welcome__chart-fill { opacity:0; animation:duvora-fade 500ms 1050ms ease-out forwards; }
-        .duvora-welcome__chart-dot { opacity:0; transform:scale(.5); transform-origin:291px 34px; animation:duvora-pop 360ms 1370ms cubic-bezier(.22,1,.36,1) forwards; }
-        .duvora-welcome__couple { animation:duvora-walk-in 1100ms 700ms cubic-bezier(.22,1,.36,1) both; }
-        .duvora-welcome__person-one { animation:duvora-step 420ms 850ms ease-in-out 2 alternate; transform-origin:126px 145px; }
-        .duvora-welcome__person-two { animation:duvora-step 420ms 1060ms ease-in-out 2 alternate; transform-origin:153px 145px; }
-        .duvora-welcome__trip { opacity:0; animation:duvora-pop 460ms 1550ms cubic-bezier(.22,1,.36,1) forwards; }
-        .duvora-welcome__spark { opacity:0; animation:duvora-pop 420ms 1180ms cubic-bezier(.22,1,.36,1) forwards; transform-origin:73px 67px; }
-        .duvora-welcome__spark-two { opacity:0; animation:duvora-fade 400ms 1450ms ease-out forwards; }
-        .duvora-welcome__message { opacity:0; animation:duvora-rise 520ms 1750ms cubic-bezier(.22,1,.36,1) forwards; }
-        .duvora-welcome__caption { opacity:0; animation:duvora-fade 450ms 2050ms ease-out forwards; }
+        .duvora-welcome__chart { stroke-dasharray:360; stroke-dashoffset:360; animation: duvora-draw 2800ms 1120ms cubic-bezier(.22,1,.36,1) forwards; }
+        .duvora-welcome__chart-fill { opacity:0; animation:duvora-fade 1333ms 2800ms ease-out forwards; }
+        .duvora-welcome__chart-dot { opacity:0; transform:scale(.5); transform-origin:291px 34px; animation:duvora-pop 960ms 3653ms cubic-bezier(.22,1,.36,1) forwards; }
+        .duvora-welcome__couple { animation:duvora-walk-in 2933ms 1867ms cubic-bezier(.22,1,.36,1) both; }
+        .duvora-welcome__person-one { animation:duvora-step 1120ms 2267ms ease-in-out 2 alternate; transform-origin:126px 145px; }
+        .duvora-welcome__person-two { animation:duvora-step 1120ms 2827ms ease-in-out 2 alternate; transform-origin:153px 145px; }
+        .duvora-welcome__trip { opacity:0; animation:duvora-pop 1227ms 4133ms cubic-bezier(.22,1,.36,1) forwards; }
+        .duvora-welcome__spark { opacity:0; animation:duvora-pop 1120ms 3147ms cubic-bezier(.22,1,.36,1) forwards; transform-origin:73px 67px; }
+        .duvora-welcome__spark-two { opacity:0; animation:duvora-fade 1067ms 3867ms ease-out forwards; }
+        .duvora-welcome__message { opacity:0; animation:duvora-rise 1387ms 4667ms cubic-bezier(.22,1,.36,1) forwards; }
+        .duvora-welcome__caption { opacity:0; animation:duvora-fade 1200ms 5467ms ease-out forwards; }
         .duvora-welcome--reduced *, .duvora-welcome--reduced *::before, .duvora-welcome--reduced *::after { animation:none !important; transition:none !important; }
         .duvora-welcome--reduced .duvora-welcome__message, .duvora-welcome--reduced .duvora-welcome__caption, .duvora-welcome--reduced .duvora-welcome__trip, .duvora-welcome--reduced .duvora-welcome__chart-fill, .duvora-welcome--reduced .duvora-welcome__chart-dot, .duvora-welcome--reduced .duvora-welcome__spark, .duvora-welcome--reduced .duvora-welcome__spark-two { opacity:1; }
         @keyframes duvora-welcome-in { from {opacity:0} to {opacity:1} }
