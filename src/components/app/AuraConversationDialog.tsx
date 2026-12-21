@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, CheckCircle2, HeartHandshake, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -6,9 +7,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCouple } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
 
 type Conversation = {
   id: string;
@@ -31,9 +29,7 @@ type Participant = {
 };
 
 type Props = {
-  conversationId: string | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  conversationId: string;
   onConversationCreated?: (conversationId: string) => void;
 };
 
@@ -45,7 +41,7 @@ const FALLBACK_PROMPTS = [
   "Qual pequeno passo seria realista e positivo para começar?",
 ];
 
-export function AuraConversationDialog({ conversationId, open, onOpenChange, onConversationCreated }: Props) {
+export function AuraConversationPage({ conversationId, onConversationCreated }: Props) {
   const queryClient = useQueryClient();
   const { data: couple } = useCouple();
   const [draft, setDraft] = useState("");
@@ -67,7 +63,7 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange, onC
 
   const { data: conversation, isLoading: conversationLoading } = useQuery({
     queryKey: ["aura-conversation", conversationId],
-    enabled: open && !!conversationId,
+    enabled: !!conversationId,
     queryFn: async () => {
       const { data, error } = await supabase.from("aura_conversations").select("*").eq("id", conversationId!).maybeSingle();
       if (error) throw error;
@@ -101,13 +97,13 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange, onC
 
   useEffect(() => {
     const participant = ownRef.current;
-    if (!open || !participant) return;
+    if (!conversationId || !participant) return;
     const savedAnswers = participant.answers && typeof participant.answers === "object" ? participant.answers : {};
     setAnswers(savedAnswers);
     setStep(Math.min(participant.current_step, prompts.length - 1));
     setAgreement(participant.agreement ?? "");
     setDraft(savedAnswers[String(Math.min(participant.current_step, prompts.length - 1))] ?? "");
-  }, [open, ownUpdatedAt, ownCurrentStep, prompts.length]);
+  }, [conversationId, ownUpdatedAt, ownCurrentStep, prompts.length]);
 
   const saveProgress = async (nextStep: number, nextAnswers: Record<string, string>, completed: boolean) => {
     if (!conversationId) return false;
@@ -201,20 +197,24 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange, onC
   const bothComplete = conversation?.audience === "individual" ? isComplete : isComplete && !!partner;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto border-brand/10 bg-cream p-5 sm:max-w-xl sm:rounded-3xl">
+    <main className="mx-auto w-full app-w px-5 pb-28 pt-5">
+      <div className="mx-auto w-full max-w-3xl">
+        <Link to="/casal" className="inline-flex min-h-11 items-center gap-2 rounded-xl text-sm font-semibold text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+          <ArrowLeft className="size-4" /> Voltar para nosso casal
+        </Link>
+        <section className="mt-3 space-y-5 rounded-3xl border border-brand/10 bg-cream p-5 shadow-(--shadow-float) sm:p-7">
         {loading ? (
           <div className="py-12 text-center text-sm text-muted-foreground">Preparando a conversa…</div>
         ) : !conversation || !own ? (
           <div className="py-10 text-center text-sm text-muted-foreground">Esta conversa não está disponível para sua conta.</div>
         ) : (
           <>
-            <DialogHeader className="pr-7 text-left">
+            <header className="text-left">
               <div className="mb-2 flex size-11 items-center justify-center rounded-2xl bg-income-bg text-income-fg"><Sparkles className="size-5" /></div>
               <p className="text-[10px] font-bold tracking-[1.6px] text-brand">DUVORA · AURA</p>
-              <DialogTitle className="font-serif text-2xl font-normal text-brand">{conversation.title}</DialogTitle>
-              <DialogDescription className="text-sm leading-relaxed">{conversation.message}</DialogDescription>
-            </DialogHeader>
+              <h1 className="font-serif text-2xl font-normal text-brand">{conversation.title}</h1>
+              <p className="text-sm leading-relaxed text-muted-foreground">{conversation.message}</p>
+            </header>
 
             <div className="rounded-2xl border border-brand/10 bg-card p-4">
               <div className="flex items-center justify-between gap-3">
@@ -318,7 +318,8 @@ export function AuraConversationDialog({ conversationId, open, onOpenChange, onC
             <p className="text-[11px] leading-relaxed text-muted-foreground">A Aura facilita a conversa, mas não julga, diagnostica ou decide por vocês. Cada pessoa controla o que registra; as respostas só são compartilhadas depois da conclusão individual.</p>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </section>
+      </div>
+    </main>
   );
 }
