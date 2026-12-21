@@ -635,8 +635,7 @@ function History() {
           onOpenChange={setStatementImportOpen}
           accounts={accData?.accounts ?? []}
           owners={[{ id: couple.me.id, name: couple.me.name }, ...(couple.partner ? [{ id: couple.partner.id, name: couple.partner.name }] : [])]}
-          coupleId={couple.coupleId}
-          currentUserId={couple.userId}
+            currentUserId={couple.userId}
           accountsLoading={accountsLoading}
           accountsError={accountsError}
           categories={cats}
