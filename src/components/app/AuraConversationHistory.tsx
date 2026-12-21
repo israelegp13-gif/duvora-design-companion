@@ -2,7 +2,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Clock3, MessageCircleHeart, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { AuraConversationDialog } from "@/components/app/AuraConversationDialog";
 
 type HistoryItem = {
   id: string;
