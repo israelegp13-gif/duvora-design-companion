@@ -269,6 +269,57 @@ export type Database = {
           },
         ]
       }
+      bank_accounts: {
+        Row: {
+          archived_at: string | null
+          bank: string
+          couple_id: string
+          created_at: string
+          created_by: string
+          id: string
+          initial_cents: number
+          kind: string
+          name: string
+          owner_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          bank: string
+          couple_id: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          initial_cents?: number
+          kind: string
+          name: string
+          owner_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          bank?: string
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          initial_cents?: number
+          kind?: string
+          name?: string
+          owner_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_accounts_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bank_statement_imports: {
         Row: {
           account_id: string
@@ -330,57 +381,6 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      bank_accounts: {
-        Row: {
-          archived_at: string | null
-          bank: string
-          couple_id: string
-          created_at: string
-          created_by: string
-          id: string
-          initial_cents: number
-          kind: string
-          name: string
-          owner_id: string | null
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          archived_at?: string | null
-          bank: string
-          couple_id: string
-          created_at?: string
-          created_by?: string
-          id?: string
-          initial_cents?: number
-          kind: string
-          name: string
-          owner_id?: string | null
-          updated_at?: string
-        }
-        Update: {
-          archived_at?: string | null
-          bank?: string
-          couple_id?: string
-          created_at?: string
-          created_by?: string
-          id?: string
-          initial_cents?: number
-          kind?: string
-          name?: string
-          owner_id?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bank_accounts_couple_id_fkey"
-            columns: ["couple_id"]
-            isOneToOne: false
-            referencedRelation: "couples"
             referencedColumns: ["id"]
           },
         ]
@@ -993,6 +993,13 @@ export type Database = {
             referencedRelation: "couples"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "transactions_statement_import_fkey"
+            columns: ["statement_import_id"]
+            isOneToOne: false
+            referencedRelation: "bank_statement_imports"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -1032,10 +1039,6 @@ export type Database = {
       }
       couple_alignment_comparison: {
         Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      import_bank_statement: {
-        Args: { p_account_id: string; p_bank_name: string; p_statement_hash: string; p_period_start: string; p_period_end: string; p_closing_balance_cents: number; p_transactions: Json }
         Returns: Json
       }
       create_aura_conversation: {
@@ -1091,6 +1094,18 @@ export type Database = {
           reason: string
           valid: boolean
         }[]
+      }
+      import_bank_statement: {
+        Args: {
+          p_account_id: string
+          p_bank_name: string
+          p_closing_balance_cents: number
+          p_period_end: string
+          p_period_start: string
+          p_statement_hash: string
+          p_transactions: Json
+        }
+        Returns: Json
       }
       my_couple_id: { Args: Record<PropertyKey, never>; Returns: string }
       notify_partner: {
