@@ -4,14 +4,13 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import type { BankAccount } from "@/lib/data";
-import { brl, maskMoney, parseMoney, todayISO } from "@/lib/finance";
+import { brl, maskMoney, parseMoney } from "@/lib/finance";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   accounts: BankAccount[];
   balances: Record<string, number>;
-  coupleId: string;
   userId: string;
   onDone: () => void;
 };
@@ -19,7 +18,7 @@ type Props = {
 const field = "min-h-12 w-full rounded-2xl bg-cream px-4 text-sm text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40";
 const label = "flex flex-col gap-1.5 text-sm font-semibold text-foreground";
 
-export function AccountTransferDialog({ open, onOpenChange, accounts, balances, coupleId, userId, onDone }: Props) {
+export function AccountTransferDialog({ open, onOpenChange, accounts, balances, userId, onDone }: Props) {
   const activeAccounts = useMemo(() => accounts.filter((account) => !account.archived_at), [accounts]);
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
@@ -51,20 +50,21 @@ export function AccountTransferDialog({ open, onOpenChange, accounts, balances, 
     if (!Number.isSafeInteger(cents) || cents == null || cents <= 0) return setError("Informe um valor válido maior que zero.");
     if (cents > available) return setError("O valor excede o saldo disponível na conta de origem.");
     setBusy(true); setError("");
-    const { error: insertError } = await supabase.from("account_transfers").insert({
-      couple_id: coupleId,
-      user_id: userId,
-      from_account_id: from.id,
-      to_account_id: to.id,
-      amount_cents: cents,
-      transfer_date: todayISO(),
-      description: description.trim().slice(0, 120) || "Transferência entre contas",
+    const { error: insertError } = await supabase.rpc("create_account_transfer", {
+      p_from_account_id: from.id,
+      p_to_account_id: to.id,
+      p_amount_cents: cents,
+      p_description: description.trim().slice(0, 120) || "Transferência entre contas",
     });
     setBusy(false);
     if (insertError) {
-      const message = /row-level security|permission denied/i.test(insertError.message)
-        ? "Você não tem permissão para transferir entre essas contas."
-        : "Não foi possível realizar a transferência. Confira os saldos e tente novamente.";
+      const message = /saldo insuficiente/i.test(insertError.message)
+        ? "O saldo disponível mudou. Atualize as contas e tente novamente."
+        : /conta .* indisponível/i.test(insertError.message)
+          ? "Uma das contas não está mais disponível para transferência."
+          : /row-level security|permission denied|casal/i.test(insertError.message)
+            ? "Você não tem permissão para transferir entre essas contas."
+            : "Não foi possível realizar a transferência. Confira os dados e tente novamente.";
       setError(message);
       return;
     }
