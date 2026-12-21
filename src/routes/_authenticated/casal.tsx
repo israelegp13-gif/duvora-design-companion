@@ -69,7 +69,7 @@ function Couple() {
     }
   };
 
-  if (pathname === "/casal/alinhamento") return <Outlet />;
+  if (pathname === "/casal/alinhamento" || pathname.startsWith("/casal/dialogo/")) return <Outlet />;
 
   return (
     <main className="mx-auto w-full app-w">
