@@ -105,32 +105,18 @@ function GoalsPage() {
   const createGoal = useMutation({
     mutationFn: async (values: { name: string; target: number; current: number; icon: IconName; scope: Scope; date: string | null; accountId: string | null }) => {
       if (!couple) throw new Error("Não encontramos seu casal.");
-      const complete = values.current >= values.target;
-      let adjustmentId: string | null = null;
-      if (values.current > 0) {
-        if (!values.accountId) throw new Error("Escolha a conta de onde sairá o valor já guardado.");
-        const account = activeAccounts.find((item) => item.id === values.accountId);
-        if (!account || account.balance < values.current) throw new Error("O saldo disponível dessa conta é insuficiente para esse aporte.");
-        const { data: adjustment, error: adjustmentError } = await supabase.from("account_adjustments").insert({
-          couple_id: couple.coupleId, account_id: values.accountId, user_id: couple.userId,
-          delta_cents: -values.current, reason: "Reserva para objetivo: " + values.name.trim(),
-        }).select("id").single();
-        if (adjustmentError) throw adjustmentError;
-        adjustmentId = adjustment.id;
-      }
-      const { error } = await supabase.from("goals").insert({
-        couple_id: couple.coupleId, created_by: couple.userId, owner_id: values.scope === "individual" ? couple.userId : null,
-        scope: values.scope, name: values.name.trim(), target_cents: values.target, current_cents: values.current,
-        icon: values.icon, target_date: values.date, completed_at: complete ? new Date().toISOString() : null,
+      const { data, error } = await supabase.rpc("create_goal_with_initial_contribution", {
+        p_name: values.name.trim(),
+        p_target_cents: values.target,
+        p_current_cents: values.current,
+        p_icon: values.icon,
+        p_scope: values.scope,
+        p_target_date: values.date,
+        p_account_id: values.current > 0 ? values.accountId : null,
       });
-      if (error) {
-        if (adjustmentId) {
-          const { error: rollbackError } = await supabase.from("account_adjustments").delete().eq("id", adjustmentId);
-          if (rollbackError) throw new Error("O objetivo não foi criado e não conseguimos reverter a reserva automaticamente. Atualize os saldos e entre em contato com o suporte.");
-        }
-        throw error;
-      }
-      return { complete, name: values.name };
+      if (error) throw error;
+      const created = (Array.isArray(data) ? data[0] : data) as GoalRow;
+      return { complete: created.current_cents >= created.target_cents, name: created.name };
     },
     onSuccess: async ({ complete, name }) => {
       await Promise.all([
@@ -167,16 +153,19 @@ function GoalsPage() {
   });
 
   const contribute = useMutation({
-    mutationFn: async (values: { goal: GoalRow; amount: number; note: string; date: string }) => {
+    mutationFn: async (values: { goal: GoalRow; amount: number; note: string; date: string; accountId: string }) => {
       const { data, error } = await supabase.rpc("contribute_to_goal", {
-        p_goal_id: values.goal.id, p_amount_cents: values.amount, p_contribution_date: values.date,
-        ...(values.note ? { p_note: values.note } : {}),
+        p_goal_id: values.goal.id, p_account_id: values.accountId, p_amount_cents: values.amount,
+        p_contribution_date: values.date, ...(values.note ? { p_note: values.note } : {}),
       });
       if (error) throw error;
       return { before: values.goal, after: (Array.isArray(data) ? data[0] : data) as GoalRow };
     },
     onSuccess: async ({ before, after }) => {
-      await qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] }),
+        qc.invalidateQueries({ queryKey: ["accounts", couple?.coupleId] }),
+      ]);
       setContributeGoal(null);
       if (!before.completed_at && after.completed_at) {
         toast.success("Sonho realizado! 🎉", { description: before.name + " chegou à meta." });
@@ -296,7 +285,7 @@ function GoalsPage() {
       />
       <ContributionForm
         goal={contributeGoal} onOpenChange={(open) => !open && setContributeGoal(null)}
-        pending={contribute.isPending} onContribute={(values) => contribute.mutate(values)}
+        pending={contribute.isPending} accounts={activeAccounts} onContribute={(values) => contribute.mutate(values)}
       />
       <Dialog open={!!deleteGoal} onOpenChange={(open) => { if (!open && !removeGoal.isPending) { setDeleteGoal(null); setDeleteConfirmation(""); } }}>
         <DialogContent className="rounded-3xl bg-cream sm:max-w-[440px]">
@@ -469,20 +458,23 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
   );
 }
 
-function ContributionForm({ goal, onOpenChange, pending, onContribute }: {
+function ContributionForm({ goal, onOpenChange, pending, accounts, onContribute }: {
   goal: GoalRow | null; onOpenChange: (open: boolean) => void; pending: boolean;
-  onContribute: (values: { goal: GoalRow; amount: number; note: string; date: string }) => void;
+  accounts: { id: string; label: string; balance: number }[];
+  onContribute: (values: { goal: GoalRow; amount: number; note: string; date: string; accountId: string }) => void;
 }) {
   const [amountInput, setAmountInput] = useState("");
   const [note, setNote] = useState("");
   const [date, setDate] = useState(todayISO());
+  const [accountId, setAccountId] = useState("");
   const amount = parseMoney(amountInput);
   const remaining = goal ? goal.target_cents - goal.current_cents : 0;
-  const reset = () => { setAmountInput(""); setNote(""); setDate(todayISO()); };
+  const selectedAccount = accounts.find((account) => account.id === accountId) ?? null;
+  const reset = () => { setAmountInput(""); setNote(""); setDate(todayISO()); setAccountId(""); };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!goal || !amount || amount > remaining || !date) return;
-    onContribute({ goal, amount, note: note.trim(), date });
+    if (!goal || !amount || amount > remaining || !date || !selectedAccount || selectedAccount.balance < amount) return;
+    onContribute({ goal, amount, note: note.trim(), date, accountId });
     reset();
   };
   return (
@@ -499,6 +491,15 @@ function ContributionForm({ goal, onOpenChange, pending, onContribute }: {
             {amount && amount > remaining && <span className="text-xs font-normal text-expense-fg">O aporte máximo é {brl(remaining)}.</span>}
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+            Conta para debitar
+            <select required value={accountId} onChange={(event) => setAccountId(event.target.value)} className="min-h-12 rounded-2xl border border-track bg-card px-3 text-sm font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+              <option value="">Selecione uma conta</option>
+              {accounts.map((account) => <option key={account.id} value={account.id}>{account.label} · disponível {brl(account.balance)}</option>)}
+            </select>
+            {selectedAccount && amount && selectedAccount.balance < amount && <span className="text-xs font-normal text-expense-fg">Saldo insuficiente. Disponível: {brl(selectedAccount.balance)}.</span>}
+            <span className="text-xs font-normal text-muted-foreground">O valor será descontado desta conta e registrado como aporte, sem entrar nas despesas.</span>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
             Data
             <input name="contributionDate" autoComplete="off" type="date" required max={todayISO()} value={date} onChange={(event) => setDate(event.target.value)} className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal" />
           </label>
@@ -506,7 +507,7 @@ function ContributionForm({ goal, onOpenChange, pending, onContribute }: {
             Observação <span className="font-normal text-muted-foreground">(opcional)</span>
             <input name="contributionNote" autoComplete="off" maxLength={160} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ex.: bônus do trabalho" className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
           </label>
-          <Button type="submit" disabled={pending || !amount || amount > remaining || !date} className="mt-1 min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground hover:bg-brand">
+          <Button type="submit" disabled={pending || !amount || amount > remaining || !date || !selectedAccount || selectedAccount.balance < amount} className="mt-1 min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground hover:bg-brand">
             {pending ? "Guardando..." : "Confirmar aporte"}
           </Button>
         </form>}
