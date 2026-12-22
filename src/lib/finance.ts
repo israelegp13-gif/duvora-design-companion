@@ -275,6 +275,7 @@ export const statusLabel = (type: TxType, paid: boolean) => (type === "expense" 
 export type AccountTx = { account_id: string | null; type: TxType; amount_cents: number; transaction_date: string; paid: boolean };
 export type AccountTransfer = { from_account_id: string; to_account_id: string; amount_cents: number; transfer_date: string };
 export type AccountBalanceSnapshot = { account_id: string; period_end: string; closing_balance_cents: number; created_at: string };
+export type GoalAccountContribution = { account_id: string | null; amount_cents: number; contribution_date: string; created_at: string };
 export function accountBalance(
   account: { id: string; initial_cents: number },
   txs: AccountTx[],
@@ -282,6 +283,7 @@ export function accountBalance(
   transfers: AccountTransfer[],
   today: string,
   snapshots: AccountBalanceSnapshot[] = [],
+  contributions: GoalAccountContribution[] = [],
 ) {
   const snapshot = snapshots
     .filter((item) => item.account_id === account.id && item.period_end <= today)
@@ -298,6 +300,11 @@ export function accountBalance(
     if (t.transfer_date > today || (snapshot && t.transfer_date <= snapshot.period_end)) continue;
     if (t.from_account_id === account.id) b -= t.amount_cents;
     if (t.to_account_id === account.id) b += t.amount_cents;
+  }
+  for (const contribution of contributions) {
+    if (contribution.account_id === account.id && contribution.contribution_date <= today && (!snapshot || contribution.contribution_date > snapshot.period_end)) {
+      b -= contribution.amount_cents;
+    }
   }
   return b;
 }
