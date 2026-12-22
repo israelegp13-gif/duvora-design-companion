@@ -88,7 +88,7 @@ function GoalsPage() {
   const activeAccounts = (accountData?.accounts ?? []).filter((account) => !account.archived_at).map((account) => ({
     id: account.id,
     label: [account.bank, account.name, account.owner_id === couple?.userId ? "Minha conta" : account.owner_id ? "Conta do parceiro" : "Compartilhada"].filter(Boolean).join(" · "),
-    balance: accountBalance(account, transactions, accountData?.adjustments ?? [], accountData?.transfers ?? [], todayISO(), accountData?.statements ?? []),
+    balance: accountBalance(account, transactions, accountData?.adjustments ?? [], accountData?.transfers ?? [], todayISO(), accountData?.statements ?? [], accountData?.contributions ?? []),
   }));
 
   const { data: goals = [], isLoading, isError } = useQuery({
