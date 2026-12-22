@@ -38,6 +38,7 @@ declare
   v_couple_id uuid;
   v_account public.bank_accounts%rowtype;
   v_snapshot_end date;
+  v_snapshot_created_at timestamptz;
   v_snapshot_balance bigint;
   v_balance bigint;
   v_today date := (now() at time zone 'America/Sao_Paulo')::date;
@@ -83,8 +84,8 @@ begin
       raise exception 'Conta de origem indisponível' using errcode = '22023';
     end if;
 
-    select s.period_end, s.closing_balance_cents
-    into v_snapshot_end, v_snapshot_balance
+    select s.period_end, s.created_at, s.closing_balance_cents
+    into v_snapshot_end, v_snapshot_created_at, v_snapshot_balance
     from public.bank_statement_imports s
     where s.account_id = v_account.id and s.couple_id = v_couple_id
     order by s.period_end desc, s.created_at desc
@@ -118,7 +119,7 @@ begin
                   from public.goal_contributions gc
                   where gc.account_id = v_account.id and gc.couple_id = v_couple_id
                     and gc.contribution_date <= v_today
-                    and (v_snapshot_end is null or gc.contribution_date > v_snapshot_end)), 0)
+                    and (v_snapshot_created_at is null or gc.created_at > v_snapshot_created_at)), 0)
     into v_balance;
 
     if v_balance < p_current_cents then
@@ -252,7 +253,7 @@ begin
                 from public.goal_contributions gc
                 where gc.account_id = v_account.id and gc.couple_id = v_couple_id
                   and gc.contribution_date <= v_today
-                  and (v_snapshot_end is null or gc.contribution_date > v_snapshot_end)), 0)
+                  and (v_snapshot_created_at is null or gc.created_at > v_snapshot_created_at)), 0)
   into v_balance;
 
   if v_balance < p_amount_cents then
