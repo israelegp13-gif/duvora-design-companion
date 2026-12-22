@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowDownUp, ArrowRight, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,6 +26,7 @@ export function AccountTransferDialog({ open, onOpenChange, accounts, balances, 
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const submitting = useRef(false);
 
   const ownerLabel = (account: BankAccount) => account.owner_id == null
     ? "Compartilhada"
@@ -44,33 +45,38 @@ export function AccountTransferDialog({ open, onOpenChange, accounts, balances, 
   };
 
   const submit = async () => {
-    if (busy) return;
+    if (busy || submitting.current) return;
     if (!from || !to) return setError("Selecione as contas de origem e destino.");
     if (from.id === to.id) return setError("A conta de origem deve ser diferente da conta de destino.");
     if (!Number.isSafeInteger(cents) || cents == null || cents <= 0) return setError("Informe um valor válido maior que zero.");
     if (cents > available) return setError("O valor excede o saldo disponível na conta de origem.");
+    submitting.current = true;
     setBusy(true); setError("");
-    const { error: insertError } = await supabase.rpc("create_account_transfer", {
-      p_from_account_id: from.id,
-      p_to_account_id: to.id,
-      p_amount_cents: cents,
-      p_description: description.trim().slice(0, 120) || "Transferência entre contas",
-    });
-    setBusy(false);
-    if (insertError) {
-      const message = /saldo insuficiente/i.test(insertError.message)
-        ? "O saldo disponível mudou. Atualize as contas e tente novamente."
-        : /conta .* indisponível/i.test(insertError.message)
-          ? "Uma das contas não está mais disponível para transferência."
-          : /row-level security|permission denied|casal/i.test(insertError.message)
-            ? "Você não tem permissão para transferir entre essas contas."
-            : "Não foi possível realizar a transferência. Confira os dados e tente novamente.";
-      setError(message);
-      return;
+    try {
+      const { error: insertError } = await supabase.rpc("create_account_transfer", {
+        p_from_account_id: from.id,
+        p_to_account_id: to.id,
+        p_amount_cents: cents,
+        p_description: description.trim().slice(0, 120) || "Transferência entre contas",
+      });
+      if (insertError) {
+        const message = /saldo insuficiente/i.test(insertError.message)
+          ? "O saldo disponível mudou. Atualize as contas e tente novamente."
+          : /conta .* indisponível/i.test(insertError.message)
+            ? "Uma das contas não está mais disponível para transferência."
+            : /row-level security|permission denied|casal/i.test(insertError.message)
+              ? "Você não tem permissão para transferir entre essas contas."
+              : "Não foi possível realizar a transferência. Confira os dados e tente novamente.";
+        setError(message);
+        return;
+      }
+      toast.success("Transferência realizada com sucesso.");
+      onDone();
+      close(false);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
     }
-    toast.success("Transferência realizada com sucesso.");
-    onDone();
-    close(false);
   };
 
   return (

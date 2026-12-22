@@ -1041,6 +1041,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      create_account_transfer: {
+        Args: {
+          p_amount_cents: number
+          p_description?: string
+          p_from_account_id: string
+          p_to_account_id: string
+        }
+        Returns: string
+      }
       create_aura_conversation: {
         Args: {
           p_audience: string

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeftRight, ChevronLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -26,7 +26,7 @@ function AccountsPage() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const today = todayISO();
   const accounts = data?.accounts ?? [];
-  const bal = (a: BankAccount) => accountBalance(a, txs, data?.adjustments ?? [], data?.transfers ?? [], today);
+  const bal = (a: BankAccount) => accountBalance(a, txs, data?.adjustments ?? [], data?.transfers ?? [], today, data?.statements ?? []);
   const active = accounts.filter((a) => !a.archived_at);
   const total = active.reduce((s, a) => s + bal(a), 0);
   const ownerLabel = (id: string | null) => (id == null ? "Compartilhada" : id === couple?.userId ? "Você" : id === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
@@ -93,43 +93,60 @@ function AccountsPage() {
         <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-[480px] overflow-y-auto rounded-t-3xl bg-cream">
           {sheet?.kind === "new" && <AccountForm onDone={() => setSheet(null)} />}
           {sheet?.kind === "edit" && <AccountForm acc={sheet.acc} balance={sheet.balance} onDone={() => setSheet(null)} />}
-          {sheet?.kind === "transfer" && <TransferForm accounts={active} onDone={() => setSheet(null)} />}
+          {sheet?.kind === "transfer" && <TransferForm accounts={active} balances={Object.fromEntries(active.map((account) => [account.id, bal(account)]))} onDone={() => setSheet(null)} />}
         </SheetContent>
       </Sheet>
     </main>
   );
 }
 
-function TransferForm({ accounts, onDone }: { accounts: BankAccount[]; onDone: () => void }) {
-  const { data: couple } = useCouple();
+function TransferForm({ accounts, balances, onDone }: { accounts: BankAccount[]; balances: Record<string, number>; onDone: () => void }) {
   const qc = useQueryClient();
   const [from, setFrom] = useState(accounts[0]?.id ?? "");
   const [to, setTo] = useState(accounts[1]?.id ?? "");
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(todayISO());
   const [desc, setDesc] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const save = async () => {
-    if (busy || !couple) return;
+    if (busy || submitting.current) return;
     if (from === to) return setErr("Escolha contas diferentes.");
     const cents = parseMoney(amount);
-    if (cents == null) return setErr("Informe um valor maior que zero.");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setErr("Informe uma data válida.");
+    if (!Number.isSafeInteger(cents) || cents == null) return setErr("Informe um valor maior que zero.");
+    if (cents > (balances[from] ?? 0)) return setErr("Saldo insuficiente na conta de origem.");
+    submitting.current = true;
     setBusy(true); setErr(null);
-    const { error: e } = await supabase.from("account_transfers").insert({ couple_id: couple.coupleId, user_id: couple.userId, from_account_id: from, to_account_id: to, amount_cents: cents, transfer_date: date, description: desc.trim().slice(0, 120) });
-    setBusy(false);
-    if (e) return setErr("Não foi possível transferir. Tente novamente.");
-    await qc.invalidateQueries({ queryKey: ["accounts"] }); toast.success("Transferência registrada"); onDone();
+    try {
+      const { error: e } = await supabase.rpc("create_account_transfer", {
+        p_from_account_id: from,
+        p_to_account_id: to,
+        p_amount_cents: cents,
+        p_description: desc.trim().slice(0, 120),
+      });
+      if (e) {
+        setErr(/saldo insuficiente/i.test(e.message) ? "O saldo disponível mudou. Atualize as contas e tente novamente."
+          : /conta .* indisponível/i.test(e.message) ? "Uma das contas não está mais disponível para transferência."
+            : /diferentes/i.test(e.message) ? "Escolha contas diferentes."
+              : /row-level security|permission denied|casal/i.test(e.message) ? "Você não tem permissão para transferir entre essas contas."
+                : "Não foi possível transferir. Tente novamente.");
+        return;
+      }
+      await qc.invalidateQueries({ queryKey: ["accounts"] });
+      toast.success("Transferência registrada");
+      onDone();
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   };
   const opts = accounts.map((a) => <option key={a.id} value={a.id}>{a.bank}</option>);
   return (
     <div className="flex flex-col gap-4 px-1 pb-[env(safe-area-inset-bottom)]">
-      <SheetHeader className="px-0"><SheetTitle className="font-serif text-2xl font-normal text-brand">Transferir entre contas</SheetTitle><SheetDescription>Não conta como receita nem despesa.</SheetDescription></SheetHeader>
+      <SheetHeader className="px-0"><SheetTitle className="font-serif text-2xl font-normal text-brand">Transferir entre contas</SheetTitle><SheetDescription>Não conta como receita nem despesa. A transferência é registrada na data de hoje.</SheetDescription></SheetHeader>
       <label className={lbl}>De<select value={from} onChange={(e) => setFrom(e.target.value)} className={field}>{opts}</select></label>
       <label className={lbl}>Para<select value={to} onChange={(e) => setTo(e.target.value)} className={field}>{opts}</select></label>
       <label className={lbl}>Valor<input inputMode="numeric" value={amount} onChange={(e) => setAmount(maskMoney(e.target.value))} placeholder="0,00" className={field} /></label>
-      <label className={lbl}>Data<input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} /></label>
       <label className={lbl}>Descrição<input value={desc} maxLength={120} onChange={(e) => setDesc(e.target.value)} className={field} /></label>
       {err && <p role="alert" className="text-sm font-semibold text-expense-fg">{err}</p>}
       <button type="button" onClick={save} disabled={busy} className={btn}>{busy ? "Salvando..." : "Transferir"}</button>
