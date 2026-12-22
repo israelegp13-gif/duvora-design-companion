@@ -379,7 +379,7 @@ begin
                 from public.goal_contributions gc
                 where gc.account_id = v_from.id and gc.couple_id = v_couple_id
                   and gc.contribution_date <= v_today
-                  and (v_snapshot_end is null or gc.contribution_date > v_snapshot_end)), 0)
+                  and (v_snapshot_created_at is null or gc.created_at > v_snapshot_created_at)), 0)
   into v_balance;
 
   if v_balance < p_amount_cents then
