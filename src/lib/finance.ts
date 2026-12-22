@@ -302,7 +302,7 @@ export function accountBalance(
     if (t.to_account_id === account.id) b += t.amount_cents;
   }
   for (const contribution of contributions) {
-    if (contribution.account_id === account.id && contribution.contribution_date <= today && (!snapshot || contribution.contribution_date > snapshot.period_end)) {
+    if (contribution.account_id === account.id && contribution.contribution_date <= today && (!snapshot || contribution.created_at > snapshot.created_at)) {
       b -= contribution.amount_cents;
     }
   }
