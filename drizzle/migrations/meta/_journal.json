@@ -127,6 +127,13 @@
       "when": 1797898200452,
       "tag": "0017_restrict_transfer_rpc_to_authenticated",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797898300000,
+      "tag": "0018_goal_contributions_debit_accounts",
+      "breakpoints": true
     }
   ]
 }
