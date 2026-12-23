@@ -1,10 +1,8 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/app/BottomNav";
 import { AuraAutomation } from "@/components/app/AuraAutomation";
 import { DesktopSidebar } from "@/components/app/DesktopSidebar";
-import { WelcomeSplash } from "@/components/app/WelcomeSplash";
 import { useCouple, useLiveSync } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -18,8 +16,6 @@ export const Route = createFileRoute("/_authenticated")({
 
 function Layout() {
   const { data } = useCouple();
-  const [showWelcome, setShowWelcome] = useState(true);
-  const finishWelcome = useCallback(() => setShowWelcome(false), []);
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const isAlignmentPage = pathname === "/casal/alinhamento";
   useLiveSync(data?.coupleId, data?.userId);
@@ -34,7 +30,6 @@ function Layout() {
           <DesktopSidebar />
         </>
       )}
-      {showWelcome && <WelcomeSplash onComplete={finishWelcome} />}
     </div>
   );
 }
