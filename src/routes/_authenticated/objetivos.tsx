@@ -395,18 +395,40 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[28px] border border-track/70 bg-cream p-5 shadow-(--shadow-float) sm:max-w-[560px] sm:p-6">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-3 overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl bg-cream p-4 sm:max-h-[min(88dvh,760px)] sm:max-w-[440px] sm:gap-3 sm:p-5">
         <DialogHeader className="pr-8 text-left">
           <span className="mb-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-income-bg px-2.5 py-1 text-[11px] font-bold tracking-wide text-income-fg">
             <Target aria-hidden="true" className="size-3.5" /> PLANEJAMENTO
           </span>
-          <DialogTitle className="font-serif text-[26px] font-normal leading-tight text-brand">Novo objetivo</DialogTitle>
-          <DialogDescription className="max-w-[42ch] text-sm leading-relaxed">
+          <DialogTitle className="font-serif text-2xl font-normal leading-tight text-brand">Novo objetivo</DialogTitle>
+          <DialogDescription className="text-sm leading-relaxed">
             Transforme um plano em uma meta clara, com valor e prazo que façam sentido para vocês.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={submit} className="flex flex-col gap-5">
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <section aria-labelledby="goal-values-title" className="flex flex-col gap-2.5">
+            <label className="flex flex-col items-center gap-1 rounded-3xl border border-brand/10 bg-card px-4 py-3">
+              <span className="text-xs font-semibold uppercase tracking-[1px] text-muted-foreground">Valor da meta</span>
+              <span className="flex w-full items-baseline justify-center gap-1">
+                <span className="font-serif text-2xl text-muted-foreground">R$</span>
+                <input name="targetAmount" autoComplete="off" required inputMode="decimal" value={targetInput} onChange={(event) => setTargetInput(event.target.value)}
+                  placeholder="0,00" className="w-full min-w-0 max-w-[240px] bg-transparent text-center font-serif text-[34px] leading-tight text-brand outline-hidden placeholder:text-muted-foreground/50" />
+              </span>
+              {targetInput && !target && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
+            </label>
+            <label className="flex flex-col gap-1 rounded-2xl border border-track bg-card px-3 py-2.5">
+              <span className="text-xs font-semibold text-foreground">Já temos <span className="font-normal text-muted-foreground">(opcional)</span></span>
+              <span className="flex min-h-8 items-center gap-2">
+                <span className="text-sm font-semibold text-muted-foreground">R$</span>
+                <input name="currentAmount" autoComplete="off" inputMode="decimal" value={currentInput} onChange={(event) => setCurrentInput(event.target.value)}
+                  placeholder="0,00" className="min-w-0 flex-1 bg-transparent text-base font-semibold tabular-nums text-foreground outline-hidden placeholder:text-muted-foreground/50" />
+              </span>
+              {current !== null && target && current > target && <span className="text-xs font-normal text-expense-fg">Não pode superar a meta.</span>}
+              {currentInput && current === null && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
+            </label>
+          </section>
+
           <section aria-labelledby="goal-ideas-title">
             <div className="mb-2.5 flex items-center justify-between gap-3">
               <h3 id="goal-ideas-title" className="text-sm font-bold text-foreground">O que vocês querem realizar?</h3>
@@ -433,34 +455,6 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
               placeholder="Ex.: Nossa próxima viagem"
               className="min-h-12 rounded-2xl border border-track bg-card px-4 text-sm font-normal outline-hidden transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground/70 focus-visible:border-brand/60 focus-visible:ring-2 focus-visible:ring-brand/20" />
           </label>
-
-          <section aria-labelledby="goal-values-title">
-            <div className="mb-2.5">
-              <h3 id="goal-values-title" className="text-sm font-bold text-foreground">Quanto vocês querem alcançar?</h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">Informe o valor total e, se já começaram, quanto têm guardado.</p>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-brand/20 bg-card p-3">
-                <span className="text-xs font-semibold text-foreground">Valor da meta</span>
-                <span className="flex min-h-9 items-center">
-                  <span className="mr-2 text-sm font-semibold text-muted-foreground">R$</span>
-                  <input name="targetAmount" autoComplete="off" required inputMode="decimal" value={targetInput} onChange={(event) => setTargetInput(event.target.value)}
-                    placeholder="10.000,00" className="min-w-0 flex-1 bg-transparent text-lg font-bold tabular-nums text-brand outline-hidden placeholder:text-muted-foreground/50 placeholder:font-normal" />
-                </span>
-                {targetInput && !target && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
-              </label>
-              <label className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-track bg-card p-3">
-                <span className="text-xs font-semibold text-foreground">Já temos <span className="font-normal text-muted-foreground">(opcional)</span></span>
-                <span className="flex min-h-9 items-center">
-                  <span className="mr-2 text-sm font-semibold text-muted-foreground">R$</span>
-                  <input name="currentAmount" autoComplete="off" inputMode="decimal" value={currentInput} onChange={(event) => setCurrentInput(event.target.value)}
-                    placeholder="0,00" className="min-w-0 flex-1 bg-transparent text-lg font-semibold tabular-nums text-foreground outline-hidden placeholder:text-muted-foreground/50 placeholder:font-normal" />
-                </span>
-                {current !== null && target && current > target && <span className="text-xs font-normal text-expense-fg">Não pode superar a meta.</span>}
-                {currentInput && current === null && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
-              </label>
-            </div>
-          </section>
 
           {current !== null && current > 0 && (
             <section className="rounded-2xl border border-brand/15 bg-income-bg/50 p-3.5">
