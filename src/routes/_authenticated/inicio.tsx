@@ -10,7 +10,7 @@ import { SharedGoalsCarousel } from "@/components/app/SharedGoalsCarousel";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { useDevice } from "@/hooks/use-device";
 import { useBalanceVisibility } from "@/hooks/use-balance-visibility";
-import { useCategories, useCouple, useTransactions } from "@/lib/data";
+import { useAccounts, useCategories, useCouple, useTransactions } from "@/lib/data";
 import { brl, byCategory, forecast, fromISO, inRange, todayISO, toISO, totals } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/inicio")({
@@ -55,6 +55,7 @@ function Index() {
   const { data: couple } = useCouple();
   const { data: cats = [] } = useCategories();
   const { data: txs = [], isLoading, isError } = useTransactions(couple?.coupleId);
+  const { data: accData } = useAccounts(couple?.coupleId);
   const today = todayISO();
   const range = monthRange(monthOffset, today);
   const isForecast = monthOffset > 0;
@@ -137,7 +138,12 @@ function Index() {
   const animatedBalanceValue = useCountUp(t.balance, 650);
   const centerPercent = selectedCategory && total > 0 ? Math.round((selectedCategory.cents / total) * 100) : null;
   const balanceLabel = isForecast ? "SALDO PREVISTO" : "SALDO DO MÊS";
-  const balanceValue = isLoading || isError ? "—" : balancesHidden ? "R$ ••••" : brl(animatedBalanceValue);
+  const goalContributionsInPeriod = monthOffset > 0 ? 0 : (accData?.contributions ?? [])
+    .filter((contribution) => contribution.contribution_date >= range.from && contribution.contribution_date <= (monthOffset === 0 ? today : range.to))
+    .reduce((sum, contribution) => sum + contribution.amount_cents, 0);
+  const adjustedBalance = t.balance - goalContributionsInPeriod;
+  const animatedAdjustedBalance = useCountUp(adjustedBalance, 650);
+  const balanceValue = isLoading || isError ? "—" : balancesHidden ? "R$ ••••" : brl(animatedAdjustedBalance);
   const emptyMessage = isForecast
     ? "Sem lançamentos programados para este mês."
     : "Nenhuma " + (tipo === "d" ? "despesa" : "receita") + " neste mês. Toque no + para registrar.";
