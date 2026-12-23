@@ -11,7 +11,7 @@ import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { useCountUp } from "@/hooks/use-count-up";
 import { useBalanceVisibility } from "@/hooks/use-balance-visibility";
-import { firstName, useCategories, useCouple, useLimits, useTransactions } from "@/lib/data";
+import { firstName, useAccounts, useCategories, useCouple, useLimits, useTransactions } from "@/lib/data";
 import { brl, forecast, fromISO, inRange, spentThisMonth, todayISO, toISO, totals } from "@/lib/finance";
 
 const cap = (s: string) => s.charAt(0).toLocaleUpperCase("pt-BR") + s.slice(1);
@@ -72,6 +72,7 @@ const iconBox = "grid size-8 place-items-center rounded-lg bg-secondary text-bra
 export function DesktopDashboard() {
   const { data: couple } = useCouple();
   const { data: txs = [], isLoading, isError } = useTransactions(couple?.coupleId);
+  const { data: accData } = useAccounts(couple?.coupleId);
   const { data: limits = [] } = useLimits(couple?.coupleId);
   const { data: goals = [] } = useSharedGoals();
   const { data: cats = [] } = useCategories();
@@ -92,8 +93,18 @@ export function DesktopDashboard() {
     const prevDays = new Date(y, m, 0).getDate();
     const prevEnd = toISO(new Date(y, m - 1, Math.min(d.getDate(), prevDays)));
 
-    const current = totals(inRange(txs, first, today));
-    const previous = totals(inRange(txs, toISO(prevFirst), prevEnd));
+    const currentTotals = totals(inRange(txs, first, today));
+    const previousFirstISO = toISO(prevFirst);
+    const previousEndISO = prevEnd;
+    const currentGoalContributions = (accData?.contributions ?? [])
+      .filter((contribution) => contribution.contribution_date >= first && contribution.contribution_date <= today)
+      .reduce((sum, contribution) => sum + contribution.amount_cents, 0);
+    const previousGoalContributions = (accData?.contributions ?? [])
+      .filter((contribution) => contribution.contribution_date >= previousFirstISO && contribution.contribution_date <= previousEndISO)
+      .reduce((sum, contribution) => sum + contribution.amount_cents, 0);
+    const current = { ...currentTotals, balance: currentTotals.balance - currentGoalContributions };
+    const previousTotals = totals(inRange(txs, previousFirstISO, previousEndISO));
+    const previous = { ...previousTotals, balance: previousTotals.balance - previousGoalContributions };
     const prevMonthName = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(prevFirst);
 
     const activeLimits = limits.filter((l) => l.limit_cents > 0);
@@ -111,7 +122,7 @@ export function DesktopDashboard() {
     });
 
     return { current, previous, prevMonthName, limitTotal, limitSpent, months };
-  }, [txs, limits, today]);
+  }, [txs, limits, today, accData?.contributions]);
 
   const unavailable = isLoading || isError;
   const money = (cents: number) => <Money cents={cents} hidden={hidden} unavailable={unavailable} />;
