@@ -118,6 +118,10 @@ function History() {
 
   const { data: accData, isLoading: accountsLoading, isError: accountsError } = useAccounts(couple?.coupleId);
   const accountBal = (a: BankAccount) => accountBalance(a, txs, accData?.adjustments ?? [], accData?.transfers ?? [], today, accData?.statements ?? [], accData?.contributions ?? []);
+  const goalContributionsInMonth = (accData?.contributions ?? [])
+    .filter((contribution) => contribution.contribution_date >= selectedMonthStart && contribution.contribution_date <= selectedMonthEnd)
+    .reduce((sum, contribution) => sum + contribution.amount_cents, 0);
+  const adjustedMonthBalance = monthBalance - goalContributionsInMonth;
   const accountName = (id: string | null) => { const a = id ? accData?.accounts.find((x) => x.id === id) : undefined; return a ? a.bank : "Não informada"; };
   const nameOf = (uid: string) => (uid === couple?.userId ? "Você" : uid === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
   const catOf = (id: string) => cats.find((c) => c.id === id);
@@ -347,7 +351,7 @@ function History() {
             <button type="button" onClick={() => setBalancesHidden((value) => !value)} aria-pressed={balancesHidden} aria-label={balancesHidden ? "Mostrar saldos" : "Ocultar saldos"} title={balancesHidden ? "Mostrar saldos" : "Ocultar saldos"} className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-cream hover:text-brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
               {balancesHidden ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
             </button>
-            <span className={"text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{balancesHidden ? "R$ ••••" : brl(monthBalance)}</span>
+            <span className={"text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{balancesHidden ? "R$ ••••" : brl(adjustedMonthBalance)}</span>
           </span>
         </div>
         <div className="border-t border-track px-3 py-2">
