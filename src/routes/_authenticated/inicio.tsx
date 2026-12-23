@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState, type TouchEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { useCountUp } from "@/hooks/use-count-up";
 import { createPortal } from "react-dom";
 import { DesktopDashboard } from "@/components/app/DesktopDashboard";
@@ -47,6 +48,7 @@ function Index() {
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [balancesHidden, setBalancesHidden] = useState(false);
   const { isDesktop } = useDevice();
   const touchStartX = useRef<number | null>(null);
   const { data: couple } = useCouple();
@@ -134,7 +136,7 @@ function Index() {
   const animatedBalanceValue = useCountUp(t.balance, 650);
   const centerPercent = selectedCategory && total > 0 ? Math.round((selectedCategory.cents / total) * 100) : null;
   const balanceLabel = isForecast ? "SALDO PREVISTO" : "SALDO DO MÊS";
-  const balanceValue = isLoading || isError ? "—" : brl(animatedBalanceValue);
+  const balanceValue = isLoading || isError ? "—" : balancesHidden ? "R$ ••••" : brl(animatedBalanceValue);
   const emptyMessage = isForecast
     ? "Sem lançamentos programados para este mês."
     : "Nenhuma " + (tipo === "d" ? "despesa" : "receita") + " neste mês. Toque no + para registrar.";
@@ -149,7 +151,12 @@ function Index() {
           <div className="absolute top-3 right-3">
             <NotificationsBell />
           </div>
-          <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft">{balanceLabel}</span>
+          <div className="flex items-center justify-center gap-2">
+            <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft">{balanceLabel}</span>
+            <button type="button" onClick={() => setBalancesHidden((value) => !value)} aria-pressed={balancesHidden} aria-label={balancesHidden ? "Mostrar saldos" : "Ocultar saldos"} title={balancesHidden ? "Mostrar saldos" : "Ocultar saldos"} className="grid size-8 place-items-center rounded-full text-brand-soft transition-colors hover:bg-white/10 hover:text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint">
+              {balancesHidden ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+            </button>
+          </div>
           <span className="font-serif text-[40px] tabular-nums text-primary-foreground">{balanceValue}</span>
           <div className="mt-2 flex w-full" role="tablist" aria-label="Tipo de lançamento">
             {([[ "d", "DESPESAS" ], [ "r", "RECEITAS" ]] as [Tipo, string][]).map(([key, label]) => (
@@ -245,7 +252,7 @@ function Index() {
                       {highlight.name}
                       <span className="ml-1.5 text-[10px]">· {total > 0 ? Math.round((highlight.cents / total) * 100) : 0}%</span>
                     </span>
-                    <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">{brl(highlight.cents)}</span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">{balancesHidden ? "R$ ••••" : brl(highlight.cents)}</span>
                   </div>
                 ) : (
                   <p className="w-full rounded-xl bg-secondary/60 px-3 py-2 text-center text-xs text-muted-foreground">
@@ -285,7 +292,7 @@ function Index() {
               </svg>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center" aria-live="polite" aria-atomic="true">
                 <span className="max-w-full truncate text-[11px] font-medium text-muted-foreground">{centerLabel}</span>
-                <span className="mt-0.5 font-serif text-[21px] tabular-nums leading-tight text-foreground">{isForecast && rows.length === 0 && !isLoading && !isError ? "—" : brl(animatedCenterValue)}</span>
+                <span className="mt-0.5 font-serif text-[21px] tabular-nums leading-tight text-foreground">{isForecast && rows.length === 0 && !isLoading && !isError ? "—" : balancesHidden ? "R$ ••••" : brl(animatedCenterValue)}</span>
                 {centerPercent != null && <span className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">{centerPercent}% do total</span>}
               </div>
             </div>
@@ -309,7 +316,7 @@ function Index() {
                     <li key={row.category_id} className="h-full w-[154px] shrink-0 snap-start">
                       <button
                         type="button"
-                        aria-label={row.name + ", " + brl(row.cents) + ", " + percent + "% do total"}
+                        aria-label={row.name + ", " + (balancesHidden ? "valor oculto" : brl(row.cents)) + ", " + percent + "% do total"}
                         aria-pressed={selected}
                         onClick={() => setSelectedCategoryId(selected ? null : row.category_id)}
                         className={"group flex h-full w-full items-center gap-2 rounded-2xl border px-3 text-left transition-[background-color,border-color,transform] duration-200 hover:-translate-y-0.5 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 " +
@@ -318,7 +325,7 @@ function Index() {
                         <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full ring-4 ring-white/70" style={{ backgroundColor: row.color }} />
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-xs font-semibold text-foreground">{row.name}</span>
-                          <span className="mt-1 truncate text-[11px] tabular-nums text-muted-foreground">{brl(row.cents)} · {percent}%</span>
+                          <span className="mt-1 truncate text-[11px] tabular-nums text-muted-foreground">{balancesHidden ? "R$ ••••" : brl(row.cents)} · {percent}%</span>
                         </span>
                         <span aria-hidden="true" className={"size-4 shrink-0 rounded-full border transition-colors " + (selected ? "border-brand bg-brand" : "border-muted-foreground/30 bg-transparent")}>
                           {selected && <svg viewBox="0 0 16 16" className="size-full p-0.5 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 8 3 3 7-7" /></svg>}
