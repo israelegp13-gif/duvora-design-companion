@@ -80,6 +80,7 @@ function GoalsPage() {
   const { novo, ideia, icone } = Route.useSearch();
   useEffect(() => { if (novo) setCreateOpen(true); }, [novo]);
   const [contributeGoal, setContributeGoal] = useState<GoalRow | null>(null);
+  const [editGoal, setEditGoal] = useState<GoalRow | null>(null);
   const [deleteGoal, setDeleteGoal] = useState<GoalRow | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [filter, setFilter] = useState<"all" | Scope>("all");
@@ -150,6 +151,37 @@ function GoalsPage() {
       toast.success("Objetivo excluído", { description: goal.name + " foi removido." });
     },
     onError: (error) => toast.error("Não foi possível excluir o objetivo", { description: error.message }),
+  });
+
+  const updateGoal = useMutation({
+    mutationFn: async (values: { goal: GoalRow; name: string; target: number; icon: IconName; scope: Scope; date: string | null }) => {
+      if (!couple?.coupleId) throw new Error("Não encontramos seu casal.");
+      if (values.target < values.goal.current_cents) {
+        throw new Error("O valor da meta não pode ser menor que o total já guardado.");
+      }
+      const { data, error } = await supabase
+        .from("goals")
+        .update({
+          name: values.name.trim(),
+          target_cents: values.target,
+          icon: values.icon,
+          scope: values.scope,
+          target_date: values.date,
+        })
+        .eq("id", values.goal.id)
+        .eq("couple_id", couple.coupleId)
+        .select("*")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Não foi possível salvar. Verifique suas permissões e tente novamente.");
+      return data as GoalRow;
+    },
+    onSuccess: async (goal) => {
+      await qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] });
+      setEditGoal(null);
+      toast.success("Objetivo atualizado", { description: goal.name + " foi atualizado com sucesso." });
+    },
+    onError: (error) => toast.error("Não foi possível editar o objetivo", { description: error.message }),
   });
 
   const contribute = useMutation({
@@ -246,6 +278,7 @@ function GoalsPage() {
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-track pt-3">
                   <span className="text-xs text-muted-foreground">{done ? "A meta virou conquista." : brl(remaining) + " para alcançar"}</span>
                   <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => setEditGoal(goal)} aria-label={"Editar objetivo " + goal.name} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-brand/30 px-3 text-sm font-semibold text-brand hover:bg-income-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">Editar</button>
                     {!done && <button type="button" onClick={() => setContributeGoal(goal)} className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100">Guardar valor</button>}
                     <button type="button" onClick={() => { setDeleteConfirmation(""); setDeleteGoal(goal); }} aria-label={"Excluir objetivo " + goal.name} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-expense-fg/40 px-3 text-sm font-semibold text-expense-fg hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/40">
                       <Trash2 aria-hidden="true" className="size-4" /> Excluir
@@ -282,6 +315,11 @@ function GoalsPage() {
       <GoalForm
         open={createOpen} onOpenChange={setCreateOpen} hasPartner={!!couple?.partner} initialIdea={ideia} initialIcon={icone}
         pending={createGoal.isPending} accounts={activeAccounts} onCreate={(values) => createGoal.mutate(values)}
+      />
+      <EditGoalForm
+        goal={editGoal} onOpenChange={(open) => !open && setEditGoal(null)}
+        hasPartner={!!couple?.partner} pending={updateGoal.isPending}
+        onSave={(values) => updateGoal.mutate(values)}
       />
       <ContributionForm
         goal={contributeGoal} onOpenChange={(open) => !open && setContributeGoal(null)}
@@ -453,6 +491,86 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
             {pending ? "Criando..." : "Criar objetivo"}
           </Button>
         </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
+function EditGoalForm({ goal, onOpenChange, hasPartner, pending, onSave }: {
+  goal: GoalRow | null;
+  onOpenChange: (open: boolean) => void;
+  hasPartner: boolean;
+  pending: boolean;
+  onSave: (values: { goal: GoalRow; name: string; target: number; icon: IconName; scope: Scope; date: string | null }) => void;
+}) {
+  const [name, setName] = useState("");
+  const [targetInput, setTargetInput] = useState("");
+  const [icon, setIcon] = useState<IconName>("sparkles");
+  const [scope, setScope] = useState<Scope>("individual");
+  const [date, setDate] = useState("");
+  useEffect(() => {
+    if (goal) {
+      setName(goal.name);
+      setTargetInput((goal.target_cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+      setIcon((ICONS.some((item) => item.name === goal.icon) ? goal.icon : "sparkles") as IconName);
+      setScope(goal.scope);
+      setDate(goal.target_date ?? "");
+    }
+  }, [goal]);
+  const target = parseMoney(targetInput);
+  const validDate = !date || date > todayISO();
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!goal || !name.trim() || !target || target < goal.current_cents || !validDate || (!hasPartner && scope === "couple")) return;
+    onSave({ goal, name: name.trim(), target, icon, scope, date: date || null });
+  };
+  return (
+    <Dialog open={!!goal} onOpenChange={(open) => !open && onOpenChange(false)}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl bg-cream p-5 sm:max-w-[480px]">
+        <DialogHeader className="pr-8 text-left">
+          <DialogTitle className="font-serif text-2xl font-normal text-brand">Editar objetivo</DialogTitle>
+          <DialogDescription>Atualize seu plano sem alterar os aportes já realizados.</DialogDescription>
+        </DialogHeader>
+        {goal && <form onSubmit={submit} className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+            Nome do objetivo
+            <input autoComplete="off" required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+            Valor da meta
+            <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input autoComplete="off" required inputMode="decimal" value={targetInput} onChange={(event) => setTargetInput(event.target.value)} className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
+            {target !== null && target < goal.current_cents && <span className="text-xs font-normal text-expense-fg">A meta não pode ser menor que o valor já guardado ({brl(goal.current_cents)}).</span>}
+            {targetInput && !target && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
+          </label>
+          <p className="rounded-xl bg-income-bg px-3 py-2 text-xs text-income-fg">Já guardado: <strong>{brl(goal.current_cents)}</strong>. Esse valor e o histórico de aportes serão preservados.</p>
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-foreground">Ícone</legend>
+            <div className="flex flex-wrap gap-2">
+              {ICONS.map(({ name: option, label, Icon }) => (
+                <button key={option} type="button" aria-label={label} aria-pressed={icon === option} onClick={() => setIcon(option)} className={"flex size-11 items-center justify-center rounded-2xl border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (icon === option ? "border-brand bg-income-bg text-brand" : "border-track bg-card text-muted-foreground")}>
+                  <Icon aria-hidden="true" className="size-5" />
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+            Prazo
+            <input type="date" min={addDays(todayISO(), 1)} value={date} onChange={(event) => setDate(event.target.value)} className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal" />
+            <span className="text-xs font-normal text-muted-foreground">Deixe em branco para não definir um prazo.</span>
+            {!validDate && <span className="text-xs font-normal text-expense-fg">Escolha uma data futura.</span>}
+          </label>
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-foreground">Quem contribui?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" aria-pressed={scope === "couple"} disabled={!hasPartner} onClick={() => setScope("couple")} className={"min-h-11 rounded-2xl font-semibold disabled:cursor-not-allowed disabled:opacity-50 " + (scope === "couple" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>Casal</button>
+              <button type="button" aria-pressed={scope === "individual"} onClick={() => setScope("individual")} className={"min-h-11 rounded-2xl font-semibold " + (scope === "individual" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>Só eu</button>
+            </div>
+          </fieldset>
+          <Button type="submit" disabled={pending || !name.trim() || !target || target < goal.current_cents || !validDate || (!hasPartner && scope === "couple")} className="min-h-12 rounded-2xl bg-brand text-base font-bold text-primary-foreground hover:bg-brand">
+            {pending ? "Salvando..." : "Salvar alterações"}
+          </Button>
+        </form>}
       </DialogContent>
     </Dialog>
   );
