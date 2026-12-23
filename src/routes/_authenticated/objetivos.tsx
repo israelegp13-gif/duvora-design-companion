@@ -408,6 +408,7 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
 
         <form onSubmit={submit} className="flex flex-col gap-3">
           <section aria-labelledby="goal-values-title" className="flex flex-col gap-2.5">
+            <h3 id="goal-values-title" className="sr-only">Valores do objetivo</h3>
             <label className="flex flex-col items-center gap-1 rounded-3xl border border-brand/10 bg-card px-4 py-3">
               <span className="text-xs font-semibold uppercase tracking-[1px] text-muted-foreground">Valor da meta</span>
               <span className="flex w-full items-baseline justify-center gap-1">
