@@ -116,6 +116,10 @@ function History() {
 
   const { data: accData, isLoading: accountsLoading, isError: accountsError } = useAccounts(couple?.coupleId);
   const accountBal = (a: BankAccount) => accountBalance(a, txs, accData?.adjustments ?? [], accData?.transfers ?? [], today, accData?.statements ?? [], accData?.contributions ?? []);
+  const goalContributionsInMonth = (accData?.contributions ?? [])
+    .filter((contribution) => contribution.contribution_date >= selectedMonthStart && contribution.contribution_date <= selectedMonthEnd)
+    .reduce((sum, contribution) => sum + contribution.amount_cents, 0);
+  const adjustedMonthBalance = monthBalance - goalContributionsInMonth;
   const accountName = (id: string | null) => { const a = id ? accData?.accounts.find((x) => x.id === id) : undefined; return a ? a.bank : "Não informada"; };
   const nameOf = (uid: string) => (uid === couple?.userId ? "Você" : uid === couple?.partner?.id ? firstName(couple.partner) : "Ex-parceiro");
   const catOf = (id: string) => cats.find((c) => c.id === id);
@@ -341,7 +345,7 @@ function History() {
         </button>
         <div className="flex items-center justify-between border-t border-track px-4 py-2.5">
           <span className="min-w-0 text-xs font-semibold text-foreground sm:text-sm">Saldo acumulado</span>
-          <span className={"shrink-0 text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
+          <span className={"shrink-0 text-sm font-bold tabular-nums sm:text-base " + (adjustedMonthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(adjustedMonthBalance)}</span>
         </div>
         <div className="border-t border-track px-3 py-2">
           <button type="button" onClick={() => setTransferOpen(true)} disabled={(accData?.accounts ?? []).filter((account) => !account.archived_at).length < 2} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand/8 px-3 text-sm font-semibold text-brand transition-colors hover:bg-brand/15 disabled:cursor-not-allowed disabled:opacity-50" title="Cadastre pelo menos duas contas ativas para transferir">
