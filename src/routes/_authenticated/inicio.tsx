@@ -135,7 +135,6 @@ function Index() {
   const centerLabel = selectedCategory?.name ?? (isForecast ? "Previsão" : tipo === "d" ? "Despesas" : "Receitas");
   const centerValue = selectedCategory?.cents ?? total;
   const animatedCenterValue = useCountUp(centerValue, 650);
-  const animatedBalanceValue = useCountUp(t.balance, 650);
   const centerPercent = selectedCategory && total > 0 ? Math.round((selectedCategory.cents / total) * 100) : null;
   const balanceLabel = isForecast ? "SALDO PREVISTO" : "SALDO DO MÊS";
   const goalContributionsInPeriod = monthOffset > 0 ? 0 : (accData?.contributions ?? [])
