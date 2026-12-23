@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
-import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Download, FileUp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Download, Eye, EyeOff, FileUp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { AccountForm } from "@/components/app/AccountForm";
 import { AccountTransferDialog } from "@/components/app/AccountTransferDialog";
 import { CategoryIcon } from "@/components/app/CategoryIcon";
@@ -18,6 +18,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { firstName, useAccounts, useCategories, useCouple, useTransactions, type BankAccount, type Transaction } from "@/lib/data";
 import { accountBalance, addDays, addMonths, brl, fromISO, occurrences, periodRange, statusLabel, todayISO, type Period } from "@/lib/finance";
+import { useBalanceVisibility } from "@/hooks/use-balance-visibility";
 
 export const Route = createFileRoute("/_authenticated/movimentacoes")({
   head: () => ({ meta: [{ title: "Movimentações — Duvora" }, { name: "description", content: "Histórico de receitas e despesas do casal." }, { property: "og:title", content: "Movimentações — Duvora" }, { property: "og:description", content: "Histórico de receitas e despesas do casal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -38,6 +39,7 @@ function History() {
   const { data: txs = [], isLoading } = useTransactions(couple?.coupleId);
   const qc = useQueryClient();
   const [kind, setKind] = useState<Kind>("all");
+  const [balancesHidden, setBalancesHidden] = useBalanceVisibility();
   const [per, setPer] = useState<Per>("m");
   const [selectedMonth, setSelectedMonth] = useState(() => todayISO().slice(0, 7));
   const [cat, setCat] = useState("");
@@ -341,7 +343,12 @@ function History() {
         </button>
         <div className="flex items-center justify-between border-t border-track px-4 py-2.5">
           <span className="min-w-0 text-xs font-semibold text-foreground sm:text-sm">Saldo acumulado</span>
-          <span className={"shrink-0 text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(monthBalance)}</span>
+          <span className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => setBalancesHidden((value) => !value)} aria-pressed={balancesHidden} aria-label={balancesHidden ? "Mostrar saldos" : "Ocultar saldos"} title={balancesHidden ? "Mostrar saldos" : "Ocultar saldos"} className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-cream hover:text-brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+              {balancesHidden ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+            </button>
+            <span className={"text-sm font-bold tabular-nums sm:text-base " + (monthBalance < 0 ? "text-expense-fg" : "text-income-fg")}>{balancesHidden ? "R$ ••••" : brl(monthBalance)}</span>
+          </span>
         </div>
         <div className="border-t border-track px-3 py-2">
           <button type="button" onClick={() => setTransferOpen(true)} disabled={(accData?.accounts ?? []).filter((account) => !account.archived_at).length < 2} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand/8 px-3 text-sm font-semibold text-brand transition-colors hover:bg-brand/15 disabled:cursor-not-allowed disabled:opacity-50" title="Cadastre pelo menos duas contas ativas para transferir">
@@ -355,11 +362,11 @@ function History() {
               const bankColors: Record<string, string> = { "Nubank": "#820AD1", "Itaú": "#EC7000", "Bradesco": "#CC092F", "Banco do Brasil": "#F8D117", "Caixa": "#005CA9", "Santander": "#EC0000", "Inter": "#FF7A00", "C6 Bank": "#222222", "PicPay": "#21C25E", "Mercado Pago": "#009EE3" };
               const bankColor = bankColors[account.bank] ?? "#527C68";
               const balance = accountBal(account);
-              return <button key={account.id} type="button" aria-haspopup="dialog" onClick={() => setAccountSheet({ acc: account, balance })} aria-label={"Ver e editar conta: " + account.bank + ", saldo " + brl(balance)} className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+              return <button key={account.id} type="button" aria-haspopup="dialog" onClick={() => setAccountSheet({ acc: account, balance })} aria-label={"Ver e editar conta: " + account.bank + (balancesHidden ? ", saldo oculto" : ", saldo " + brl(balance))} className="flex min-w-[64px] flex-col items-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors hover:bg-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
                 <span className="flex size-11 items-center justify-center rounded-full text-sm font-bold text-white" style={{ backgroundColor: bankColor }}>{initials}</span>
                 <span className="flex flex-col items-center gap-0.5">
                   <span className="max-w-[76px] truncate text-[10px] font-semibold text-foreground">{account.bank}</span>
-                  <span className={"whitespace-nowrap text-[10px] font-bold tabular-nums " + (balance < 0 ? "text-expense-fg" : "text-income-fg")}>{brl(balance)}</span>
+                  <span className={"whitespace-nowrap text-[10px] font-bold tabular-nums " + (balance < 0 ? "text-expense-fg" : "text-income-fg")}>{balancesHidden ? "R$ ••••" : brl(balance)}</span>
                 </span>
               </button>;
             })}

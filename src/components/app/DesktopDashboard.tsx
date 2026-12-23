@@ -10,6 +10,7 @@ import { GOAL_CARD_COLORS, GOAL_ICONS, useSharedGoals, type Goal } from "@/compo
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { useCountUp } from "@/hooks/use-count-up";
+import { useBalanceVisibility } from "@/hooks/use-balance-visibility";
 import { firstName, useCategories, useCouple, useLimits, useTransactions } from "@/lib/data";
 import { brl, forecast, fromISO, inRange, spentThisMonth, todayISO, toISO, totals } from "@/lib/finance";
 
@@ -46,14 +47,21 @@ function Card({ className = "", children }: { className?: string; children: Reac
   return <section className={"dv-lift rounded-2xl border border-track bg-card p-6 shadow-sm " + className}>{children}</section>;
 }
 
-function Kpi({ label, value, icon, children }: { label: string; value: React.ReactNode; icon: React.ReactNode; children: React.ReactNode }) {
+function Kpi({ label, value, icon, valuePrefix, children }: { label: string; value: React.ReactNode; icon: React.ReactNode; valuePrefix?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Card>
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs text-muted-foreground">{label}</p>
         {icon}
       </div>
-      <p className="mt-5 text-[28px] leading-none font-semibold tabular-nums text-foreground">{value}</p>
+      {valuePrefix ? (
+        <div className="mt-5 flex items-center gap-2">
+          {valuePrefix}
+          <p className="text-[28px] leading-none font-semibold tabular-nums text-foreground">{value}</p>
+        </div>
+      ) : (
+        <p className="mt-5 text-[28px] leading-none font-semibold tabular-nums text-foreground">{value}</p>
+      )}
       <div className="mt-4 text-[11px] text-muted-foreground">{children}</div>
     </Card>
   );
@@ -68,7 +76,7 @@ export function DesktopDashboard() {
   const { data: goals = [] } = useSharedGoals();
   const { data: cats = [] } = useCategories();
   const [open, setOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useBalanceVisibility();
 
   const now = new Date();
   const today = todayISO();
@@ -193,8 +201,9 @@ export function DesktopDashboard() {
           <Kpi
             label="Saldo do mês"
             value={money(data.current.balance)}
-            icon={
-              <button type="button" onClick={() => setHidden((v) => !v)} aria-pressed={hidden} aria-label={hidden ? "Mostrar valores" : "Ocultar valores"} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
+            icon={null}
+            valuePrefix={
+              <button type="button" onClick={() => setHidden((v) => !v)} aria-pressed={hidden} aria-label={hidden ? "Mostrar valores" : "Ocultar valores"} title={hidden ? "Mostrar valores" : "Ocultar valores"} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50">
                 {hidden ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
               </button>
             }
