@@ -10,6 +10,7 @@ import { GOAL_CARD_COLORS, GOAL_ICONS, useSharedGoals, type Goal } from "@/compo
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { useCountUp } from "@/hooks/use-count-up";
+import { useBalanceVisibility } from "@/hooks/use-balance-visibility";
 import { firstName, useCategories, useCouple, useLimits, useTransactions } from "@/lib/data";
 import { brl, forecast, fromISO, inRange, spentThisMonth, todayISO, toISO, totals } from "@/lib/finance";
 
@@ -68,7 +69,7 @@ export function DesktopDashboard() {
   const { data: goals = [] } = useSharedGoals();
   const { data: cats = [] } = useCategories();
   const [open, setOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useBalanceVisibility();
 
   const now = new Date();
   const today = todayISO();
