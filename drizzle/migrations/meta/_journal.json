@@ -134,6 +134,20 @@
       "when": 1797898300000,
       "tag": "0018_goal_contributions_debit_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797987938196,
+      "tag": "0019_finish_goal_contribution_account_contract",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797988014599,
+      "tag": "0020_make_goal_target_date_optional",
+      "breakpoints": true
     }
   ]
 }

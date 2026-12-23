@@ -557,8 +557,10 @@ export type Database = {
       }
       goal_contributions: {
         Row: {
+          account_id: string | null
           amount_cents: number
           contribution_date: string
+          couple_id: string
           created_at: string
           goal_id: string
           id: string
@@ -567,8 +569,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_id?: string | null
           amount_cents: number
           contribution_date?: string
+          couple_id: string
           created_at?: string
           goal_id: string
           id?: string
@@ -576,8 +580,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          account_id?: string | null
           amount_cents?: number
           contribution_date?: string
+          couple_id?: string
           created_at?: string
           goal_id?: string
           id?: string
@@ -585,6 +591,20 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "goal_contributions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goal_contributions_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "goal_contributions_goal_id_fkey"
             columns: ["goal_id"]
@@ -1010,6 +1030,7 @@ export type Database = {
       accept_invitation: { Args: { _code: string }; Returns: string }
       contribute_to_goal: {
         Args: {
+          p_account_id: string
           p_amount_cents: number
           p_contribution_date?: string
           p_goal_id: string
@@ -1084,6 +1105,38 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "categories"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_goal_with_initial_contribution: {
+        Args: {
+          p_account_id?: string
+          p_current_cents: number
+          p_icon: string
+          p_name: string
+          p_scope: string
+          p_target_cents: number
+          p_target_date?: string
+        }
+        Returns: {
+          completed_at: string | null
+          couple_id: string
+          created_at: string
+          created_by: string
+          current_cents: number
+          icon: string
+          id: string
+          name: string
+          owner_id: string | null
+          scope: string
+          target_cents: number
+          target_date: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "goals"
           isOneToOne: true
           isSetofReturn: false
         }

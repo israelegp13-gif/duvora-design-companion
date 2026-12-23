@@ -111,8 +111,8 @@ function GoalsPage() {
         p_current_cents: values.current,
         p_icon: values.icon,
         p_scope: values.scope,
-        p_target_date: values.date,
-        p_account_id: values.current > 0 ? values.accountId : null,
+        ...(values.date ? { p_target_date: values.date } : {}),
+        ...(values.current > 0 && values.accountId ? { p_account_id: values.accountId } : {}),
       });
       if (error) throw error;
       const created = (Array.isArray(data) ? data[0] : data) as GoalRow;
