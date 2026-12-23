@@ -378,6 +378,7 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
   const selectedAccount = accounts.find((account) => account.id === accountId) ?? null;
   const months = date ? monthsUntil(date) : null;
   const monthly = target !== null && current !== null && months ? Math.ceil(Math.max(0, target - current) / months) : null;
+  const remaining = target !== null && current !== null ? Math.max(0, target - current) : null;
 
   const reset = () => { setName(initialIdea ?? ""); setTargetInput(""); setCurrentInput(""); setAccountId(""); setIcon(initialIcon ?? "sparkles"); setScope(hasPartner ? "couple" : "individual"); setDate(""); setDateChoice(null); };
   const submit = (event: FormEvent) => {
@@ -394,108 +395,173 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl bg-cream p-5 sm:max-w-[480px]">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[28px] border border-track/70 bg-cream p-5 shadow-(--shadow-float) sm:max-w-[560px] sm:p-6">
         <DialogHeader className="pr-8 text-left">
-          <DialogTitle className="font-serif text-2xl font-normal text-brand">Novo objetivo</DialogTitle>
-          <DialogDescription>Um plano claro deixa o sonho mais perto.</DialogDescription>
+          <span className="mb-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-income-bg px-2.5 py-1 text-[11px] font-bold tracking-wide text-income-fg">
+            <Target aria-hidden="true" className="size-3.5" /> PLANEJAMENTO
+          </span>
+          <DialogTitle className="font-serif text-[26px] font-normal leading-tight text-brand">Novo objetivo</DialogTitle>
+          <DialogDescription className="max-w-[42ch] text-sm leading-relaxed">
+            Transforme um plano em uma meta clara, com valor e prazo que façam sentido para vocês.
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <fieldset>
-            <legend className="mb-2 text-sm font-semibold text-foreground">Comece por uma ideia</legend>
-            <div className="flex flex-wrap gap-2">
-              {IDEAS.map((idea) => (
-                <button key={idea.label} type="button" aria-pressed={name === idea.label} onClick={() => chooseIdea(idea)} className={"min-h-9 rounded-full border px-3 text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " + (name === idea.label ? "border-brand bg-income-bg text-brand" : "border-track bg-card text-foreground")}>
-                  {idea.label}
-                </button>
-              ))}
+
+        <form onSubmit={submit} className="flex flex-col gap-5">
+          <section aria-labelledby="goal-ideas-title">
+            <div className="mb-2.5 flex items-center justify-between gap-3">
+              <h3 id="goal-ideas-title" className="text-sm font-bold text-foreground">O que vocês querem realizar?</h3>
+              <span className="text-[11px] font-medium text-muted-foreground">Comece por uma ideia</span>
             </div>
-          </fieldset>
+            <div className="flex flex-wrap gap-2">
+              {IDEAS.map((idea) => {
+                const IdeaIcon = ICONS.find((item) => item.name === idea.icon)?.Icon ?? Sparkles;
+                const selected = name === idea.label;
+                return (
+                  <button key={idea.label} type="button" aria-pressed={selected} onClick={() => chooseIdea(idea)}
+                    className={"inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " +
+                      (selected ? "border-brand bg-income-bg text-brand shadow-sm" : "border-track bg-card text-foreground hover:border-brand/40 hover:bg-income-bg/60")}>
+                    <IdeaIcon aria-hidden="true" className="size-3.5" />{idea.label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
             Nome do objetivo
-            <input name="goalName" autoComplete="off" required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Carro novo" className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
+            <input name="goalName" autoComplete="off" required maxLength={80} value={name} onChange={(event) => setName(event.target.value)}
+              placeholder="Ex.: Nossa próxima viagem"
+              className="min-h-12 rounded-2xl border border-track bg-card px-4 text-sm font-normal outline-hidden transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground/70 focus-visible:border-brand/60 focus-visible:ring-2 focus-visible:ring-brand/20" />
           </label>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
-              Valor da meta
-              <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input name="targetAmount" autoComplete="off" required inputMode="decimal" value={targetInput} onChange={(event) => setTargetInput(event.target.value)} placeholder="10.000,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
-              {targetInput && !target && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
-            </label>
-            <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
-              Já tenho <span className="font-normal text-muted-foreground">(opcional)</span>
-              <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input name="currentAmount" autoComplete="off" inputMode="decimal" value={currentInput} onChange={(event) => setCurrentInput(event.target.value)} placeholder="0,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
-              {current !== null && target && current > target && <span className="text-xs font-normal text-expense-fg">Esse valor não pode superar a meta.</span>}
-              {currentInput && current === null && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
-            </label>
-          </div>
+          <section aria-labelledby="goal-values-title">
+            <div className="mb-2.5">
+              <h3 id="goal-values-title" className="text-sm font-bold text-foreground">Quanto vocês querem alcançar?</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">Informe o valor total e, se já começaram, quanto têm guardado.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-brand/20 bg-card p-3">
+                <span className="text-xs font-semibold text-foreground">Valor da meta</span>
+                <span className="flex min-h-9 items-center">
+                  <span className="mr-2 text-sm font-semibold text-muted-foreground">R$</span>
+                  <input name="targetAmount" autoComplete="off" required inputMode="decimal" value={targetInput} onChange={(event) => setTargetInput(event.target.value)}
+                    placeholder="10.000,00" className="min-w-0 flex-1 bg-transparent text-lg font-bold tabular-nums text-brand outline-hidden placeholder:text-muted-foreground/50 placeholder:font-normal" />
+                </span>
+                {targetInput && !target && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
+              </label>
+              <label className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-track bg-card p-3">
+                <span className="text-xs font-semibold text-foreground">Já temos <span className="font-normal text-muted-foreground">(opcional)</span></span>
+                <span className="flex min-h-9 items-center">
+                  <span className="mr-2 text-sm font-semibold text-muted-foreground">R$</span>
+                  <input name="currentAmount" autoComplete="off" inputMode="decimal" value={currentInput} onChange={(event) => setCurrentInput(event.target.value)}
+                    placeholder="0,00" className="min-w-0 flex-1 bg-transparent text-lg font-semibold tabular-nums text-foreground outline-hidden placeholder:text-muted-foreground/50 placeholder:font-normal" />
+                </span>
+                {current !== null && target && current > target && <span className="text-xs font-normal text-expense-fg">Não pode superar a meta.</span>}
+                {currentInput && current === null && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
+              </label>
+            </div>
+          </section>
 
           {current !== null && current > 0 && (
-            <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-foreground">De qual conta sairá o valor já guardado?</legend>
-              {accounts.length > 0 ? (
-                <>
-                  <select value={accountId} onChange={(event) => setAccountId(event.target.value)} required className="min-h-12 w-full rounded-2xl border border-track bg-card px-3 text-sm font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+            <section className="rounded-2xl border border-brand/15 bg-income-bg/50 p-3.5">
+              <label className="flex flex-col gap-2 text-sm font-semibold text-foreground">
+                <span>De qual conta sairá o valor já guardado?</span>
+                {accounts.length > 0 ? (
+                  <select value={accountId} onChange={(event) => setAccountId(event.target.value)} required
+                    className="min-h-11 w-full rounded-xl border border-track bg-card px-3 text-sm font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/30">
                     <option value="">Selecione uma conta</option>
                     {accounts.map((account) => <option key={account.id} value={account.id}>{account.label} · disponível {brl(account.balance)}</option>)}
                   </select>
-                  {selectedAccount && selectedAccount.balance < current && <p className="mt-1.5 text-xs text-expense-fg">Saldo insuficiente. Disponível: {brl(selectedAccount.balance)}.</p>}
-                  <p className="mt-1.5 text-xs text-muted-foreground">Esse valor será reservado e descontado do saldo disponível da conta, sem ser lançado como despesa.</p>
-                </>
-              ) : <p className="rounded-xl bg-expense-bg p-3 text-xs text-expense-fg">Cadastre uma conta bancária antes de informar um valor já guardado para este objetivo.</p>}
-            </fieldset>
+                ) : <span className="rounded-xl bg-expense-bg p-3 text-xs font-normal text-expense-fg">Cadastre uma conta bancária antes de informar um valor já guardado para este objetivo.</span>}
+              </label>
+              {selectedAccount && selectedAccount.balance < current && <p className="mt-1.5 text-xs text-expense-fg">Saldo insuficiente. Disponível: {brl(selectedAccount.balance)}.</p>}
+              {accounts.length > 0 && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">O valor será reservado e descontado do saldo disponível da conta, sem ser classificado como despesa.</p>}
+            </section>
           )}
 
-          <fieldset>
-            <legend className="mb-2 text-sm font-semibold text-foreground">Escolha um ícone</legend>
-            <div className="flex flex-wrap gap-2">
+          <section aria-labelledby="goal-icon-title">
+            <h3 id="goal-icon-title" className="mb-2.5 text-sm font-bold text-foreground">Escolha um símbolo para o objetivo</h3>
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
               {ICONS.map(({ name: option, label, Icon }) => (
-                <button key={option} type="button" aria-label={label} aria-pressed={icon === option} onClick={() => setIcon(option)} className={"flex size-11 items-center justify-center rounded-2xl border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.95] motion-reduce:transition-none motion-reduce:active:scale-100 " + (icon === option ? "border-brand bg-income-bg text-brand" : "border-track bg-card text-muted-foreground")}>
+                <button key={option} type="button" aria-label={label} aria-pressed={icon === option} onClick={() => setIcon(option)}
+                  className={"flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-1.5 py-2 transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " +
+                    (icon === option ? "border-brand bg-income-bg text-brand shadow-sm" : "border-track bg-card text-muted-foreground hover:border-brand/40 hover:text-brand")}>
                   <Icon aria-hidden="true" className="size-5" />
+                  <span className="text-[10px] font-semibold">{label}</span>
                 </button>
               ))}
             </div>
-          </fieldset>
+          </section>
 
-          <fieldset>
-            <legend className="mb-2 text-sm font-semibold text-foreground">Prazo</legend>
+          <section aria-labelledby="goal-deadline-title">
+            <div className="mb-2.5">
+              <h3 id="goal-deadline-title" className="text-sm font-bold text-foreground">Quando querem realizar?</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">Escolha um prazo sugerido ou defina uma data.</p>
+            </div>
             <div className="flex flex-wrap gap-2">
               {MONTHS.map(({ label, value }) => {
                 const key = value === null ? "none" : String(value);
-                return <button key={label} type="button" aria-pressed={dateChoice === key} onClick={() => selectMonths(value)} className={"min-h-9 rounded-full px-3 text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 " + (dateChoice === key ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>{label}</button>;
+                return <button key={label} type="button" aria-pressed={dateChoice === key} onClick={() => selectMonths(value)}
+                  className={"min-h-10 rounded-full border px-3.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " +
+                    (dateChoice === key ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground hover:border-brand/40")}>{label}</button>;
               })}
-              <label className={"relative flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold focus-within:ring-2 focus-within:ring-brand/40 " + (dateChoice === "custom" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>
+              <label className={"relative inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors duration-200 motion-reduce:transition-none focus-within:ring-2 focus-within:ring-brand/40 " +
+                (dateChoice === "custom" ? "border-brand bg-brand text-primary-foreground" : "border-track bg-card text-foreground hover:border-brand/40")}>
                 <CalendarDays aria-hidden="true" className="size-3.5" /> Escolher data
-                <input name="targetDate" autoComplete="off" type="date" min={addDays(todayISO(), 1)} value={date} onChange={(event) => { setDate(event.target.value); setDateChoice("custom"); }} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Escolher data do objetivo" />
+                <input name="targetDate" autoComplete="off" type="date" min={addDays(todayISO(), 1)} value={date}
+                  onChange={(event) => { setDate(event.target.value); setDateChoice("custom"); }}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Escolher data do objetivo" />
               </label>
             </div>
-            {date && <p className="mt-2 text-xs text-muted-foreground">Prazo: {new Date(date + "T12:00:00").toLocaleDateString("pt-BR")}</p>}
-          </fieldset>
-
-          <fieldset>
-            <legend className="mb-2 text-sm font-semibold text-foreground">Quem contribui?</legend>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" aria-pressed={scope === "couple"} disabled={!hasPartner} onClick={() => setScope("couple")} className={"min-h-11 rounded-2xl font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 " + (scope === "couple" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>Casal</button>
-              <button type="button" aria-pressed={scope === "individual"} onClick={() => setScope("individual")} className={"min-h-11 rounded-2xl font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none " + (scope === "individual" ? "bg-brand text-primary-foreground" : "bg-card text-foreground")}>Só eu</button>
-            </div>
-            {!hasPartner && <p className="mt-1.5 text-xs text-muted-foreground">Conecte seu parceiro para criar uma meta do casal.</p>}
-          </fieldset>
-
-          <section aria-live="polite" className="rounded-2xl bg-income-bg px-4 py-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-income-fg"><CircleDollarSign aria-hidden="true" className="size-4" /> Plano mensal</div>
-            <p className="mt-1 text-sm text-income-fg">{!target || current === null ? "Informe os valores da meta para ver o cálculo." : current > target ? "O valor já guardado não pode superar a meta." : !date ? "Escolha um prazo para calcular quanto guardar por mês." : !monthly ? "Objetivo já alcançado." : "Guardar " + brl(monthly) + "/mês por " + months + " meses."}</p>
+            {date && <p className="mt-2 text-xs font-medium text-brand">Prazo escolhido: {new Date(date + "T12:00:00").toLocaleDateString("pt-BR")}</p>}
           </section>
 
-          <p className="text-xs text-muted-foreground">{!target ? "Informe um valor para liberar a criação do objetivo." : current === null || current > target ? "Revise o valor já guardado antes de continuar." : current > 0 && (!selectedAccount || selectedAccount.balance < current) ? "Escolha uma conta com saldo suficiente para reservar o valor." : !hasPartner && scope === "couple" ? "Conecte seu parceiro para criar uma meta compartilhada." : date && date <= todayISO() ? "Escolha um prazo futuro." : "Você já pode criar este objetivo."}</p>
-          <Button type="submit" disabled={pending || !name.trim() || !target || current === null || current > target || (current > 0 && (!selectedAccount || selectedAccount.balance < current)) || (!hasPartner && scope === "couple") || !!(date && date <= todayISO())} className="min-h-12 rounded-2xl bg-brand text-base font-bold text-primary-foreground hover:bg-brand">
-            {pending ? "Criando..." : "Criar objetivo"}
-          </Button>
+          <section aria-labelledby="goal-scope-title">
+            <div className="mb-2.5">
+              <h3 id="goal-scope-title" className="text-sm font-bold text-foreground">Quem vai construir esse objetivo?</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">Defina se o plano é compartilhado ou individual.</p>
+            </div>
+            <div role="group" aria-label="Quem contribui?" className="relative grid grid-cols-2 rounded-2xl bg-card p-1 shadow-(--shadow-soft)">
+              <div aria-hidden="true" className={"absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-xl bg-brand transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none " + (scope === "individual" ? "translate-x-full" : "")} />
+              <button type="button" aria-pressed={scope === "couple"} disabled={!hasPartner} onClick={() => setScope("couple")}
+                className={"relative z-10 min-h-11 rounded-xl text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-50 " +
+                  (scope === "couple" ? "text-primary-foreground" : "text-foreground")}>Casal</button>
+              <button type="button" aria-pressed={scope === "individual"} onClick={() => setScope("individual")}
+                className={"relative z-10 min-h-11 rounded-xl text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " +
+                  (scope === "individual" ? "text-primary-foreground" : "text-foreground")}>Só eu</button>
+            </div>
+            {!hasPartner && <p className="mt-1.5 text-xs text-muted-foreground">Conecte seu parceiro para criar uma meta do casal.</p>}
+          </section>
+
+          <section aria-live="polite" className="rounded-2xl border border-income-fg/15 bg-income-bg px-4 py-3.5">
+            <div className="flex items-center gap-2 text-sm font-bold text-income-fg">
+              <CircleDollarSign aria-hidden="true" className="size-4" /> Seu plano mensal
+            </div>
+            {target && current !== null && current <= target ? (
+              <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                <div><span className="text-income-fg/75">Meta total</span><p className="mt-0.5 font-bold tabular-nums text-income-fg">{brl(target)}</p></div>
+                <div><span className="text-income-fg/75">Ainda falta</span><p className="mt-0.5 font-bold tabular-nums text-income-fg">{brl(remaining ?? 0)}</p></div>
+                <p className="col-span-2 border-t border-income-fg/15 pt-2 text-sm leading-relaxed text-income-fg">
+                  {!date ? "Escolha um prazo para descobrir quanto guardar por mês." : !monthly ? "Objetivo já alcançado. Vocês chegaram lá!" : <>Para alcançar em {months} {months === 1 ? "mês" : "meses"}, planejem guardar <strong>{brl(monthly)}/mês</strong>.</>}
+                </p>
+              </div>
+            ) : <p className="mt-1 text-xs leading-relaxed text-income-fg">Preencha o valor da meta para visualizar quanto falta e planejar os próximos passos.</p>}
+          </section>
+
+          <div className="flex flex-col gap-3 border-t border-track pt-4">
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {!target ? "Informe o valor da meta para continuar." : current === null || current > target ? "Revise o valor que já têm guardado." : current > 0 && (!selectedAccount || selectedAccount.balance < current) ? "Escolha uma conta com saldo suficiente para reservar o valor." : !hasPartner && scope === "couple" ? "Conecte seu parceiro para criar uma meta compartilhada." : date && date <= todayISO() ? "Escolha um prazo futuro." : "Os valores e o prazo poderão ser acompanhados na área de objetivos."}
+            </p>
+            <Button type="submit" disabled={pending || !name.trim() || !target || current === null || current > target || (current > 0 && (!selectedAccount || selectedAccount.balance < current)) || (!hasPartner && scope === "couple") || !!(date && date <= todayISO())}
+              className="min-h-12 w-full rounded-2xl bg-brand text-base font-bold text-primary-foreground shadow-sm transition-[transform,opacity] duration-150 hover:bg-brand active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100">
+              {pending ? "Criando objetivo..." : "Criar objetivo"}
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
   );
 }
-
 
 function EditGoalForm({ goal, onOpenChange, hasPartner, pending, onSave }: {
   goal: GoalRow | null;
