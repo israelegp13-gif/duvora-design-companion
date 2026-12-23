@@ -145,10 +145,15 @@ function GoalsPage() {
       return goal;
     },
     onSuccess: async (goal) => {
-      await qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] }),
+        // Deleting a goal cascades its contribution records; account balances
+        // are derived from those records, so refresh them to reflect the refund.
+        qc.invalidateQueries({ queryKey: ["accounts", couple?.coupleId] }),
+      ]);
       setDeleteGoal(null);
       setDeleteConfirmation("");
-      toast.success("Objetivo excluído", { description: goal.name + " foi removido." });
+      toast.success("Objetivo excluído", { description: "Os valores reservados em contas bancárias foram devolvidos aos respectivos saldos." });
     },
     onError: (error) => toast.error("Não foi possível excluir o objetivo", { description: error.message }),
   });
@@ -332,7 +337,7 @@ function GoalsPage() {
             <DialogDescription className="space-y-2 text-sm leading-relaxed">
               <span className="block font-semibold text-foreground">Você realmente quer desistir de “{deleteGoal?.name ?? "seu objetivo"}”?</span>
               <span className="block">Às vezes, um plano precisa de mais tempo — não de ser abandonado. Vale a pena pausar e pensar se esse sonho ainda faz sentido para você.</span>
-              <span className="block font-medium text-expense-fg">Se excluir, o objetivo e seu histórico serão removidos permanentemente. O valor que já foi reservado na conta não será devolvido automaticamente.</span>
+              <span className="block font-medium text-income-fg">Ao excluir, os valores que foram reservados nas contas de origem serão devolvidos automaticamente aos respectivos saldos. O objetivo e seu histórico de aportes serão removidos permanentemente.</span>
             </DialogDescription>
           </DialogHeader>
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
