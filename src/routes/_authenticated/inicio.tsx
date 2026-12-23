@@ -9,6 +9,7 @@ import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { SharedGoalsCarousel } from "@/components/app/SharedGoalsCarousel";
 import { TransactionDialog } from "@/components/app/TransactionDialog";
 import { useDevice } from "@/hooks/use-device";
+import { useBalanceVisibility } from "@/hooks/use-balance-visibility";
 import { useCategories, useCouple, useTransactions } from "@/lib/data";
 import { brl, byCategory, forecast, fromISO, inRange, todayISO, toISO, totals } from "@/lib/finance";
 
@@ -48,7 +49,7 @@ function Index() {
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [balancesHidden, setBalancesHidden] = useState(false);
+  const [balancesHidden, setBalancesHidden] = useBalanceVisibility();
   const { isDesktop } = useDevice();
   const touchStartX = useRef<number | null>(null);
   const { data: couple } = useCouple();
@@ -151,13 +152,13 @@ function Index() {
           <div className="absolute top-3 right-3">
             <NotificationsBell />
           </div>
+          <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft">{balanceLabel}</span>
           <div className="flex items-center justify-center gap-2">
-            <span className="text-[13px] font-semibold tracking-[3px] text-brand-soft">{balanceLabel}</span>
-            <button type="button" onClick={() => setBalancesHidden((value) => !value)} aria-pressed={balancesHidden} aria-label={balancesHidden ? "Mostrar saldos" : "Ocultar saldos"} title={balancesHidden ? "Mostrar saldos" : "Ocultar saldos"} className="grid size-8 place-items-center rounded-full text-brand-soft transition-colors hover:bg-white/10 hover:text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint">
+            <button type="button" onClick={() => setBalancesHidden((value) => !value)} aria-pressed={balancesHidden} aria-label={balancesHidden ? "Mostrar saldos" : "Ocultar saldos"} title={balancesHidden ? "Mostrar saldos" : "Ocultar saldos"} className="grid size-9 place-items-center rounded-full text-brand-soft transition-colors hover:bg-white/10 hover:text-primary-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-mint">
               {balancesHidden ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
             </button>
+            <span className="font-serif text-[40px] tabular-nums text-primary-foreground">{balanceValue}</span>
           </div>
-          <span className="font-serif text-[40px] tabular-nums text-primary-foreground">{balanceValue}</span>
           <div className="mt-2 flex w-full" role="tablist" aria-label="Tipo de lançamento">
             {([[ "d", "DESPESAS" ], [ "r", "RECEITAS" ]] as [Tipo, string][]).map(([key, label]) => (
               <button
