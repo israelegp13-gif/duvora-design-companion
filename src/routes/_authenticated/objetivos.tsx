@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccounts, useCouple, useTransactions } from "@/lib/data";
-import { accountBalance, addDays, addMonths, brl, parseMoney, todayISO } from "@/lib/finance";
+import { accountBalance, addDays, addMonths, brl, maskMoney, parseMoney, todayISO } from "@/lib/finance";
 import { GoalsDreamAnimation } from "@/components/app/GoalsDreamAnimation";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
@@ -418,7 +418,7 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
               <span className="text-xs font-semibold uppercase tracking-[1px] text-muted-foreground">Valor da meta</span>
               <span className="flex w-full items-baseline justify-center gap-1">
                 <span className="font-serif text-2xl text-muted-foreground">R$</span>
-                <input name="targetAmount" autoComplete="off" required inputMode="decimal" value={targetInput} onChange={(event) => setTargetInput(event.target.value)}
+                <input name="targetAmount" autoComplete="off" required inputMode="decimal" value={targetInput} onChange={(event) => setTargetInput(maskMoney(event.target.value))}
                   placeholder="0,00" className="w-full min-w-0 max-w-[240px] bg-transparent text-center font-serif text-[34px] leading-tight text-brand outline-hidden placeholder:text-muted-foreground/50" />
               </span>
               {targetInput && !target && <span className="text-xs font-normal text-expense-fg">Informe um valor válido.</span>}
@@ -427,7 +427,7 @@ function GoalForm({ open, onOpenChange, hasPartner, pending, initialIdea, initia
               <span className="text-xs font-semibold text-foreground">Já temos <span className="font-normal text-muted-foreground">(opcional)</span></span>
               <span className="flex min-h-8 items-center gap-2">
                 <span className="text-sm font-semibold text-muted-foreground">R$</span>
-                <input name="currentAmount" autoComplete="off" inputMode="decimal" value={currentInput} onChange={(event) => setCurrentInput(event.target.value)}
+                <input name="currentAmount" autoComplete="off" inputMode="decimal" value={currentInput} onChange={(event) => setCurrentInput(maskMoney(event.target.value))}
                   placeholder="0,00" className="min-w-0 flex-1 bg-transparent text-base font-semibold tabular-nums text-foreground outline-hidden placeholder:text-muted-foreground/50" />
               </span>
               {current !== null && target && current > target && <span className="text-xs font-normal text-expense-fg">Não pode superar a meta.</span>}
