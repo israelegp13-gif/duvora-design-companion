@@ -231,9 +231,10 @@ function GoalsPage() {
       </header>
 
       <div className="-mt-4 px-5 lg:mt-0 lg:max-w-md">
-        <div role="group" aria-label="Filtrar objetivos" className="flex w-full rounded-2xl bg-card p-1 shadow-(--shadow-float)">
+        <div role="group" aria-label="Filtrar objetivos" className="relative grid w-full max-w-[420px] grid-cols-3 rounded-2xl bg-card p-1 shadow-(--shadow-float)">
+          <div aria-hidden="true" className={"absolute inset-y-1 left-1 w-[calc(33.333%-2.67px)] rounded-xl bg-brand shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none " + (filter === "couple" ? "translate-x-full" : filter === "individual" ? "translate-x-[200%]" : "")} />
           {([["all", "Todos"], ["couple", "Casal"], ["individual", "Só eu"]] as ["all" | Scope, string][]).map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={"min-h-10 min-w-0 flex-1 rounded-xl px-2 text-xs font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 " + (filter === value ? "bg-brand text-primary-foreground" : "text-muted-foreground")}>
+            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={"relative z-10 min-h-11 min-w-0 rounded-xl px-2 text-xs font-semibold transition-[color,transform] duration-200 ease-out active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (filter === value ? "text-primary-foreground" : "text-muted-foreground hover:text-brand")}>
               {label}
             </button>
           ))}

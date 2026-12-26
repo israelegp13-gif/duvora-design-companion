@@ -383,7 +383,7 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
             <legend className="mb-2 text-xs font-semibold text-muted-foreground">Ritmo de gastos</legend>
             <div className="flex flex-wrap gap-2">
               {PACE_OPTIONS.map(({ value, label, Icon }) => (
-                <button key={value} type="button" aria-pressed={pace === value} onClick={() => setPace(value)} className={"projection-choice flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-[background-color,border-color,transform,box-shadow] duration-300 disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (pace === value ? "is-selected border-brand bg-brand text-primary-foreground shadow-sm" : "border-track bg-card text-foreground hover:border-brand/40")}>
+                <button key={value} type="button" aria-pressed={pace === value} onClick={() => setPace(value)} className={"projection-choice flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-[background-color,border-color,transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (pace === value ? "is-selected scale-[1.03] border-brand bg-brand text-primary-foreground shadow-md" : "border-track bg-card text-foreground hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-sm")}>
                   <Icon aria-hidden="true" className="size-3.5" />{label}
                 </button>
               ))}
@@ -394,7 +394,7 @@ export function Reports({ exportOnly = false, onCloseExport }: { exportOnly?: bo
             <legend className="mb-2 text-xs font-semibold text-muted-foreground">Período da projeção</legend>
             <div className="flex gap-2">
               {HORIZONS.map((months) => (
-                <button key={months} type="button" aria-pressed={horizon === months} onClick={() => setHorizon(months)} className={"projection-choice min-h-9 rounded-full border px-3 text-xs font-semibold transition-[background-color,border-color,transform,box-shadow] duration-300 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (horizon === months ? "is-selected border-brand bg-brand text-primary-foreground shadow-sm" : "border-track bg-card text-foreground hover:border-brand/40")}>
+                <button key={months} type="button" aria-pressed={horizon === months} onClick={() => setHorizon(months)} className={"projection-choice min-h-10 rounded-full border px-3 text-xs font-semibold transition-[background-color,border-color,transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 " + (horizon === months ? "is-selected scale-[1.03] border-brand bg-brand text-primary-foreground shadow-md" : "border-track bg-card text-foreground hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-sm")}>
                   {months} meses
                 </button>
               ))}
