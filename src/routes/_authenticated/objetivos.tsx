@@ -171,6 +171,7 @@ function GoalsPage() {
           target_cents: values.target,
           icon: values.icon,
           scope: values.scope,
+          owner_id: values.scope === "couple" ? null : values.goal.created_by,
           target_date: values.date,
         })
         .eq("id", values.goal.id)
