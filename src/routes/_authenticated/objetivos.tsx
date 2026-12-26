@@ -171,6 +171,7 @@ function GoalsPage() {
           target_cents: values.target,
           icon: values.icon,
           scope: values.scope,
+          owner_id: values.scope === "couple" ? null : values.goal.created_by,
           target_date: values.date,
         })
         .eq("id", values.goal.id)
@@ -331,16 +332,16 @@ function GoalsPage() {
         pending={contribute.isPending} accounts={activeAccounts} onContribute={(values) => contribute.mutate(values)}
       />
       <Dialog open={!!deleteGoal} onOpenChange={(open) => { if (!open && !removeGoal.isPending) { setDeleteGoal(null); setDeleteConfirmation(""); } }}>
-        <DialogContent className="rounded-3xl bg-cream sm:max-w-[440px]">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-[440px] max-h-[min(90dvh,680px)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl bg-cream p-4 sm:p-6">
           <DialogHeader className="text-left">
-            <DialogTitle className="font-serif text-2xl font-normal text-brand">Antes de deixar esse objetivo para trás...</DialogTitle>
-            <DialogDescription className="space-y-2 text-sm leading-relaxed">
+            <DialogTitle className="break-words font-serif text-xl font-normal leading-tight text-brand sm:text-2xl">Antes de deixar esse objetivo para trás...</DialogTitle>
+            <DialogDescription className="min-w-0 space-y-2 break-words text-sm leading-relaxed">
               <span className="block font-semibold text-foreground">Você realmente quer desistir de “{deleteGoal?.name ?? "seu objetivo"}”?</span>
               <span className="block">Às vezes, um plano precisa de mais tempo — não de ser abandonado. Vale a pena pausar e pensar se esse sonho ainda faz sentido para você.</span>
               <span className="block font-medium text-income-fg">Ao excluir, os valores que foram reservados nas contas de origem serão devolvidos automaticamente aos respectivos saldos. O objetivo e seu histórico de aportes serão removidos permanentemente.</span>
             </DialogDescription>
           </DialogHeader>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+          <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
             Para confirmar, escreva <span className="font-bold text-expense-fg">adiar</span>
             <input
               autoComplete="off"
@@ -348,12 +349,12 @@ function GoalsPage() {
               onChange={(event) => setDeleteConfirmation(event.target.value)}
               placeholder="Digite: adiar"
               disabled={removeGoal.isPending}
-              className="min-h-12 rounded-xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
+              className="min-h-12 w-full min-w-0 rounded-xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
             />
           </label>
-          <div className="flex gap-2 pt-1">
-            <Button type="button" variant="outline" disabled={removeGoal.isPending} onClick={() => { setDeleteGoal(null); setDeleteConfirmation(""); }} className="min-h-11 flex-1 rounded-xl">Manter meu objetivo</Button>
-            <Button type="button" disabled={!deleteGoal || deleteConfirmation.trim().toLocaleLowerCase("pt-BR") !== "adiar" || removeGoal.isPending} onClick={() => deleteGoal && removeGoal.mutate(deleteGoal)} className="min-h-11 flex-1 rounded-xl bg-expense-fg text-white hover:bg-expense-fg/90">
+          <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+            <Button type="button" variant="outline" disabled={removeGoal.isPending} onClick={() => { setDeleteGoal(null); setDeleteConfirmation(""); }} className="min-h-11 w-full min-w-0 flex-1 rounded-xl">Manter meu objetivo</Button>
+            <Button type="button" disabled={!deleteGoal || deleteConfirmation.trim().toLocaleLowerCase("pt-BR") !== "adiar" || removeGoal.isPending} onClick={() => deleteGoal && removeGoal.mutate(deleteGoal)} className="min-h-11 w-full min-w-0 flex-1 rounded-xl bg-expense-fg text-white hover:bg-expense-fg/90">
               {removeGoal.isPending ? "Excluindo..." : "Confirmar exclusão"}
             </Button>
           </div>
