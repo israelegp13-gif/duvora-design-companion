@@ -663,35 +663,37 @@ function ContributionForm({ goal, onOpenChange, pending, accounts, onContribute 
   };
   return (
     <Dialog open={!!goal} onOpenChange={(open) => { if (!open) reset(); onOpenChange(open); }}>
-      <DialogContent className="rounded-3xl bg-cream sm:max-w-[420px]">
-        <DialogHeader className="pr-8 text-left">
+      <DialogContent className="grid w-[calc(100%-2rem)] max-w-[400px] max-h-[min(90dvh,680px)] min-w-0 overflow-y-auto rounded-3xl border-track bg-cream p-4 sm:p-5">
+        <DialogHeader className="min-w-0 pr-8 text-left">
           <DialogTitle className="font-serif text-2xl font-normal text-brand">Guardar para o sonho</DialogTitle>
-          <DialogDescription>{goal ? goal.name + " · faltam " + brl(remaining) : "Registre um novo aporte."}</DialogDescription>
+          <DialogDescription className="break-words">{goal ? goal.name + " · faltam " + brl(remaining) : "Registre um novo aporte."}</DialogDescription>
         </DialogHeader>
-        {goal && <form onSubmit={submit} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+        {goal && <form onSubmit={submit} className="flex min-w-0 flex-col gap-3">
+          <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
             Valor do aporte
-            <span className="flex min-h-12 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 text-muted-foreground">R$</span><input name="contributionAmount" autoComplete="off" required autoFocus inputMode="decimal" value={amountInput} onChange={(event) => setAmountInput(event.target.value)} placeholder="0,00" className="min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
+            <span className="flex min-h-12 min-w-0 items-center rounded-2xl border border-track bg-card px-3"><span className="mr-2 shrink-0 text-muted-foreground">R$</span><input name="contributionAmount" autoComplete="off" required autoFocus inputMode="decimal" value={amountInput} onChange={(event) => setAmountInput(event.target.value)} placeholder="0,00" className="w-full min-w-0 flex-1 bg-transparent font-normal outline-hidden" /></span>
             {amount && amount > remaining && <span className="text-xs font-normal text-expense-fg">O aporte máximo é {brl(remaining)}.</span>}
           </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+          <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
             Conta para debitar
-            <select required value={accountId} onChange={(event) => setAccountId(event.target.value)} className="min-h-12 rounded-2xl border border-track bg-card px-3 text-sm font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+            <select required value={accountId} onChange={(event) => setAccountId(event.target.value)} className="h-12 w-full min-w-0 max-w-full rounded-2xl border border-track bg-card px-3 text-sm font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
               <option value="">Selecione uma conta</option>
               {accounts.map((account) => <option key={account.id} value={account.id}>{account.label} · disponível {brl(account.balance)}</option>)}
             </select>
             {selectedAccount && amount && selectedAccount.balance < amount && <span className="text-xs font-normal text-expense-fg">Saldo insuficiente. Disponível: {brl(selectedAccount.balance)}.</span>}
-            <span className="text-xs font-normal text-muted-foreground">O valor será descontado desta conta e registrado como aporte, sem entrar nas despesas.</span>
+            <span className="text-xs leading-relaxed font-normal text-muted-foreground">O valor será descontado desta conta e registrado como aporte, sem entrar nas despesas.</span>
           </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
-            Data
-            <input name="contributionDate" autoComplete="off" type="date" required max={todayISO()} value={date} onChange={(event) => setDate(event.target.value)} className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal" />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
-            Observação <span className="font-normal text-muted-foreground">(opcional)</span>
-            <input name="contributionNote" autoComplete="off" maxLength={160} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ex.: bônus do trabalho" className="min-h-12 rounded-2xl border border-track bg-card px-3 font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
-          </label>
-          <Button type="submit" disabled={pending || !amount || amount > remaining || !date || !selectedAccount || selectedAccount.balance < amount} className="mt-1 min-h-12 rounded-2xl bg-brand font-bold text-primary-foreground hover:bg-brand">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
+              Data
+              <input name="contributionDate" autoComplete="off" type="date" required max={todayISO()} value={date} onChange={(event) => setDate(event.target.value)} className="h-12 w-full min-w-0 rounded-2xl border border-track bg-card px-3 text-sm font-normal" />
+            </label>
+            <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-foreground">
+              Observação <span className="font-normal text-muted-foreground">(opcional)</span>
+              <input name="contributionNote" autoComplete="off" maxLength={160} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ex.: bônus do trabalho" className="h-12 w-full min-w-0 rounded-2xl border border-track bg-card px-3 text-sm font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40" />
+            </label>
+          </div>
+          <Button type="submit" disabled={pending || !amount || amount > remaining || !date || !selectedAccount || selectedAccount.balance < amount} className="mt-1 min-h-12 w-full rounded-2xl bg-brand font-bold text-primary-foreground hover:bg-brand">
             {pending ? "Guardando..." : "Confirmar aporte"}
           </Button>
         </form>}
