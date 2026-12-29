@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -6,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAccounts, useCategories, useCouple, type Transaction } from "@/lib/data";
 import { brl, buildInstallments, maskMoney, parseMoney, splitCents, statusLabel, todayISO, type TxType } from "@/lib/finance";
 import { CategoryIcon } from "./CategoryIcon";
+import { CreateCategorySheet } from "./CreateCategorySheet";
 
 type Props = {
   open: boolean;
@@ -39,6 +41,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
   const [paid, setPaid] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const busy = useRef(false);
 
   useEffect(() => {
@@ -211,7 +214,13 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
         </label>
 
         <fieldset className="flex flex-col gap-1">
-          <legend className={`mb-1 ${label}`}>Categoria</legend>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <legend className={label}>Categoria</legend>
+            <button type="button" onClick={() => setCategorySheetOpen(true)} aria-label="Cadastrar nova categoria" className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-brand/20 bg-card px-3 text-xs font-bold text-brand transition-[background-color,transform] hover:bg-brand/5 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+              <Plus aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
+              Nova categoria
+            </button>
+          </div>
           <div className="grid max-h-40 grid-cols-3 gap-2 overflow-y-auto overscroll-contain pr-1 sm:max-h-44">
             {list.map((c) => (
               <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)} className={`flex flex-col items-center gap-1 rounded-2xl border-2 bg-card px-1 py-2 text-[12px] font-semibold text-foreground transition-transform active:scale-95 ${cat === c.id ? "border-brand" : "border-transparent"}`}>
@@ -315,5 +324,6 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
         </button>
       </DialogContent>
     </Dialog>
+    <CreateCategorySheet open={categorySheetOpen} onOpenChange={setCategorySheetOpen} coupleId={couple?.coupleId} />
   );
 }
