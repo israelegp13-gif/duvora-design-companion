@@ -185,6 +185,7 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
   );
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] gap-3 overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl bg-cream p-4 sm:max-h-[min(88dvh,760px)] sm:max-w-[440px] sm:gap-3 sm:p-5">
         <DialogHeader>
@@ -325,5 +326,6 @@ export function TransactionDialog({ open, onOpenChange, initialType = "expense",
       </DialogContent>
     </Dialog>
     <CreateCategorySheet open={categorySheetOpen} onOpenChange={setCategorySheetOpen} coupleId={couple?.coupleId} />
+    </>
   );
 }
