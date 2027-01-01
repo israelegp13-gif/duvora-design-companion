@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { authArteTopo } from "@/assets/auth-arte-topo";
 import { useEffect, useRef, useState } from "react";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +11,7 @@ import { AuthEmailForm } from "@/components/app/AuthEmailForm";
 import { Intro, INTRO_KEY } from "@/components/app/Intro";
 import { Logo } from "@/components/app/Logo";
 import { takePendingInvite, WELCOMED_KEY } from "@/lib/pending-invite";
+import { lastAuthMethod, rememberAuthMethod } from "@/lib/last-auth";
 
 const HOME_SPLASH_DURATION_MS = 0;
 
@@ -125,6 +127,7 @@ function AuthPage() {
   }, [navigate]);
 
   const google = async () => {
+    rememberAuthMethod("google");
     setBusy(true);
     setErr(null);
     const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
@@ -155,7 +158,7 @@ function AuthPage() {
 
   if (intro && !recovery) return <Intro onDone={() => setIntro(false)} />;
 
-  const action = <AuthEmailForm recovery={recovery} recoverySession={recoverySession} onRecoveryDone={finishRecovery} google={<GoogleButton onClick={google} busy={busy} />} />;
+  const action = <AuthEmailForm recovery={recovery} recoverySession={recoverySession} onRecoveryDone={finishRecovery} google={<GoogleButton onClick={google} busy={busy} lastUsed={lastAuthMethod() === "google"} />} />;
 
   // Desktop: tela dividida (apresentação + entrada). Celular e tablet usam o cartão abaixo.
   if (isDesktop) return <AuthDesktop error={err} action={action} />;
@@ -163,21 +166,28 @@ function AuthPage() {
   return (
     <main className="min-h-[100svh] bg-cream">
       <div className="mx-auto flex min-h-[100svh] w-full max-w-[480px] flex-col">
-        <header className="flex flex-col items-center gap-2.5 rounded-b-[32px] bg-brand px-6 pt-12 pb-16 text-center sm:pt-16">
-          <Logo size={68} className="text-cream animate-pop" />
-          <span className="text-[12px] font-semibold tracking-[3px] text-brand-soft animate-rise">FINANÇAS A DOIS</span>
-          <h1 className="font-serif text-5xl leading-none text-cream animate-rise [animation-delay:150ms]">Duvora</h1>
-          <p className="pt-1 font-semibold text-cream">Duas vidas. Um caminho em comum.</p>
-          <p className="max-w-[300px] text-sm leading-relaxed text-brand-soft">Organizem as finanças juntos e planejem o que vem pela frente.</p>
+        <header className="relative overflow-hidden rounded-b-[32px] bg-brand text-center">
+          <img
+            src={authArteTopo}
+            alt="Lia e Dan de mãos dadas sob as luzes da rua, com a Aura flutuando acima do casal"
+            className="h-[300px] w-full object-cover object-[50%_30%] sm:h-[340px]"
+          />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-brand via-brand/70 to-transparent" />
+          <div className="relative -mt-24 flex flex-col items-center gap-2 px-6 pb-14">
+            <Logo size={44} className="text-cream animate-pop" />
+            <h1 className="font-serif text-4xl leading-none text-cream animate-rise [animation-delay:150ms]">Duvora</h1>
+            <p className="text-sm font-medium text-brand-soft">Finanças do casal em um só lugar.</p>
+          </div>
         </header>
         <section aria-labelledby="auth-title" className="mx-5 -mt-8 flex flex-col gap-4 rounded-3xl border border-border/50 bg-card px-5 py-5 shadow-(--shadow-float) animate-rise [animation-delay:300ms]">
           <h2 id="auth-title" className="text-center font-serif text-2xl text-foreground">Comecem juntos</h2>
+          <p className="-mt-2 text-center text-sm font-medium text-brand">Comece grátis · sem cartão</p>
           {action}
           {err && <p role="alert" className="text-center text-sm font-semibold text-expense-fg">{err}</p>}
           <p className="text-center text-xs leading-relaxed text-muted-foreground">Ao se conectar, vocês compartilham o mesmo ambiente financeiro.</p>
         </section>
         <footer className="mt-auto px-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-10 text-center">
-          <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground/80">UM ESPAÇO PARA CONSTRUIR PLANOS A DOIS</p>
+          <p className="text-xs text-muted-foreground">Privacidade · Termos</p>
         </footer>
       </div>
     </main>

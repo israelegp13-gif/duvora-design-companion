@@ -17,9 +17,19 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("formulário compartilhado de acesso", () => {
+  it("começa recolhido: e-mail é botão e o selo marca o último acesso", () => {
+    localStorage.setItem("duvora:last-auth-method", "email");
+    render(<AuthEmailForm />);
+    expect(screen.queryByLabelText("E-mail")).not.toBeInTheDocument();
+    expect(screen.getByText("ÚLTIMO ACESSO")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Continuar com e-mail/ }));
+    expect(screen.getByLabelText("E-mail")).toBeInTheDocument();
+    localStorage.removeItem("duvora:last-auth-method");
+  });
   it("entra sem navegar em paralelo ao fluxo da rota", async () => {
     auth.signInWithPassword.mockResolvedValue({ error: null });
     render(<AuthEmailForm />);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar com e-mail" }));
     fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "ana@example.com" } });
     fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "abcd1234" } });
     fireEvent.click(screen.getByRole("button", { name: /^Entrar$/ }));

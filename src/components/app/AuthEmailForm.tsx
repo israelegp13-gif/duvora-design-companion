@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { lastAuthMethod, rememberAuthMethod } from "@/lib/last-auth";
 import { Input } from "@/components/ui/input";
 import {
   authErrorMessage,
@@ -77,6 +78,8 @@ export function AuthEmailForm({
   google?: React.ReactNode;
 }) {
   const [mode, setMode] = useState<Mode>("login");
+  // E-mail começa como botão; o formulário só aparece depois do clique.
+  const [emailOpen, setEmailOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -188,6 +191,7 @@ export function AuthEmailForm({
           );
           return;
         }
+        rememberAuthMethod("email");
         setEmail(parsed.data.email);
         setPassword("");
         setConfirmation("");
@@ -203,20 +207,32 @@ export function AuthEmailForm({
       }
       const result = await supabase.auth.signInWithPassword(parsed.data);
       if (result.error) setError(authErrorMessage(result.error.code));
+      else rememberAuthMethod("email");
     });
   };
   const signup = !recovery && mode === "signup";
   const login = !recovery && mode === "login";
+  const collapsed = login && !emailOpen;
   return (
     <div className="flex flex-col gap-4 text-foreground">
       {login && (
         <>
           {google}
-          <div className="flex items-center gap-3 text-[10px] font-semibold tracking-wide text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            OU ENTRE COM SEU E-MAIL
-            <span className="h-px flex-1 bg-border" />
-          </div>
+          {collapsed && (
+            <button
+              type="button"
+              onClick={() => setEmailOpen(true)}
+              disabled={busy}
+              className="relative flex min-h-12 items-center justify-center rounded-full border border-border bg-card px-3 text-[14px] font-medium text-foreground transition-[background-color,transform] duration-200 hover:bg-muted active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60"
+            >
+              Continuar com e-mail
+              {lastAuthMethod() === "email" && (
+                <span className="absolute -top-2 right-4 rounded-full bg-brand px-2 py-0.5 text-[9px] font-bold tracking-[0.08em] text-cream">
+                  ÚLTIMO ACESSO
+                </span>
+              )}
+            </button>
+          )}
         </>
       )}
       {!login && (
@@ -228,6 +244,7 @@ export function AuthEmailForm({
               : "Recuperar senha"}
         </h3>
       )}
+      {!collapsed && (
       <form onSubmit={submit} noValidate className="flex flex-col gap-4" aria-busy={busy}>
           {signup && (
             <div className="space-y-2">
@@ -324,6 +341,7 @@ export function AuthEmailForm({
                     : "Entrar"}
           </Button>
         </form>
+      )}
       {error && (
         <p role="alert" className="text-sm font-medium text-expense-fg">
           {error}
@@ -340,7 +358,7 @@ export function AuthEmailForm({
             variant="link"
             type="button"
             disabled={busy}
-            onClick={() => changeMode("signup")}
+            onClick={() => { setEmailOpen(true); changeMode("signup"); }}
             className="min-h-12 px-0"
           >
             Criar conta
@@ -349,7 +367,7 @@ export function AuthEmailForm({
             variant="link"
             type="button"
             disabled={busy}
-            onClick={() => changeMode("forgot")}
+            onClick={() => { setEmailOpen(true); changeMode("forgot"); }}
             className="min-h-12 px-0"
           >
             Esqueceu sua senha?
