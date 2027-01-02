@@ -49,7 +49,7 @@ export function DreamVault({
           ))}
         </span>
         <span aria-hidden="true" className="dream-vault-center">
-          <strong>{clamped}%</strong>
+          <strong style={{ fontSize: Math.round(size * 0.17) }}>{clamped}%</strong>
         </span>
         {celebrate && <span aria-hidden="true" className="dream-vault-drop" />}
       </div>
