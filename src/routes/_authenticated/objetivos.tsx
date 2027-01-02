@@ -1,16 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CalendarDays, CarFront, Check, CircleDollarSign, House, Plane, Plus, ShieldCheck, Sparkles, Target, Trash2, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { useAccounts, useCouple, useTransactions } from "@/lib/data";
-import { accountBalance, addDays, addMonths, brl, maskMoney, parseMoney, todayISO } from "@/lib/finance";
+import { firstName, keys, useAccounts, useCouple, useGoalContributions, useTransactions } from "@/lib/data";
+import { accountBalance, addDays, addMonths, brl, contributionTotals, crossedMilestone, goalPlan, maskMoney, monthsUntilDate, parseMoney, todayISO } from "@/lib/finance";
 import { GoalsDreamAnimation } from "@/components/app/GoalsDreamAnimation";
+import { DreamVault } from "@/components/app/DreamVault";
+import { PersonAvatar } from "@/components/app/Avatar";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -57,19 +59,19 @@ function readMoney(value: string): number | null {
   return parseMoney(value);
 }
 function monthsUntil(target: string) {
-  const now = new Date();
-  const due = new Date(target + "T12:00:00");
-  const months = (due.getFullYear() - now.getFullYear()) * 12 + due.getMonth() - now.getMonth();
-  return Math.max(1, months + (due.getDate() > now.getDate() ? 1 : 0));
+  return monthsUntilDate(target, todayISO());
 }
 function dateDisplay(iso: string) {
   return new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(".", "");
 }
-function effort(target: number, current: number, date: string | null) {
+function effort(target: number, current: number, date: string | null, partners = 2) {
   const remaining = Math.max(0, target - current);
   if (remaining === 0) return "Objetivo concluído";
-  if (!date) return "Defina um prazo para calcular o valor mensal";
-  return "Guardar " + brl(Math.ceil(remaining / monthsUntil(date))) + "/mês até " + dateDisplay(date);
+  if (!date) return "Defina um prazo para calcular quanto guardar por semana";
+  const plan = goalPlan(target, current, date, todayISO(), partners);
+  if (!plan) return "O prazo já passou — ajuste a data para recalcular o plano";
+  const each = partners > 1 ? " (" + brl(plan.perWeekEach) + " de cada um)" : "";
+  return "Guardar " + brl(plan.perWeek) + "/semana" + each + " ou " + brl(plan.perMonth) + "/mês até " + dateDisplay(date);
 }
 function quickDate(months: number) { return addMonths(todayISO(), months); }
 
@@ -84,6 +86,9 @@ function GoalsPage() {
   const [deleteGoal, setDeleteGoal] = useState<GoalRow | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [filter, setFilter] = useState<"all" | Scope>("all");
+  const [celebratingGoalId, setCelebratingGoalId] = useState<string | null>(null);
+  const [historyGoalId, setHistoryGoalId] = useState<string | null>(null);
+  const { data: contributions = [] } = useGoalContributions(couple?.coupleId);
   const { data: accountData } = useAccounts(couple?.coupleId);
   const { data: transactions = [] } = useTransactions(couple?.coupleId);
   const activeAccounts = (accountData?.accounts ?? []).filter((account) => !account.archived_at).map((account) => ({
@@ -121,7 +126,8 @@ function GoalsPage() {
     },
     onSuccess: async ({ complete, name }) => {
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] }),
+        qc.invalidateQueries({ queryKey: keys.goals(couple?.coupleId ?? "") }),
+        qc.invalidateQueries({ queryKey: keys.goalContributions(couple?.coupleId ?? "") }),
         qc.invalidateQueries({ queryKey: ["accounts", couple?.coupleId] }),
       ]);
       setCreateOpen(false);
@@ -146,7 +152,8 @@ function GoalsPage() {
     },
     onSuccess: async (goal) => {
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] }),
+        qc.invalidateQueries({ queryKey: keys.goals(couple?.coupleId ?? "") }),
+        qc.invalidateQueries({ queryKey: keys.goalContributions(couple?.coupleId ?? "") }),
         // Deleting a goal cascades its contribution records; account balances
         // are derived from those records, so refresh them to reflect the refund.
         qc.invalidateQueries({ queryKey: ["accounts", couple?.coupleId] }),
@@ -183,7 +190,10 @@ function GoalsPage() {
       return data as GoalRow;
     },
     onSuccess: async (goal) => {
-      await qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: keys.goals(couple?.coupleId ?? "") }),
+        qc.invalidateQueries({ queryKey: keys.goalContributions(couple?.coupleId ?? "") }),
+      ]);
       setEditGoal(null);
       toast.success("Objetivo atualizado", { description: goal.name + " foi atualizado com sucesso." });
     },
@@ -201,18 +211,48 @@ function GoalsPage() {
     },
     onSuccess: async ({ before, after }) => {
       await Promise.all([
-        qc.invalidateQueries({ queryKey: ["goals", couple?.coupleId] }),
+        qc.invalidateQueries({ queryKey: keys.goals(couple?.coupleId ?? "") }),
+        qc.invalidateQueries({ queryKey: keys.goalContributions(couple?.coupleId ?? "") }),
         qc.invalidateQueries({ queryKey: ["accounts", couple?.coupleId] }),
       ]);
       setContributeGoal(null);
+      setCelebratingGoalId(after.id);
+      window.setTimeout(() => setCelebratingGoalId(null), 1600);
+      const milestone = crossedMilestone(
+        Math.round(before.current_cents / before.target_cents * 100),
+        Math.round(after.current_cents / after.target_cents * 100),
+      );
       if (!before.completed_at && after.completed_at) {
-        toast.success("Sonho realizado! 🎉", { description: before.name + " chegou à meta." });
+        toast.success("Sonho realizado! 🎉", { description: before.name + " chegou à meta. Cofre completo!" });
+      } else if (milestone) {
+        toast.success("Medalha de " + milestone + "%! 🏅", { description: before.name + " passou de " + milestone + "% do caminho." });
       } else {
-        toast.success("Aporte guardado", { description: "Mais um passo para " + before.name + "." });
+        toast.success("Aporte guardado", { description: "Uma barra a mais no cofre de " + before.name + "." });
       }
     },
     onError: (error) => toast.error("Não foi possível registrar o aporte", { description: error.message }),
   });
+
+  const knownContributions = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!couple) return;
+    if (knownContributions.current === null) {
+      knownContributions.current = new Set(contributions.map((c) => c.id));
+      return;
+    }
+    for (const contribution of contributions) {
+      if (knownContributions.current.has(contribution.id)) continue;
+      knownContributions.current.add(contribution.id);
+      if (contribution.user_id !== couple.userId) {
+        const goal = goals.find((g) => g.id === contribution.goal_id);
+        toast.success(firstName(couple.partner, "Seu parceiro") + " guardou " + brl(contribution.amount_cents) + " no cofre", {
+          description: goal ? goal.name + " ficou mais perto. 💚" : "Um sonho de vocês ficou mais perto. 💚",
+        });
+        setCelebratingGoalId(contribution.goal_id);
+        window.setTimeout(() => setCelebratingGoalId(null), 1600);
+      }
+    }
+  }, [contributions, couple, goals]);
 
   const filtered = goals.filter((goal) => filter === "all" || goal.scope === filter);
 
@@ -273,14 +313,59 @@ function GoalsPage() {
                     </div>
                   </div>
                 </div>
-                <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
-                  <p className="min-w-0 truncate font-serif text-xl text-brand sm:text-2xl">{brl(goal.current_cents)}<span className="ml-1 font-sans text-xs text-muted-foreground sm:text-sm">guardados</span></p>
-                  <p className="shrink-0 whitespace-nowrap text-xs font-semibold text-foreground sm:text-sm">{percent}% <span className="text-muted-foreground">de {brl(goal.target_cents)}</span></p>
+                <div className="mt-4 flex items-start gap-4">
+                  <DreamVault percent={percent} name={goal.name} celebrate={celebratingGoalId === goal.id} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-serif text-xl text-brand sm:text-2xl">{brl(goal.current_cents)}<span className="ml-1 font-sans text-xs text-muted-foreground sm:text-sm">guardados</span></p>
+                    <p className="text-xs font-semibold text-foreground sm:text-sm">{percent}% <span className="text-muted-foreground">de {brl(goal.target_cents)}</span></p>
+                    <div role="progressbar" aria-label={"Progresso de " + goal.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-2 h-3 overflow-hidden rounded-full bg-track">
+                      <div className="h-full origin-left rounded-full bg-brand-mint transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none" style={{ transform: "scaleX(" + (percent / 100) + ")" }} />
+                    </div>
+                    <p className={"mt-3 break-words text-sm leading-relaxed " + (done ? "font-semibold text-income-fg" : "text-muted-foreground")}>{effort(goal.target_cents, goal.current_cents, goal.target_date, goal.scope === "couple" && couple?.partner ? 2 : 1)}</p>
+                  </div>
                 </div>
-                <div role="progressbar" aria-label={"Progresso de " + goal.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-2 h-3 overflow-hidden rounded-full bg-track">
-                  <div className="h-full origin-left rounded-full bg-brand-mint transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none" style={{ transform: "scaleX(" + (percent / 100) + ")" }} />
-                </div>
-                <p className={"mt-3 break-words text-sm leading-relaxed " + (done ? "font-semibold text-income-fg" : "text-muted-foreground")}>{effort(goal.target_cents, goal.current_cents, goal.target_date)}</p>
+                {couple && (() => {
+                  const goalContributions = contributions.filter((c) => c.goal_id === goal.id);
+                  const people = goal.scope === "couple" && couple.partner ? [couple.me, couple.partner] : [couple.me];
+                  const totals = contributionTotals(goalContributions, people.map((person) => person.id));
+                  const showHistory = historyGoalId === goal.id;
+                  return (
+                    <div className="mt-4 rounded-2xl bg-cream px-3 py-3">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        {people.map((person, index) => (
+                          <span key={person.id} className="inline-flex min-w-0 items-center gap-2 text-sm">
+                            <PersonAvatar name={person.name} url={person.avatar_url} size={26} />
+                            <span className="min-w-0">
+                              <span className="block truncate text-xs font-semibold text-foreground">{person.id === couple.userId ? "Você" : firstName(person)}</span>
+                              <span className="block text-xs tabular-nums text-muted-foreground">{brl(totals[index]?.total ?? 0)} guardados</span>
+                            </span>
+                          </span>
+                        ))}
+                        <button type="button" aria-expanded={showHistory} onClick={() => setHistoryGoalId(showHistory ? null : goal.id)} className="ml-auto min-h-9 rounded-xl px-2 text-xs font-bold text-brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">
+                          {showHistory ? "Ocultar aportes" : "Ver aportes (" + goalContributions.length + ")"}
+                        </button>
+                      </div>
+                      {showHistory && (
+                        goalContributions.length === 0 ? (
+                          <p className="mt-2 text-xs text-muted-foreground">Nenhum aporte ainda. A primeira barra do cofre espera por vocês.</p>
+                        ) : (
+                          <ul className="mt-2 flex flex-col divide-y divide-track">
+                            {goalContributions.slice(0, 12).map((contribution) => (
+                              <li key={contribution.id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
+                                <span className="min-w-0">
+                                  <span className="font-semibold text-foreground">{contribution.user_id === couple.userId ? "Você" : firstName(couple.partner)}</span>
+                                  <span className="text-muted-foreground"> · {new Date(contribution.contribution_date + "T12:00:00").toLocaleDateString("pt-BR")}</span>
+                                  {contribution.note && <span className="block truncate text-xs text-muted-foreground">{contribution.note}</span>}
+                                </span>
+                                <span className="shrink-0 font-bold tabular-nums text-income-fg">+{brl(contribution.amount_cents)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )
+                      )}
+                    </div>
+                  );
+                })()}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-track pt-3">
                   <span className="text-xs text-muted-foreground">{done ? "A meta virou conquista." : brl(remaining) + " para alcançar"}</span>
                   <div className="flex flex-wrap items-center gap-2">

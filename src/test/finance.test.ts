@@ -130,3 +130,51 @@ describe("parcelamento", () => {
     expect(maskMoney("")).toBe("");
   });
 });
+
+import { contributionTotals, crossedMilestone, goalMilestones, goalPlan, monthsUntilDate } from "@/lib/finance";
+
+describe("cofre do sonho", () => {
+  it("meses até a data, no mínimo 1", () => {
+    expect(monthsUntilDate("2027-12-01", "2027-01-01")).toBe(11);
+    expect(monthsUntilDate("2027-01-20", "2027-01-01")).toBe(1);
+    expect(monthsUntilDate("2027-02-01", "2027-01-01")).toBe(1);
+  });
+  it("quanto guardar por semana/mês, dividido pelo casal", () => {
+    const plan = goalPlan(1200000, 480000, "2027-12-03", "2027-01-01", 2);
+    expect(plan).not.toBeNull();
+    expect(plan!.remaining).toBe(720000);
+    expect(plan!.weeks).toBe(48);
+    expect(plan!.perWeek).toBe(15000);
+    expect(plan!.perWeekEach).toBe(7500);
+    expect(plan!.perMonthEach * 2).toBeGreaterThanOrEqual(plan!.perMonth);
+  });
+  it("sem prazo, prazo passado ou meta completa não tem plano", () => {
+    expect(goalPlan(100000, 0, null, "2027-01-01")).toBeNull();
+    expect(goalPlan(100000, 0, "2026-12-31", "2027-01-01")).toBeNull();
+    expect(goalPlan(100000, 100000, "2027-12-01", "2027-01-01")).toBeNull();
+  });
+  it("meta individual não divide", () => {
+    const plan = goalPlan(100000, 0, "2027-02-01", "2027-01-01", 1);
+    expect(plan!.perWeekEach).toBe(plan!.perWeek);
+  });
+  it("medalhas de marco", () => {
+    expect(goalMilestones(0)).toEqual({ reached: [], next: 25 });
+    expect(goalMilestones(40)).toEqual({ reached: [25], next: 50 });
+    expect(goalMilestones(100)).toEqual({ reached: [25, 50, 75, 100], next: null });
+    expect(crossedMilestone(20, 30)).toBe(25);
+    expect(crossedMilestone(20, 80)).toBe(75);
+    expect(crossedMilestone(30, 40)).toBeNull();
+  });
+  it("total de aportes por parceiro", () => {
+    const rows = [
+      { user_id: "lia", amount_cents: 260000 },
+      { user_id: "dan", amount_cents: 220000 },
+      { user_id: "lia", amount_cents: 10000 },
+    ];
+    expect(contributionTotals(rows, ["lia", "dan"])).toEqual([
+      { userId: "lia", total: 270000, count: 2 },
+      { userId: "dan", total: 220000, count: 1 },
+    ]);
+    expect(contributionTotals([], ["lia"])).toEqual([{ userId: "lia", total: 0, count: 0 }]);
+  });
+});
