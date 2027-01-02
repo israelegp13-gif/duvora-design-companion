@@ -308,3 +308,57 @@ export function accountBalance(
   }
   return b;
 }
+
+// ---------- Cofre do Sonho (metas) ----------
+export type GoalPlan = { remaining: number; months: number; weeks: number; perMonth: number; perWeek: number; perMonthEach: number; perWeekEach: number };
+
+/** Whole calendar months from today until target (at least 1), matching the goal form. */
+export function monthsUntilDate(target: string, today: string) {
+  const now = fromISO(today);
+  const due = fromISO(target);
+  const months = (due.getFullYear() - now.getFullYear()) * 12 + due.getMonth() - now.getMonth();
+  return Math.max(1, months + (due.getDate() > now.getDate() ? 1 : 0));
+}
+
+/**
+ * How much to save per week/month to reach a goal by its date, split evenly
+ * between partners. Null without a future date or when already complete.
+ * Per-partner values round up so following the plan always reaches the goal.
+ */
+export function goalPlan(target: number, current: number, targetDate: string | null, today: string, partners = 2): GoalPlan | null {
+  const remaining = Math.max(0, target - current);
+  if (!targetDate || remaining === 0 || targetDate <= today) return null;
+  const days = Math.round((fromISO(targetDate).getTime() - fromISO(today).getTime()) / 86_400_000);
+  const weeks = Math.max(1, Math.ceil(days / 7));
+  const months = monthsUntilDate(targetDate, today);
+  const perMonth = Math.ceil(remaining / months);
+  const perWeek = Math.ceil(remaining / weeks);
+  const people = Math.max(1, partners);
+  return { remaining, months, weeks, perMonth, perWeek, perMonthEach: Math.ceil(perMonth / people), perWeekEach: Math.ceil(perWeek / people) };
+}
+
+export const GOAL_MILESTONES = [25, 50, 75, 100] as const;
+
+/** Milestones reached at a progress percent, plus the next one to chase. */
+export function goalMilestones(percent: number) {
+  const reached = GOAL_MILESTONES.filter((m) => percent >= m);
+  const next = GOAL_MILESTONES.find((m) => percent < m) ?? null;
+  return { reached: [...reached], next };
+}
+
+/** Highest milestone crossed going from before% to after%, or null. */
+export function crossedMilestone(beforePercent: number, afterPercent: number): number | null {
+  const crossed = GOAL_MILESTONES.filter((m) => beforePercent < m && afterPercent >= m);
+  return crossed.length ? crossed[crossed.length - 1]! : null;
+}
+
+export type GoalContributionLike = { user_id: string; amount_cents: number };
+
+/** Total saved per partner, in the order of `userIds` (missing partners get 0). */
+export function contributionTotals(contributions: GoalContributionLike[], userIds: string[]) {
+  return userIds.map((userId) => ({
+    userId,
+    total: contributions.reduce((sum, c) => (c.user_id === userId ? sum + c.amount_cents : sum), 0),
+    count: contributions.filter((c) => c.user_id === userId).length,
+  }));
+}

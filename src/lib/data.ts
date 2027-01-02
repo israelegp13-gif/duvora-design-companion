@@ -28,6 +28,8 @@ export const keys = {
   limits: (c: string) => ["limits", c] as const,
   accounts: (c: string) => ["accounts", c] as const,
   alignment: ["alignment"] as const,
+  goals: (c: string) => ["goals", c] as const,
+  goalContributions: (c: string) => ["goal-contributions", c] as const,
 };
 
 export async function loadCouple() {
@@ -180,6 +182,27 @@ export function useAccounts(coupleId: string | undefined) {
   });
 }
 
+export type GoalContribution = GoalAccountContribution;
+
+/** Every contribution to the couple's goals (including legacy ones without an account), newest first. */
+export function useGoalContributions(coupleId: string | undefined) {
+  return useQuery({
+    queryKey: keys.goalContributions(coupleId ?? ""),
+    enabled: !!coupleId,
+    queryFn: async () => {
+      if (!coupleId) return [] as GoalContribution[];
+      const { data, error } = await supabase
+        .from("goal_contributions")
+        .select("id,couple_id,goal_id,account_id,user_id,amount_cents,contribution_date,note,created_at")
+        .eq("couple_id", coupleId)
+        .order("contribution_date", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as GoalContribution[];
+    },
+  });
+}
+
 export function useNotifications() {
   return useQuery({
     queryKey: keys.notif,
@@ -210,6 +233,8 @@ export function useLiveSync(coupleId: string | undefined, userId: string | undef
       qc.invalidateQueries({ queryKey: keys.notif });
       qc.invalidateQueries({ queryKey: ["limits"] });
       qc.invalidateQueries({ queryKey: ["accounts"] });
+      qc.invalidateQueries({ queryKey: ["goals"] });
+      qc.invalidateQueries({ queryKey: ["goal-contributions"] });
       qc.invalidateQueries({ queryKey: keys.categories });
       qc.invalidateQueries({ queryKey: keys.couple });
       qc.invalidateQueries({ queryKey: keys.alignment });
@@ -233,6 +258,10 @@ export function useLiveSync(coupleId: string | undefined, userId: string | undef
           .channel(`couple:${coupleId}`, { config: { private: true } })
           .on("broadcast", { event: "changed" }, debounced)
           .on("postgres_changes", { event: "*", schema: "public", table: "recurrence_exceptions", filter: `couple_id=eq.${coupleId}` }, debounced)
+          // Goals/contributions have no ring trigger yet; listen directly so a
+          // partner's contribution appears on this open screen (Cofre do Sonho).
+          .on("postgres_changes", { event: "*", schema: "public", table: "goals", filter: `couple_id=eq.${coupleId}` }, debounced)
+          .on("postgres_changes", { event: "*", schema: "public", table: "goal_contributions", filter: `couple_id=eq.${coupleId}` }, debounced)
           .subscribe((s) => {
             if (s === "SUBSCRIBED") {
               if (!first) refresh();
