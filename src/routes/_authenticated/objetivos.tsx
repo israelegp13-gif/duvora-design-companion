@@ -13,6 +13,7 @@ import { accountBalance, addDays, addMonths, brl, contributionTotals, crossedMil
 import { GoalsDreamAnimation } from "@/components/app/GoalsDreamAnimation";
 import { DreamVault } from "@/components/app/DreamVault";
 import { PersonAvatar } from "@/components/app/Avatar";
+import { useCountUp } from "@/hooks/use-count-up";
 
 export const Route = createFileRoute("/_authenticated/objetivos")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -74,6 +75,11 @@ function effort(target: number, current: number, date: string | null, partners =
   return "Guardar " + brl(plan.perWeek) + "/semana" + each + " ou " + brl(plan.perMonth) + "/mês até " + dateDisplay(date);
 }
 function quickDate(months: number) { return addMonths(todayISO(), months); }
+
+function AnimatedMoney({ cents }: { cents: number }) {
+  const shown = useCountUp(cents, 700);
+  return <>{brl(shown)}</>;
+}
 
 function GoalsPage() {
   const { data: couple } = useCouple();
@@ -313,16 +319,14 @@ function GoalsPage() {
                     </div>
                   </div>
                 </div>
-                <div className="mt-4 flex items-start gap-4">
-                  <DreamVault percent={percent} name={goal.name} celebrate={celebratingGoalId === goal.id} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-serif text-xl text-brand sm:text-2xl">{brl(goal.current_cents)}<span className="ml-1 font-sans text-xs text-muted-foreground sm:text-sm">guardados</span></p>
-                    <p className="text-xs font-semibold text-foreground sm:text-sm">{percent}% <span className="text-muted-foreground">de {brl(goal.target_cents)}</span></p>
-                    <div role="progressbar" aria-label={"Progresso de " + goal.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-2 h-3 overflow-hidden rounded-full bg-track">
-                      <div className="h-full origin-left rounded-full bg-brand-mint transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none" style={{ transform: "scaleX(" + (percent / 100) + ")" }} />
-                    </div>
-                    <p className={"mt-3 break-words text-sm leading-relaxed " + (done ? "font-semibold text-income-fg" : "text-muted-foreground")}>{effort(goal.target_cents, goal.current_cents, goal.target_date, goal.scope === "couple" && couple?.partner ? 2 : 1)}</p>
+                <div className="mt-5 flex flex-col items-center text-center">
+                  <DreamVault percent={percent} name={goal.name} celebrate={celebratingGoalId === goal.id} size={176} />
+                  <p className="mt-4 font-serif text-3xl leading-none tabular-nums text-brand"><AnimatedMoney cents={goal.current_cents} /></p>
+                  <p className="mt-1.5 text-sm text-muted-foreground">de {brl(goal.target_cents)} · <span className="font-bold text-foreground">{percent}%</span>{done ? "" : " · faltam " + brl(remaining)}</p>
+                  <div role="progressbar" aria-label={"Progresso de " + goal.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-track">
+                    <div className="h-full origin-left rounded-full bg-brand-mint transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none" style={{ transform: "scaleX(" + (percent / 100) + ")" }} />
                   </div>
+                  <p className={"mt-3 w-full rounded-2xl px-3 py-2.5 text-sm leading-snug " + (done ? "bg-income-bg font-semibold text-income-fg" : "bg-cream text-muted-foreground")}>{effort(goal.target_cents, goal.current_cents, goal.target_date, goal.scope === "couple" && couple?.partner ? 2 : 1)}</p>
                 </div>
                 {couple && (() => {
                   const goalContributions = contributions.filter((c) => c.goal_id === goal.id);
@@ -366,12 +370,11 @@ function GoalsPage() {
                     </div>
                   );
                 })()}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-track pt-3">
-                  <span className="text-xs text-muted-foreground">{done ? "A meta virou conquista." : brl(remaining) + " para alcançar"}</span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" onClick={() => setEditGoal(goal)} aria-label={"Editar objetivo " + goal.name} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-brand/30 px-3 text-sm font-semibold text-brand hover:bg-income-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">Editar</button>
-                    {!done && <button type="button" onClick={() => setContributeGoal(goal)} className="min-h-12 flex-1 rounded-xl bg-brand px-5 text-sm font-bold text-primary-foreground shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100">Guardar valor</button>}
-                    <button type="button" onClick={() => { setDeleteConfirmation(""); setDeleteGoal(goal); }} aria-label={"Excluir objetivo " + goal.name} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-expense-fg/40 px-3 text-sm font-semibold text-expense-fg hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/40">
+                <div className="mt-4 flex flex-col gap-2 border-t border-track pt-3">
+                  {!done && <button type="button" onClick={() => setContributeGoal(goal)} className="min-h-12 w-full rounded-2xl bg-brand px-5 text-sm font-bold text-primary-foreground shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100">Guardar valor</button>}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => setEditGoal(goal)} aria-label={"Editar objetivo " + goal.name} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-brand/30 px-3 text-sm font-semibold text-brand hover:bg-income-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40">Editar</button>
+                    <button type="button" onClick={() => { setDeleteConfirmation(""); setDeleteGoal(goal); }} aria-label={"Excluir objetivo " + goal.name} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-expense-fg/40 px-3 text-sm font-semibold text-expense-fg hover:bg-expense-bg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-expense-fg/40">
                       <Trash2 aria-hidden="true" className="size-4" /> Excluir
                     </button>
                   </div>
